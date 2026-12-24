@@ -44,4 +44,12 @@ class RomanizationTest {
         assertNull(Romanization.align("你好", "nei5", yale = false))
         assertNull(Romanization.align("你好", "", yale = false))
     }
+
+    @Test
+    fun tellsTheVoiceWhichGamIsMeant() {
+        assertEquals("噉又係", Romanization.spoken("咁又係", "gam2 jau6 hai6"))
+        assertEquals("咁多人嘅？", Romanization.spoken("咁多人嘅？", "gam3 do1 jan4 ge3"))
+        assertEquals("噉，咁貴？", Romanization.spoken("咁，咁貴？", "gam2 gam3 gwai3"))
+        assertEquals("咁", Romanization.spoken("咁", ""))
+    }
 }

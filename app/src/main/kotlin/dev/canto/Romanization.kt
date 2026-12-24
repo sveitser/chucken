@@ -60,4 +60,14 @@ object Romanization {
         return (initial + final.take(start + 1) + mark + final.substring(start + 1, end) +
             (if (low) "h" else "") + final.drop(end)).compose()
     }
+
+    /**
+     * What to send to a voice. Hong Kong writes both gam2 (like that) and gam3 (so much) as 咁, and voices
+     * read that as gam3, so gam2 is sent in its careful spelling, 噉.
+     */
+    fun spoken(cantonese: String, jyutping: String): String {
+        val readings = align(cantonese, jyutping, yale = false).orEmpty().filter { it.text == "咁" }.iterator()
+        return cantonese.map { if (it == '咁' && readings.hasNext() && readings.next().reading == "gam2") '噉' else it }
+            .joinToString("")
+    }
 }

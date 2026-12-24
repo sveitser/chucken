@@ -50,7 +50,6 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
 
     private val history = ArrayDeque<Step>()
     private val writes = Mutex()
-    private var extraNew = 0
     private var started = false
 
     init {
@@ -69,7 +68,8 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun rebuild(cards: List<Card> = allCards.value) {
         val settings = store.settings.first()
         val reviews = writes.withLock { dao.reviews(settings.front) }
-        val session = Session.build(cards, reviews, settings, studyDay(), extraNew)
+        val day = studyDay()
+        val session = Session.build(cards, reviews, settings, day, store.allowed(settings.front, day))
         // Adding a card or changing the daily amount should not swap the card on screen.
         val old = _study.value
         val current = old.session?.takeIf { it.front == session.front && it.day == session.day }?.current
@@ -97,10 +97,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     /** The app may sit in memory for days: pick up a new day and newly installed voices. */
     fun onResume() {
         speaker.refreshVoices()
-        if (_study.value.session?.let { it.day != studyDay() } == true) {
-            extraNew = 0
-            viewModelScope.launch { rebuild() }
-        }
+        if (_study.value.session?.let { it.day != studyDay() } == true) viewModelScope.launch { rebuild() }
     }
 
     fun onPause() = speaker.stop()
@@ -135,8 +132,11 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun learnMore() {
-        extraNew += MORE
         viewModelScope.launch {
+            val front = store.settings.first().front
+            val day = studyDay()
+            val met = Session.introduced(writes.withLock { dao.reviews(front) }, day)
+            store.allow(front, day, met + MORE)
             rebuild()
             _study.value.session?.let { if (it.current != null) autoSpeak(it.front) }
         }

@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 enum class CardFont { Sans, Serif, Kai }
@@ -50,6 +51,14 @@ class SettingsStore(private val store: DataStore<Preferences>) {
 
     suspend fun update(change: (Settings) -> Settings) {
         store.edit { prefs -> write(prefs, change(read(prefs))) }
+    }
+
+    /** New cards allowed on [day] after asking for more, or 0. Kept here so that a restart does not forget it. */
+    suspend fun allowed(front: Lang, day: Long): Int =
+        store.data.first()[ALLOWED]?.split(' ')?.takeIf { it[0] == front.name && it[1] == "$day" }?.get(2)?.toInt() ?: 0
+
+    suspend fun allow(front: Lang, day: Long, total: Int) {
+        store.edit { it[ALLOWED] = "${front.name} $day $total" }
     }
 
     private fun read(prefs: Preferences): Settings {
@@ -104,6 +113,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val AUTO_SPEAK = booleanPreferencesKey("autoSpeak")
         val SPEED = floatPreferencesKey("speed")
         val RECORDINGS = booleanPreferencesKey("recordings")
+        val ALLOWED = stringPreferencesKey("allowed")
         val ENGINE = stringPreferencesKey("engine")
         val CANTONESE_VOICE = stringPreferencesKey("cantoneseVoice")
         val MANDARIN_VOICE = stringPreferencesKey("mandarinVoice")

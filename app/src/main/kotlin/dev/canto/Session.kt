@@ -48,6 +48,9 @@ data class Session(
     }
 
     companion object {
+        /** How many cards were new on [day]. */
+        fun introduced(reviews: Collection<Review>, day: Long) = reviews.count { it.introducedDay == day }
+
         /** A missed card comes back after this many others. */
         private const val REPEAT_AFTER = 5
 
@@ -59,14 +62,14 @@ data class Session(
             reviews: List<Review>,
             settings: Settings,
             day: Long,
-            extraNew: Int = 0,
+            /** Total new cards for the day, when more than the daily amount was asked for. */
+            allowed: Int = 0,
             random: Random = Random.Default,
         ): Session {
             val byKey = reviews.associateBy { it.cardKey }
             val studied = studied(cards, settings.kinds)
             val due = studied.filter { card -> byKey[card.key]?.let { it.dueDay <= day } == true }.shuffled(random)
-            val introduced = reviews.count { it.introducedDay == day }
-            val room = (settings.newPerDay + extraNew - introduced).coerceAtLeast(0)
+            val room = (maxOf(settings.newPerDay, allowed) - introduced(reviews, day)).coerceAtLeast(0)
             val fresh = newOrder(studied.filter { it.key !in byKey }).take(room)
             return Session(day, settings.front, due + fresh, byKey)
         }

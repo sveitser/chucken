@@ -31,7 +31,10 @@ class AppTest {
     val fresh = object : ExternalResource() {
         override fun before() {
             val store = SettingsStore(ApplicationProvider.getApplicationContext<CantoApp>())
-            runBlocking { store.update { Settings() } }
+            runBlocking {
+                store.update { Settings() }
+                store.allow(Lang.Cantonese, studyDay(), 0)
+            }
         }
     }
 
@@ -65,6 +68,25 @@ class AppTest {
         compose.onNodeWithText("10 left").assertIsDisplayed()
         compose.waitUntil(5_000) { reviews().size == 1 }
         assertEquals(studyDay(), reviews().single().dueDay)
+    }
+
+    /** As after a day of extra slang and an app update: more met today than the daily amount. */
+    @Test
+    fun learnMoreGivesTenHoweverManyWereMetToday() {
+        waitFor("Show meaning")
+        val app = ApplicationProvider.getApplicationContext<CantoApp>()
+        val today = studyDay()
+        runBlocking {
+            Deck.load(app).filter { it.kind == Kind.Slang }.take(27).forEach {
+                app.database.dao().save(Review(it.key, Lang.Cantonese, 5.0, 5.0, today, today + 3, today))
+            }
+            SettingsStore(app).update { it.copy(kinds = setOf(Kind.Sentence)) }
+        }
+        waitFor("Learn 10 more")
+        compose.onNodeWithText("Learn 10 more").performClick()
+        waitFor("Show meaning")
+        compose.onNodeWithText("10 left").assertIsDisplayed()
+        assertEquals(37, runBlocking { SettingsStore(app).allowed(Lang.Cantonese, today) })
     }
 
     @Test

@@ -11,8 +11,8 @@ class SessionTest {
     private fun card(key: String, kind: Kind = Kind.Sentence) = Card(key, key, key, key, key, key, "", kind = kind)
     private val cards = (1..20).map { card("e$it") } + (1..10).map { card("w$it", Kind.Word) } + (1..10).map { card("s$it", Kind.Slang) }
     private val settings = Settings(newPerDay = 8)
-    private fun build(reviews: List<Review> = emptyList(), settings: Settings = this.settings, day: Long = 100, extra: Int = 0) =
-        Session.build(cards, reviews, settings, day, extra, Random(1))
+    private fun build(reviews: List<Review> = emptyList(), settings: Settings = this.settings, day: Long = 100, allowed: Int = 0) =
+        Session.build(cards, reviews, settings, day, allowed, Random(1))
 
     private fun review(key: String, due: Long, introduced: Long = 1) =
         Review(key, Lang.Cantonese, 5.0, 5.0, lastDay = 90, dueDay = due, introducedDay = introduced)
@@ -54,7 +54,8 @@ class SessionTest {
     fun dailyLimitCountsCardsAlreadyMet() {
         val met = (1..8).map { review("e$it", due = 105, introduced = 100) }
         assertEquals(0, build(met).queue.size)
-        assertEquals(10, build(met, extra = 10).queue.size)
+        assertEquals(10, build(met, allowed = 18).queue.size)
+        assertEquals(0, build(met, allowed = 5).queue.size)
         assertEquals(8, build(met, day = 101).queue.size)
     }
 

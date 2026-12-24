@@ -5,6 +5,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import dev.canto.ui.CantoTheme
 import dev.canto.ui.CardsScreen
 import dev.canto.ui.EditScreen
+import dev.canto.ui.BackupSection
 import dev.canto.ui.SettingsScreen
 import dev.canto.ui.StatsScreen
 import dev.canto.ui.StudyScreen
@@ -62,8 +63,8 @@ class ScreenshotTest {
     @Config(fontScale = 1.5f, qualifiers = "w360dp-h700dp-xhdpi")
     fun cramped() = study("cramped", card("唔該再講一次"), true)
 
-    @Test fun settings() = shoot("settings") { SettingsScreen(Settings(), speech, {}, { _, _ -> }, {}, {}, 3, {}, {}, {}) }
-    @Test fun settingsDark() = shoot("settings-dark", dark = true) { SettingsScreen(Settings(), speech, {}, { _, _ -> }, {}, {}, 3, {}, {}, {}) }
+    @Test @Config(qualifiers = "w427dp-h1700dp-xxhdpi") fun settings() = shoot("settings") { SettingsScreen(Settings(), speech, {}, { _, _ -> }, {}, {}, 3, {}, {}, {}, { BackupSection(BackupFile("", 1_798_000_000_000, false), {}, {}, { null }, {}) }) }
+    @Test fun settingsDark() = shoot("settings-dark", dark = true) { SettingsScreen(Settings(), speech, {}, { _, _ -> }, {}, {}, 3, {}, {}, {}, { BackupSection(BackupFile("", 1_798_000_000_000, false), {}, {}, { null }, {}) }) }
     private val stats = Stats(
         words = 143, speech = 0.41, studied = 87, solid = 12, dueTomorrow = 9, streak = 6, millis = 4_320_000, reviews = 312, ticks = 281,
         kinds = mapOf(Kind.Sentence to (45 to 386), Kind.Word to (30 to 738), Kind.Slang to (12 to 61)),

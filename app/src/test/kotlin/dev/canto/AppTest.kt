@@ -13,8 +13,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -37,6 +41,7 @@ class AppTest {
             runBlocking {
                 store.update { Settings() }
                 store.clearProblems()
+                store.setBackupFile(null)
                 store.allow(Lang.Cantonese, studyDay(), 0)
             }
         }
@@ -106,6 +111,34 @@ class AppTest {
         compose.onNodeWithContentDescription("Take back the report").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription("Report a problem")).fetchSemanticsNodes().isNotEmpty() }
         assertTrue(problems().isEmpty())
+    }
+
+    @Test
+    fun backsUpWhenLeftAndRestores() {
+        waitFor("Show meaning")
+        compose.onNodeWithText("Show meaning").performClick()
+        compose.onNodeWithContentDescription("Tick, I knew it").performClick()
+        waitFor("9 left")
+        val model = ViewModelProvider(compose.activity)[CantoViewModel::class.java]
+        val file = java.io.File(compose.activity.cacheDir, "backup.json")
+        model.chooseBackupFile(android.net.Uri.fromFile(file))
+        fun saved() = runCatching { Backup.parse(file.readText()) }.getOrNull()?.reviews?.size
+        compose.waitUntil(10_000) { compose.waitForIdle(); saved() == 1 }
+
+        compose.onNodeWithText("Show meaning").performClick()
+        compose.onNodeWithContentDescription("Tick, I knew it").performClick()
+        waitFor("8 left")
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        compose.waitUntil(10_000) { saved() == 2 }
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+
+        compose.onNodeWithText("Show meaning").performClick()
+        compose.onNodeWithContentDescription("Tick, I knew it").performClick()
+        waitFor("7 left")
+        compose.activity.lifecycleScope.launch { model.restore(model.readBackup(android.net.Uri.fromFile(file))!!) }
+        waitFor("8 left")
+        assertEquals(2, reviews().size)
+        assertTrue(runBlocking { ApplicationProvider.getApplicationContext<CantoApp>().database.dao().studyDays() }.single().reviews == 2)
     }
 
     @Test

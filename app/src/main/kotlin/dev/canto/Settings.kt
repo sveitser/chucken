@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -80,6 +81,41 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         store.edit { it[ALLOWED] = "${front.name} $day $total" }
     }
 
+    val backupFile: Flow<BackupFile?> = store.data.map { prefs ->
+        prefs[BACKUP_URI]?.let { BackupFile(it, prefs[BACKUP_SAVED] ?: 0, prefs[BACKUP_FAILED] ?: false) }
+    }
+
+    suspend fun setBackupFile(file: BackupFile?) {
+        store.edit { prefs ->
+            if (file == null) {
+                listOf(BACKUP_URI, BACKUP_SAVED, BACKUP_FAILED).forEach { prefs.remove(it) }
+            } else {
+                prefs[BACKUP_URI] = file.uri
+                prefs[BACKUP_SAVED] = file.savedAt
+                prefs[BACKUP_FAILED] = file.failed
+            }
+        }
+    }
+
+    /** Everything stored except where backups go, which only means something on this phone. */
+    suspend fun export(): Map<String, Any> =
+        store.data.first().asMap().filterKeys { it !in PHONE_ONLY }.map { (key, value) -> key.name to value }.toMap()
+
+    suspend fun restore(values: Map<String, Any>) {
+        store.edit { prefs ->
+            prefs.asMap().keys.filter { it !in PHONE_ONLY }.forEach { prefs.remove(it) }
+            for ((name, value) in values) {
+                when (value) {
+                    is Boolean -> prefs[booleanPreferencesKey(name)] = value
+                    is Int -> prefs[intPreferencesKey(name)] = value
+                    is Float -> prefs[floatPreferencesKey(name)] = value
+                    is String -> prefs[stringPreferencesKey(name)] = value
+                    is Set<*> -> prefs[stringSetPreferencesKey(name)] = value.map { "$it" }.toSet()
+                }
+            }
+        }
+    }
+
     private fun read(prefs: Preferences): Settings {
         val default = Settings()
         return Settings(
@@ -134,6 +170,10 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val RECORDINGS = booleanPreferencesKey("recordings")
         val ALLOWED = stringPreferencesKey("allowed")
         val PROBLEMS = stringPreferencesKey("problems")
+        val BACKUP_URI = stringPreferencesKey("backupUri")
+        val BACKUP_SAVED = longPreferencesKey("backupSaved")
+        val BACKUP_FAILED = booleanPreferencesKey("backupFailed")
+        val PHONE_ONLY = setOf<Preferences.Key<*>>(BACKUP_URI, BACKUP_SAVED, BACKUP_FAILED)
         val ENGINE = stringPreferencesKey("engine")
         val CANTONESE_VOICE = stringPreferencesKey("cantoneseVoice")
         val MANDARIN_VOICE = stringPreferencesKey("mandarinVoice")

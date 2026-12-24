@@ -6,10 +6,12 @@ import androidx.room3.Dao
 import androidx.room3.Database
 import androidx.room3.Delete
 import androidx.room3.Entity
+import androidx.room3.Insert
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
+import androidx.room3.Transaction
 import androidx.room3.Upsert
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import kotlinx.coroutines.Dispatchers
@@ -77,6 +79,30 @@ interface CantoDao {
 
     @Query("SELECT * FROM UserCard ORDER BY id DESC")
     fun userCards(): Flow<List<UserCard>>
+
+    @Query("SELECT * FROM UserCard ORDER BY id")
+    suspend fun allUserCards(): List<UserCard>
+
+    @Query("DELETE FROM Review")
+    suspend fun clearReviews()
+
+    @Query("DELETE FROM UserCard")
+    suspend fun clearUserCards()
+
+    @Query("DELETE FROM StudyDay")
+    suspend fun clearStudyDays()
+
+    @Insert
+    suspend fun insert(reviews: List<Review>, cards: List<UserCard>, days: List<StudyDay>)
+
+    /** All or nothing. */
+    @Transaction
+    suspend fun replaceAll(backup: Backup) {
+        clearReviews()
+        clearUserCards()
+        clearStudyDays()
+        insert(backup.reviews, backup.cards, backup.days)
+    }
 
     @Upsert
     suspend fun save(card: UserCard)

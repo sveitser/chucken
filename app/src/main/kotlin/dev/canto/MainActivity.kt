@@ -46,6 +46,11 @@ class MainActivity : ComponentActivity() {
         model.onResume()
     }
 
+    override fun onStop() {
+        model.onStop()
+        super.onStop()
+    }
+
     override fun onPause() {
         model.onPause()
         super.onPause()

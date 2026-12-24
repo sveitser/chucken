@@ -18,3 +18,4 @@ Check them into `c-real.json`. They come from `ming030890/youtube_caption_yue` a
 
 `pick.py` ranks takes by what the recogniser heard, which says nothing about tones. For cards reported from the app, listen, then
 generate a new take with the next number and pick again, or delete the clip to fall back to the phone's voice.
+Check the finished files too: encoding once cut the first consonants off.

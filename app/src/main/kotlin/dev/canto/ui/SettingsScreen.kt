@@ -62,6 +62,7 @@ fun SettingsScreen(
     onShareProblems: () -> Unit,
     onClearProblems: () -> Unit,
     onBack: () -> Unit,
+    backup: @Composable () -> Unit,
 ) {
     Scaffold(topBar = {
         TopAppBar(
@@ -115,6 +116,7 @@ fun SettingsScreen(
                     onChange { it.copy(traditionalMandarin = v) }
                 }
             }
+            backup()
             Group("Reported problems") {
                 Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -161,7 +163,7 @@ private fun VoicePicker(lang: Lang, settings: Settings, speech: SpeechState, onV
 }
 
 @Composable
-private fun Group(title: String, content: @Composable () -> Unit) {
+internal fun Group(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             title,
@@ -193,7 +195,7 @@ private fun Expandable(title: String, status: String, content: @Composable () ->
 }
 
 @Composable
-private fun LinkRow(title: String, onClick: () -> Unit) {
+internal fun LinkRow(title: String, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         Icon(Icons.Next, null)

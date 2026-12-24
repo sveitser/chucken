@@ -73,6 +73,10 @@ fun Screens(model: CantoViewModel, settings: Settings) {
                     },
                     onClearProblems = model::clearProblems,
                     onBack = ::back,
+                    backup = {
+                        val file by model.backupFile.collectAsStateWithLifecycle()
+                        BackupSection(file, model::chooseBackupFile, model::stopBackup, model::readBackup, model::restore)
+                    },
                 )
             }
             entry<StatsRoute> {

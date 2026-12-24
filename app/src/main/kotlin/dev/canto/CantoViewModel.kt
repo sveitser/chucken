@@ -1,7 +1,10 @@
 package dev.canto
 
 import android.app.Application
+import android.content.Intent
+import android.net.Uri
 import android.os.SystemClock
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
@@ -10,6 +13,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -51,6 +55,11 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _study = MutableStateFlow(StudyState())
     val study: StateFlow<StudyState> = _study
+
+    val backupFile: StateFlow<BackupFile?> = store.backupFile.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** What the backup file holds, to skip writing the same again. */
+    private var backedUp: String? = null
 
     private data class Step(val session: Session, val key: String, val previous: Review?, val knew: Boolean)
 
@@ -184,6 +193,57 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         !settings.recordings || card.model == null -> Source.Phone
         card.person != null && !model -> Source.Person
         else -> Source.Model
+    }
+
+    /** Keeps [uri] up to date from now on. */
+    fun chooseBackupFile(uri: Uri) {
+        viewModelScope.launch {
+            val both = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            // Without this the permission ends with the app's process. Not every provider offers it.
+            runCatching { getApplication<Application>().contentResolver.takePersistableUriPermission(uri, both) }
+            store.setBackupFile(BackupFile(uri.toString(), 0, failed = false))
+            backedUp = null
+            backUp()
+        }
+    }
+
+    fun stopBackup() {
+        viewModelScope.launch { store.setBackupFile(null) }
+    }
+
+    /** Runs when the app is left. It outlives the screen, so that closing the app does not cut the file short. */
+    fun onStop() {
+        (getApplication<Application>() as CantoApp).scope.launch { backUp() }
+    }
+
+    private suspend fun backUp() {
+        val file = store.backupFile.first() ?: return
+        val json = writes.withLock { Backup(dao.reviews(), dao.allUserCards(), dao.studyDays(), store.export()) }.toJson()
+        if (json == backedUp && !file.failed) return
+        val saved = withContext(Dispatchers.IO) {
+            runCatching {
+                getApplication<Application>().contentResolver.openOutputStream(Uri.parse(file.uri), "wt")!!.use { it.write(json.toByteArray()) }
+            }.onFailure { Log.w("Canto", "Backup failed", it) }.isSuccess
+        }
+        if (saved) backedUp = json
+        store.setBackupFile(if (saved) BackupFile(file.uri, System.currentTimeMillis(), false) else file.copy(failed = true))
+    }
+
+    /** The backup in [uri], or null if it is not one. */
+    suspend fun readBackup(uri: Uri): Backup? = withContext(Dispatchers.IO) {
+        runCatching { Backup.parse(getApplication<Application>().contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }) }
+            .onFailure { Log.w("Canto", "Cannot read backup", it) }.getOrNull()
+    }
+
+    /** Replaces everything here with [backup]. */
+    suspend fun restore(backup: Backup) {
+        speaker.stop()
+        writes.withLock {
+            dao.replaceAll(backup)
+            store.restore(backup.settings)
+        }
+        _study.value = StudyState()
+        rebuild(backup.cards.sortedByDescending { it.id }.map { it.toCard() } + deck.filterNotNull().first())
     }
 
     suspend fun stats(): Stats = withContext(Dispatchers.Default) {

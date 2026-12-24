@@ -37,10 +37,11 @@ k=lambda d:dict(collections.Counter(R[i][7] for i in d))
 print('model',len(model),k(model),'people',len(people),k(people),collections.Counter(x['src'] for x in people.values()),'redo',len(redo),k(redo),'no clip',len(R)-len(model))
 if '-w' in sys.argv:
     O=REPO+'/app/src/main/assets/voice'; M='written.json'; done=json.load(open(M)) if os.path.exists(M) else {}
-    T='silenceremove=start_periods=1:start_threshold=-42dB:start_silence='
+    # Gentle, or soft first consonants go with the silence.
+    T='silenceremove=start_periods=1:start_threshold=-55dB:start_silence='
     def enc(a):
         k,f=a
-        subprocess.run(['ffmpeg','-y','-v','error','-i',f,'-af',f'aresample=48000,highpass=f=70,{T}0.06,areverse,{T}0.12,areverse,loudnorm=I=-17:TP=-1.5,aresample=48000,afade=t=in:d=0.01','-ac','1','-c:a','libopus','-b:a','32k','-map_metadata','-1',f'{O}/{k}.ogg'],check=True)
+        subprocess.run(['ffmpeg','-y','-v','error','-i',f,'-af',f'aresample=48000,highpass=f=70,{T}0.15,areverse,{T}0.2,areverse,loudnorm=I=-17:TP=-1.5,aresample=48000,afade=t=in:d=0.01','-ac','1','-c:a','libopus','-b:a','48k','-map_metadata','-1',f'{O}/{k}.ogg'],check=True)
     J={f'model/{i}':x['f'] for i,x in model.items()}|{f'people/{i}':x['f'] for i,x in people.items()}
     # Only what changed, so that git does not store the same clip twice.
     for k in set(done)-set(J):

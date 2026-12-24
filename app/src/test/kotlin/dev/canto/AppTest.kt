@@ -4,14 +4,17 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -33,6 +36,7 @@ class AppTest {
             val store = SettingsStore(ApplicationProvider.getApplicationContext<CantoApp>())
             runBlocking {
                 store.update { Settings() }
+                store.clearProblems()
                 store.allow(Lang.Cantonese, studyDay(), 0)
             }
         }
@@ -90,6 +94,31 @@ class AppTest {
     }
 
     @Test
+    fun reportsWithOneTapAndExports() {
+        waitFor("Show meaning")
+        val store = SettingsStore(ApplicationProvider.getApplicationContext<CantoApp>())
+        fun problems() = runBlocking { store.problems.first() }
+        compose.onNodeWithContentDescription("Report a problem").performClick()
+        // Saving needs the main thread, so wait on the screen rather than on the store.
+        compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription("Take back the report")).fetchSemanticsNodes().isNotEmpty() }
+        val text = Problems.export(problems(), Deck.load(ApplicationProvider.getApplicationContext()), "1")
+        assertTrue(text, text.lines().last().startsWith("deck-p1\tmodel\t我都係\tngo5 dou1 hai6\t"))
+        compose.onNodeWithContentDescription("Take back the report").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription("Report a problem")).fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(problems().isEmpty())
+    }
+
+    @Test
+    fun holdingAPanelCopiesItsText() {
+        waitFor("Show meaning")
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick)).performSemanticsAction(SemanticsActions.OnLongClick)
+        waitFor("Copy  我都係")
+        compose.onNodeWithText("Copy  我都係").performClick()
+        val clipboard = ApplicationProvider.getApplicationContext<CantoApp>().getSystemService(android.content.ClipboardManager::class.java)
+        compose.waitUntil(5_000) { clipboard.primaryClip?.getItemAt(0)?.text == "我都係" }
+    }
+
+    @Test
     fun finishesTheDayAndOffersMore() {
         waitFor("Show meaning")
         repeat(10) {
@@ -98,6 +127,11 @@ class AppTest {
         }
         compose.onNodeWithText("Done for today").assertIsDisplayed()
         compose.waitUntil(5_000) { reviews().size == 10 }
+        compose.onNodeWithText("See your stats").performClick()
+        waitFor("of 10 answers")
+        compose.onNodeWithText("100%").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back").performClick()
+        waitFor("Learn 10 more")
         compose.onNodeWithText("Learn 10 more").performClick()
         waitFor("Show meaning")
         compose.onNodeWithText("10 left").assertIsDisplayed()

@@ -53,6 +53,25 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         store.edit { prefs -> write(prefs, change(read(prefs))) }
     }
 
+    /** Cards reported as wrong, with what was playing, oldest first. */
+    val problems: Flow<Map<String, Source>> = store.data.map { prefs ->
+        prefs[PROBLEMS].orEmpty().lines().filter { it.isNotEmpty() }
+            .associate { line -> line.substringBefore(' ') to Source.valueOf(line.substringAfter(' ')) }
+    }
+
+    /** Reports a card, or takes the report back. */
+    suspend fun toggleProblem(key: String, source: Source) {
+        store.edit { prefs ->
+            val lines = prefs[PROBLEMS].orEmpty().lines().filter { it.isNotEmpty() }
+            val others = lines.filter { it.substringBefore(' ') != key }
+            prefs[PROBLEMS] = (if (others.size < lines.size) others else lines + "$key $source").joinToString("\n")
+        }
+    }
+
+    suspend fun clearProblems() {
+        store.edit { it.remove(PROBLEMS) }
+    }
+
     /** New cards allowed on [day] after asking for more, or 0. Kept here so that a restart does not forget it. */
     suspend fun allowed(front: Lang, day: Long): Int =
         store.data.first()[ALLOWED]?.split(' ')?.takeIf { it[0] == front.name && it[1] == "$day" }?.get(2)?.toInt() ?: 0
@@ -114,6 +133,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val SPEED = floatPreferencesKey("speed")
         val RECORDINGS = booleanPreferencesKey("recordings")
         val ALLOWED = stringPreferencesKey("allowed")
+        val PROBLEMS = stringPreferencesKey("problems")
         val ENGINE = stringPreferencesKey("engine")
         val CANTONESE_VOICE = stringPreferencesKey("cantoneseVoice")
         val MANDARIN_VOICE = stringPreferencesKey("mandarinVoice")

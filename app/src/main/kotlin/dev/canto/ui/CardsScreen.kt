@@ -1,7 +1,6 @@
 package dev.canto.ui
 
 import android.icu.text.Transliterator
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -103,8 +102,8 @@ internal fun Card.matches(query: String): Boolean {
 
 @Composable
 private fun CardRow(card: Card, settings: Settings, onSpeak: () -> Unit, onEdit: (() -> Unit)?) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClickLabel = "Play Cantonese", onClick = onSpeak).padding(horizontal = 24.dp, vertical = 10.dp),
+    PlayOrCopy("Play Cantonese", onSpeak, card.texts(Lang.Cantonese, settings) + card.texts(Lang.Mandarin, settings)) { Row(
+        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -126,7 +125,7 @@ private fun CardRow(card: Card, settings: Settings, onSpeak: () -> Unit, onEdit:
         }
         if (card.kind == Kind.Slang) Text("slang", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         if (onEdit != null) IconButton(onEdit) { Icon(Icons.Edit, "Edit") }
-    }
+    } }
 }
 
 @Composable

@@ -1,6 +1,7 @@
 package dev.canto
 
 import android.app.Application
+import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +35,11 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     val settings: StateFlow<Settings?> = store.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val speech = speaker.state
 
+    val problems: StateFlow<Map<String, Source>> = store.problems.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    /** The card and voice last played, to say in a report which of a card's voices was wrong. */
+    private var heard: Pair<String, Source>? = null
+
     private val deck = MutableStateFlow<List<Card>?>(null)
     val userCards: StateFlow<List<UserCard>> =
         dao.userCards().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -46,11 +52,13 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     private val _study = MutableStateFlow(StudyState())
     val study: StateFlow<StudyState> = _study
 
-    private data class Step(val session: Session, val key: String, val previous: Review?)
+    private data class Step(val session: Session, val key: String, val previous: Review?, val knew: Boolean)
 
     private val history = ArrayDeque<Step>()
     private val writes = Mutex()
     private var started = false
+    /** When the card on screen came up, or the app came back. */
+    private var shownAt = SystemClock.elapsedRealtime()
 
     init {
         viewModelScope.launch {
@@ -96,6 +104,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The app may sit in memory for days: pick up a new day and newly installed voices. */
     fun onResume() {
+        shownAt = SystemClock.elapsedRealtime()
         speaker.refreshVoices()
         if (_study.value.session?.let { it.day != studyDay() } == true) viewModelScope.launch { rebuild() }
     }
@@ -115,10 +124,15 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         val session = state.session ?: return
         if (!state.revealed || session.current == null) return
         val review = session.grade(knew)
-        history.addLast(Step(session, review.cardKey, session.reviews[review.cardKey]))
+        history.addLast(Step(session, review.cardKey, session.reviews[review.cardKey], knew))
         val next = session.after(review, knew)
         _study.value = state.copy(session = next, revealed = false, canUndo = true)
-        write { dao.save(review) }
+        val spent = (SystemClock.elapsedRealtime() - shownAt).coerceIn(0, LONGEST_LOOK)
+        shownAt = SystemClock.elapsedRealtime()
+        write {
+            dao.save(review)
+            dao.log(session.day, 1, if (knew) 1 else 0, spent)
+        }
         if (next.current == null) speaker.stop() else autoSpeak(next.front)
     }
 
@@ -128,6 +142,8 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         speaker.stop()
         write {
             if (step.previous != null) dao.save(step.previous) else dao.forget(step.key, step.session.front)
+            // The time was still spent.
+            dao.log(step.session.day, -1, if (step.knew) -1 else 0, 0)
         }
     }
 
@@ -153,12 +169,43 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** A real person if there is one, unless [model] asks for the voice model. */
-    fun speak(card: Card, lang: Lang, model: Boolean = false) = speaker.speak(
-        if (lang == Lang.Cantonese) Romanization.spoken(card.cantonese, card.jyutping) else card.simplified,
-        lang,
-        settings.value ?: Settings(),
-        recording = (card.person.takeUnless { model } ?: card.model).takeIf { lang == Lang.Cantonese },
-    )
+    fun speak(card: Card, lang: Lang, model: Boolean = false) {
+        val settings = settings.value ?: Settings()
+        if (lang == Lang.Cantonese) heard = card.key to source(card, settings, model)
+        speaker.speak(
+            if (lang == Lang.Cantonese) Romanization.spoken(card.cantonese, card.jyutping) else card.simplified,
+            lang,
+            settings,
+            recording = (card.person.takeUnless { model } ?: card.model).takeIf { lang == Lang.Cantonese },
+        )
+    }
+
+    private fun source(card: Card, settings: Settings, model: Boolean) = when {
+        !settings.recordings || card.model == null -> Source.Phone
+        card.person != null && !model -> Source.Person
+        else -> Source.Model
+    }
+
+    suspend fun stats(): Stats = withContext(Dispatchers.Default) {
+        val (reviews, days) = writes.withLock { dao.reviews() to dao.studyDays() }
+        val cards = allCards.first { it.isNotEmpty() }
+        Stats.of(cards, reviews, days, Frequency.load(getApplication()), studyDay())
+    }
+
+    fun toggleProblem(card: Card) {
+        val source = heard?.takeIf { it.first == card.key }?.second ?: source(card, settings.value ?: Settings(), model = false)
+        viewModelScope.launch { store.toggleProblem(card.key, source) }
+    }
+
+    fun clearProblems() {
+        viewModelScope.launch { store.clearProblems() }
+    }
+
+    fun exportProblems(): String {
+        val app = getApplication<Application>()
+        val version = app.packageManager.getPackageInfo(app.packageName, 0).versionName.orEmpty()
+        return Problems.export(problems.value, allCards.value, version)
+    }
 
     fun update(change: (Settings) -> Settings) {
         viewModelScope.launch { store.update(change) }
@@ -184,5 +231,8 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
 
     companion object {
         const val MORE = 10
+
+        /** Longer than this on one card is time away from it. */
+        private const val LONGEST_LOOK = 60_000L
     }
 }

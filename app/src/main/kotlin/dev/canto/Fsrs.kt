@@ -48,7 +48,8 @@ object Fsrs {
         return (W[7] * initialDifficulty(EASY) + (1 - W[7]) * moved).coerceIn(1.0, 10.0)
     }
 
-    private fun retrievability(s: Double, days: Long): Double {
+    /** The chance of still knowing a card after [days]. */
+    fun retrievability(s: Double, days: Long): Double {
         val factor = 0.9.pow(-1 / W[20]) - 1
         return (1 + factor * days / s).pow(-W[20])
     }

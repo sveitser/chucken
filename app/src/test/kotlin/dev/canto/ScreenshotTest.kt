@@ -6,6 +6,7 @@ import dev.canto.ui.CantoTheme
 import dev.canto.ui.CardsScreen
 import dev.canto.ui.EditScreen
 import dev.canto.ui.SettingsScreen
+import dev.canto.ui.StatsScreen
 import dev.canto.ui.StudyScreen
 import java.io.File
 import org.junit.Test
@@ -36,7 +37,7 @@ class ScreenshotTest {
         val queue = listOfNotNull(card?.copy(person = "person.ogg".takeIf { person })) + if (card == null) emptyList() else deck.take(6)
         val session = Session(100, settings.front, queue, emptyMap(), done = 3)
         shoot(name, dark) {
-            StudyScreen(StudyState(session, revealed, canUndo = true, moreNew = true), speech, settings, {}, {}, {}, { _, _ -> }, {}, {}, {})
+            StudyScreen(StudyState(session, revealed, canUndo = true, moreNew = true), speech, settings, {}, {}, {}, { _, _ -> }, {}, setOfNotNull(card?.key.takeIf { revealed }), {}, {}, {}, {})
         }
     }
 
@@ -61,8 +62,15 @@ class ScreenshotTest {
     @Config(fontScale = 1.5f, qualifiers = "w360dp-h700dp-xhdpi")
     fun cramped() = study("cramped", card("唔該再講一次"), true)
 
-    @Test fun settings() = shoot("settings") { SettingsScreen(Settings(), speech, {}, { _, _ -> }, {}, {}) }
-    @Test fun settingsDark() = shoot("settings-dark", dark = true) { SettingsScreen(Settings(), speech, {}, { _, _ -> }, {}, {}) }
+    @Test fun settings() = shoot("settings") { SettingsScreen(Settings(), speech, {}, { _, _ -> }, {}, {}, 3, {}, {}, {}) }
+    @Test fun settingsDark() = shoot("settings-dark", dark = true) { SettingsScreen(Settings(), speech, {}, { _, _ -> }, {}, {}, 3, {}, {}, {}) }
+    private val stats = Stats(
+        words = 143, speech = 0.41, studied = 87, solid = 12, dueTomorrow = 9, streak = 6, millis = 4_320_000, reviews = 312, ticks = 281,
+        kinds = mapOf(Kind.Sentence to (45 to 386), Kind.Word to (30 to 738), Kind.Slang to (12 to 61)),
+        days = listOf(0, 0, 12, 18, 0, 0, 0, 25, 31, 22, 40, 64, 58, 42).mapIndexed { i, n -> DayStats(20_798L + i, n, n * 14_000L) },
+    )
+    @Test fun stats() = shoot("stats") { StatsScreen(stats, {}) }
+    @Test fun statsDark() = shoot("stats-dark", dark = true) { StatsScreen(stats, {}) }
     @Test fun cards() = shoot("cards") { CardsScreen(deck.takeLast(12), emptyList(), Settings(), { _, _ -> }, {}, {}) }
     @Test fun edit() = shoot("edit") { EditScreen(UserCard(id = 1, english = "Octopus", simplified = "章鱼"), {}, {}, {}) }
 }

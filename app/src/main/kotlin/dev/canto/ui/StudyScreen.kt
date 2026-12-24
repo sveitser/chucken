@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -52,6 +53,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.coerceAtLeast
@@ -81,30 +83,41 @@ fun StudyScreen(
     onUndo: () -> Unit,
     onSpeak: (Card, Lang) -> Unit,
     onModel: (Card) -> Unit,
+    problems: Set<String>,
+    onProblem: (Card) -> Unit,
     onMore: () -> Unit,
+    onStats: () -> Unit,
     onSettings: () -> Unit,
 ) {
     Surface(Modifier.fillMaxSize()) {
         val session = study.session ?: return@Surface
         Column(Modifier.safeDrawingPadding().padding(bottom = 8.dp)) {
-            TopBar(session, study.canUndo, onUndo, onSettings)
+            TopBar(session, study.canUndo, onUndo, session.current?.let { it.key in problems }, { session.current?.let(onProblem) }, onSettings)
             if (speech.lacks(Lang.Cantonese) && !(settings.recordings && session.current?.model != null)) MissingVoice()
             val card = session.current
             if (card == null) {
-                Done(session, study.moreNew, onMore, Modifier.weight(1f))
+                Done(session, study.moreNew, onMore, onStats, Modifier.weight(1f))
             } else {
                 // A new key per showing, so a fresh card starts folded instead of animating back.
                 key(card.key, session.done, session.queue.size) {
-                    CardPanels(card, session.front, study.revealed, speech, settings, onSpeak, onModel, Modifier.weight(1f))
+                    CardPanels(card, session.front, study.revealed, speech, settings, onSpeak, onModel, Modifier.weight(2f))
                 }
-                Actions(session, study.revealed, onReveal, onGrade)
+                Actions(session, study.revealed, onReveal, onGrade, Modifier.weight(1f))
             }
         }
     }
 }
 
 @Composable
-private fun TopBar(session: Session, canUndo: Boolean, onUndo: () -> Unit, onSettings: () -> Unit) {
+private fun TopBar(
+    session: Session,
+    canUndo: Boolean,
+    onUndo: () -> Unit,
+    /** Whether the card on screen was reported, or null without one. */
+    reported: Boolean?,
+    onProblem: () -> Unit,
+    onSettings: () -> Unit,
+) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -123,7 +136,15 @@ private fun TopBar(session: Session, canUndo: Boolean, onUndo: () -> Unit, onSet
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        IconButton(onSettings) { Icon(Icons.Tune, "Settings") }
+        Row {
+            if (reported != null) {
+                IconButton(onProblem) {
+                    if (reported) Icon(Icons.Flagged, "Take back the report", tint = MaterialTheme.colorScheme.error)
+                    else Icon(Icons.Flag, "Report a problem")
+                }
+            }
+            IconButton(onSettings) { Icon(Icons.Tune, "Settings") }
+        }
     }
 }
 
@@ -181,14 +202,14 @@ private fun CardPanels(
         val seam = 12.dp
         Column {
             val leadShape = if (revealed) RoundedCornerShape(outer, outer, seam, seam) else RoundedCornerShape(outer)
-            Panel(front, speech.speaking == front, { onSpeak(card, front) }, Modifier.height(lead), leadShape, other(front), narrow = revealed) {
+            Panel(front, speech.speaking == front, { onSpeak(card, front) }, Modifier.height(lead), leadShape, card.texts(front, settings), other(front), narrow = revealed) {
                 if (revealed) Strip(card, front, settings) else Face(card, front, full, settings)
             }
             val rest = full - lead - SEAM
             if (revealed && rest > 0.dp) {
                 Spacer(Modifier.height(SEAM))
                 val shape = RoundedCornerShape(seam, seam, outer, outer)
-                Panel(answer, speech.speaking == answer, { onSpeak(card, answer) }, Modifier.height(rest), shape, other(answer)) {
+                Panel(answer, speech.speaking == answer, { onSpeak(card, answer) }, Modifier.height(rest), shape, card.texts(answer, settings), other(answer)) {
                     // Sized for its final height, so the text does not grow while the panel does.
                     Face(card, answer, full - strip - SEAM, settings, note = true)
                 }
@@ -198,7 +219,7 @@ private fun CardPanels(
 }
 
 /**
- * One language's half of the card. Tapping anywhere on it plays it; the speaker mark lights up meanwhile.
+ * One language's half of the card. Tapping anywhere on it plays it and holding copies; the speaker mark lights up meanwhile.
  * [onModel] adds a button for hearing the voice model where the panel itself plays a person. It sits
  * beside the mark, or above it when the panel is [narrow] and keeps its text clear of that edge.
  */
@@ -209,13 +230,14 @@ private fun Panel(
     onPlay: () -> Unit,
     modifier: Modifier,
     shape: RoundedCornerShape,
+    texts: List<String>,
     onModel: (() -> Unit)? = null,
     narrow: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val colors = langColors(lang)
     Surface(modifier.fillMaxWidth(), shape = shape, color = colors.panel, contentColor = colors.ink) {
-        Box(Modifier.fillMaxSize().clickable(onClickLabel = "Play ${lang.name}", role = Role.Button, onClick = onPlay)) {
+        PlayOrCopy("Play ${lang.name}", onPlay, texts, Modifier.fillMaxSize()) {
             content()
             Icon(
                 Icons.Speak,
@@ -258,7 +280,8 @@ private fun Face(
             } else {
                 Text(card.english, style = MaterialTheme.typography.headlineMedium)
                 MandarinText(card, settings, width, room, 150.dp)
-                Text(card.pinyin, fontSize = 26.sp, lineHeight = 32.sp)
+                // Clear of the speaker mark, which a long card reaches down to.
+                Text(card.pinyin, Modifier.padding(end = 32.dp), fontSize = 26.sp, lineHeight = 32.sp)
             }
             if (showNote) Text(card.note, style = MaterialTheme.typography.bodyLarge)
         }
@@ -356,10 +379,10 @@ internal fun fitGlyphs(phrases: List<Int>, width: Dp, height: Dp, gap: Dp, line:
 }
 
 @Composable
-private fun Actions(session: Session, revealed: Boolean, onReveal: () -> Unit, onGrade: (Boolean) -> Unit) {
+private fun Actions(session: Session, revealed: Boolean, onReveal: () -> Unit, onGrade: (Boolean) -> Unit, modifier: Modifier) {
     val haptics = LocalHapticFeedback.current
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 12.dp).height(112.dp),
+        modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (!revealed) {
@@ -412,16 +435,17 @@ private fun GradeButton(
         modifier.fillMaxHeight(),
         shape = RoundedCornerShape(36.dp),
         colors = ButtonDefaults.buttonColors(container, content),
+        contentPadding = PaddingValues(8.dp),
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(icon, description, Modifier.size(44.dp))
-            Text(caption, style = MaterialTheme.typography.labelLarge)
+            Icon(icon, description, Modifier.size(72.dp))
+            Text(caption, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
         }
     }
 }
 
 @Composable
-private fun Done(session: Session, moreNew: Boolean, onMore: () -> Unit, modifier: Modifier) {
+private fun Done(session: Session, moreNew: Boolean, onMore: () -> Unit, onStats: () -> Unit, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
     Box(modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Column(
@@ -446,6 +470,9 @@ private fun Done(session: Session, moreNew: Boolean, onMore: () -> Unit, modifie
                     Modifier.heightIn(min = 56.dp),
                     colors = ButtonDefaults.buttonColors(scheme.onSecondaryContainer, scheme.secondaryContainer),
                 ) { Text("Learn ${CantoViewModel.MORE} more", style = MaterialTheme.typography.titleMedium) }
+            }
+            TextButton(onStats, colors = ButtonDefaults.textButtonColors(contentColor = scheme.onSecondaryContainer)) {
+                Text("See your stats", style = MaterialTheme.typography.titleMedium)
             }
         }
     }

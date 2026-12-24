@@ -1,0 +1,355 @@
+It's okay, no problem|没关系|唔緊要
+Sorry|对不起|對唔住
+Why?|为什么呀？|點解呀？
+I don't know|我不知道|我唔知呀
+Me too|我也是|我都係
+No, it's not|不是啊|唔係呀
+Is that so? Right?|是不是啊？|係咪呀？
+Really?|真的吗？|真係㗎？
+Thanks a lot|太谢谢了|唔該晒
+Thank you so much (for a gift or favour)|太谢谢你了|多謝晒
+Of course|当然啦|梗係啦
+Of course not!|当然不是啦！|梗係唔係啦！
+Whatever, anything's fine|随便啦|是但啦
+Stop messing around|别闹了|咪玩啦
+Don't be silly|别傻了|咪傻啦
+That's true|那倒也是|咁又係
+And then?|然后呢？|跟住呢？
+So what?|那又怎样？|咁又點呀？
+Fair enough, whichever way|怎么都行|點都好啦
+Forget it|算了吧|算吧啦
+None of your business|不关你的事|唔關你事
+It's nothing to do with me|不关我的事|唔關我事
+What happened?|发生什么事了？|發生咩事呀？
+What's up? What is it?|什么事啊？|咩事呀？
+What do you mean?|什么意思啊？|咩意思呀？
+What is this?|这是什么？|呢個係咩嚟㗎？
+What did you say?|你说什么？|你講咩話？
+What are you talking about?|你在说什么呀？|你講咩呀？
+What's with you?|你干嘛呀？|你做咩呀？
+What do you want?|你想怎样？|你想點呀？
+Where are you?|你在哪儿？|你喺邊呀？
+Where are you going?|你去哪儿？|你去邊呀？
+Who is it?|谁呀？|邊個呀？
+When?|什么时候呀？|幾時呀？
+How much is it?|多少钱？|幾多錢呀？
+How come?|怎么会这样？|點解會咁㗎？
+I think so too|我也这么觉得|我都係咁諗
+I'd like to know too|我也想知道|我都想知
+I don't get it|我不明白|我唔明
+Do you understand?|你明不明白？|你明唔明呀？
+I forgot|我忘了|我唔記得咗
+Remember!|记得啊！|記住呀！
+Don't worry|别担心|唔使擔心
+Don't be scared|不用怕|唔使驚
+You're welcome, no need to be polite|不用客气|唔使客氣
+Relax, don't worry about it|放心吧|放心啦
+It can't be|不可能吧|冇可能㗎
+There's no way around it|没办法|冇辦法啦
+No wonder|怪不得|唔怪得啦
+That's not surprising|不奇怪啊|唔出奇吖
+Not always|那可不一定|唔一定㗎
+It's hard to say|很难说|好難講㗎
+That won't do|不行的|唔得㗎
+Will that work?|行不行啊？|得唔得呀？
+Sure, okay|可以啊|可以呀
+Okay, okay|好吧好吧|好啦好啦
+You're right|你说得对|你講得啱
+You have a point|你说得也对|你又啱喎
+Oh, so that's how it is|哦，原来是这样|哦，原來係咁
+Is it good to watch?|好不好看？|好唔好睇呀？
+Is it tasty?|好不好吃？|好唔好食呀？
+Is it pretty?|漂不漂亮？|靚唔靚呀？
+I'm so happy|我好开心|我好開心呀
+I'm so tired|我好累|我好攰呀
+I'm so sleepy|我好困|我好眼瞓呀
+I'm so hungry|我好饿|我好肚餓呀
+I'm so full|我好饱|我好飽呀
+So boring|好无聊|好悶呀
+So annoying|好烦啊|好煩呀
+So scary|好恐怖啊|好恐怖呀
+So hot today|今天好热啊|今日好熱呀
+It's so cold|好冷啊|好凍呀
+So expensive!|好贵啊！|好貴呀！
+So cheap!|好便宜啊！|好平呀！
+Great!|太好了！|太好喇！
+How cute|好可爱啊|好得意呀
+That's really funny|真的好好笑|真係好好笑
+What a pity|真可惜|真係可惜
+So sad for them, poor thing|好惨啊|好慘呀
+It's a waste of time|浪费时间|嘥時間啫
+Have you eaten yet?|吃饭了没有？|食咗飯未呀？
+I've eaten already|我吃过了|我食咗喇
+What do you want to eat?|你想吃什么？|你想食咩呀？
+What do you want to drink?|你想喝什么？|你想飲咩呀？
+Whatever you like|随你喜欢|你鍾意啦
+It's up to you|你决定吧|你話事啦
+Let's go eat|去吃饭吧|去食飯啦
+Eat more|多吃点|食多啲啦
+I can't finish it|我吃不完|我食唔晒呀
+I'm treating you|我请你吃饭|我請你食飯
+The bill, please|麻烦买单|唔該埋單
+I'll have this one, please|麻烦给我这个|唔該，我要呢個
+Less sweet, please|少糖，谢谢|少甜，唔該
+Takeaway, please|打包，谢谢|外賣，唔該
+Excuse me, let me through|麻烦借过一下|唔該借借
+Excuse me, where's the toilet?|请问洗手间在哪里？|唔該，廁所喺邊呀？
+How do I get there?|怎么去啊？|點去㗎？
+Is it far?|远不远啊？|遠唔遠㗎？
+It's very close|很近的|好近㗎咋
+Driver, please go to Mong Kok|司机，麻烦去旺角|司機，唔該去旺角
+Where can I buy it?|哪里有卖？|邊度有得買呀？
+Can it be cheaper?|能不能便宜点？|可唔可以平啲呀？
+Can I pay by Octopus?|可以刷八达通吗？|可唔可以拍八達通呀？
+Just looking, thanks|我随便看看|我睇下先
+Hold on a sec|先等等|等等先
+Wait for me|等我一下|等埋我呀
+Let me think about it|让我想想|等我諗下先
+Let me see|让我看看|俾我睇下
+Hurry up!|快点！|快啲啦！
+Slowly, no rush|慢慢来|慢慢嚟啦
+Take your time, no hurry|不用急|唔使急㗎
+Come in|进来吧|入嚟啦
+Sit down|坐吧|坐低啦
+Come over here|过来这边|過嚟呢度
+Let's go|走吧|走啦
+I'm leaving now|我先走了|我走先喇
+See you tomorrow|明天见|聽日見
+See you later (today)|待会儿见|陣間見
+Bye-bye, talk later|拜拜，下次再聊|拜拜，下次再傾
+I'm on my way|我在路上了|我嚟緊喇
+I'm almost there|我快到了|我就到喇
+I've arrived|我到了|我到咗喇
+Have you got there yet?|你到了没有？|你到咗未呀？
+I'm late|我迟到了|我遲到喇
+Sorry I'm late|不好意思，我迟到了|唔好意思，我遲咗
+What time is it now?|现在几点了？|而家幾點呀？
+What time are we meeting?|几点见面？|幾點見呀？
+Are you free tomorrow?|你明天有空吗？|你聽日得唔得閒呀？
+I'm not free today|我今天没空|我今日唔得閒
+I'm busy right now|我现在很忙|我而家好忙
+I'm going home|我回家了|我返屋企喇
+I just got home|我刚到家|我啱啱返到屋企
+I have to work tomorrow|我明天要上班|我聽日要返工
+When do you finish work?|你几点下班？|你幾點放工呀？
+I'm off work!|我下班了！|我放工喇！
+I don't want to go to work|我不想上班|我唔想返工呀
+Call me|打电话给我|打俾我啦
+I'll call you later|我待会儿打给你|我陣間打俾你
+Text me when you get there|到了给我发消息|到咗send個message俾我
+What's your name?|你叫什么名字？|你叫咩名呀？
+Where do you live?|你住哪儿？|你住邊㗎？
+Where are you from?|你是哪里人？|你係邊度人呀？
+How do you know?|你怎么知道的？|你點知㗎？
+Do you know him?|你认不认识他？|你識唔識佢呀？
+I know him|我认识他|我識佢㗎
+I don't know him|我不认识他|我唔識佢
+I can speak a little|我会说一点点|我識講少少
+Do you speak Mandarin?|你会说普通话吗？|你識唔識講普通話呀？
+How do you say this in Cantonese?|这个用广东话怎么说？|呢個廣東話點講呀？
+How do you write that?|怎么写啊？|點寫㗎？
+Can you say it more slowly?|可以说慢一点吗？|可唔可以講慢啲呀？
+I didn't hear you|我听不清楚|我聽唔到呀
+Did you hear me?|你听到没有？|你聽唔聽到呀？
+I can hear you|我听到了|我聽到喇
+I can't see it|我看不见|我睇唔到呀
+I can't find it|我找不到|我搵唔到呀
+Who are you looking for?|你找谁？|你搵邊個呀？
+What are you looking for?|你在找什么？|你搵緊咩呀？
+Where did you go?|你去哪儿了？|你去咗邊呀？
+What did you buy?|你买了什么？|你買咗咩呀？
+What have you been up to lately?|你最近怎么样？|你最近點呀？
+Long time no see|好久不见|好耐冇見喇
+Are you okay?|你没事吧？|你冇事吖嘛？
+I'm fine|我没事|我冇事呀
+Are you feeling better?|你好点了没有？|你好返啲未呀？
+I don't feel well|我不舒服|我唔舒服呀
+I have a headache|我头痛|我頭痛呀
+I need to see a doctor|我要去看医生|我要去睇醫生
+Take care|保重身体啊|保重身體呀
+Get some rest early|早点休息吧|早啲抖啦
+Go to sleep|快去睡觉吧|快啲去瞓啦
+I couldn't sleep last night|我昨晚睡不着|我尋晚瞓唔著
+I just woke up|我刚睡醒|我啱啱瞓醒
+Be careful now|小心点啊|小心啲呀
+Don't be angry|别生气了|唔好嬲啦
+Don't cry|别哭了|唔好喊啦
+Don't be sad|别不开心了|唔好唔開心啦
+Don't be like this|别这样嘛|唔好咁啦
+Don't talk so much|别那么多话|唔好講咁多嘢
+Don't lie to me|别骗我|唔好呃我呀
+Don't tell him|不要跟他说|唔好同佢講呀
+Don't mind him|别理他|唔好理佢
+Never mind that for now|先别管了|唔好理住先
+Stop it, that's enough|别吵了，够了|夠喇，唔好嘈
+Be quiet!|闭嘴！|收聲呀！
+Are you kidding?|有没有搞错？|有冇搞錯呀？
+Are you serious?|你是认真的吗？|你認真㗎？
+Are you crazy?|你疯了吗？|你痴線㗎？
+I'm joking with you|我跟你开玩笑的|我同你講笑咋
+Trust me|相信我|信我啦
+I don't believe you|我不信|我唔信呀
+You lied to me|你骗我|你呃我㗎
+You're lying again|你又说谎了|你又講大話喇
+I'm telling you the truth|我说真的|我講真㗎
+To be honest, I don't like it|老实说，我不喜欢|講真，我唔鍾意
+Let me tell you|我跟你说啊|我同你講吖
+I have something to tell you|我有事想跟你说|我有嘢想同你講
+Tell me|告诉我吧|話俾我知啦
+Why didn't you tell me?|你怎么不告诉我？|點解你唔話我知呀？
+I won't tell you|我不告诉你|我唔話你知
+I already told you|我早就跟你说了|我一早話咗㗎啦
+Nobody told me|没人告诉我|冇人話我知喎
+He always says that|他老是这么说|佢成日都咁講
+Is that what he said?|他是这么说的吗？|佢係咪咁講呀？
+Who said so?|谁说的？|邊個話㗎？
+How would I know?|我怎么知道？|我點知啫？
+Didn't you know?|你不知道吗？|乜你唔知咩？
+Do you know who he is?|你知道他是谁吗？|你知唔知佢係邊個呀？
+I like you|我喜欢你|我鍾意你呀
+I love you|我爱你|我愛你
+I miss you|我好想你|我好掛住你呀
+Do you like it?|你喜不喜欢？|你鍾唔鍾意呀？
+I really like it|我很喜欢|我好鍾意呀
+I don't really like it|我不太喜欢|我唔係好鍾意
+Which one do you like?|你喜欢哪一个？|你鍾意邊個呀？
+It doesn't matter to me|我无所谓|我冇所謂呀
+I want this one|我要这个|我要呢個
+I don't want it|我不要|我唔要呀
+Give it to me|给我吧|俾我啦
+This is for you|这个给你|呢個俾你㗎
+It's mine|是我的|係我㗎
+Is it yours?|是不是你的？|係咪你㗎？
+Help me|帮帮我吧|幫下我啦
+Can you help me?|你能帮我吗？|你可唔可以幫我呀？
+Help me take a look|帮我看看|幫我睇下吖
+Let me help you|我来帮你|等我幫你啦
+Need help?|需要帮忙吗？|使唔使幫手呀？
+I'll do it myself|我自己来就行|我自己嚟得喇
+Go ahead without me|你先走吧|你走先啦
+You go, I'm not going|你去吧，我不去了|你去啦，我唔去喇
+Are you going?|你去不去？|你去唔去呀？
+Are you coming?|你来不来？|你嚟唔嚟呀？
+Shall we go together?|要不要一起去？|不如一齊去吖？
+How about we go to dim sum?|不如去喝早茶吧？|不如去飲茶吖？
+Let's go out for a walk|出去逛逛吧|出去行下啦
+Where shall we go?|我们去哪儿好？|去邊好呀？
+What should we do?|怎么办啊？|點算好呀？
+What should I do now?|那我现在该怎么办？|咁我而家點做呀？
+I want to go home|我想回家|我想返屋企
+I want to eat something|我想吃点东西|我想食啲嘢
+I don't want to go anywhere|我哪儿都不想去|我邊度都唔想去
+I might not go|我可能不去了|我可能唔去喇
+I've never been|我没去过|我未去過㗎
+Have you ever been to Japan?|你去过日本吗？|你有冇去過日本呀？
+Have you seen it?|你看过没有？|你睇過未呀？
+I've never tried it|我没试过|我未試過
+Give it a try|试试看吧|試下啦
+It's done|弄好了|搞掂喇
+Are you done?|你好了没有？|你搞掂未呀？
+Still not yet|还没有呢|仲未呀
+It's too late|来不及了|嚟唔切喇
+There's still time|还有时间|仲有時間
+It's getting late|不早了|好夜喇
+It's raining outside|外面在下雨|出面落緊雨呀
+Did you bring an umbrella?|你带伞了没有？|你有冇帶遮呀？
+I have no money|我没钱了|我冇錢呀
+I have no idea what to say|我不知道说什么好|我唔知講咩好
+I don't know what to do|我不知道该怎么办|我唔知點算好
+I don't think so|我不这么觉得|我唔覺得喎
+I think it's okay|我觉得还可以|我覺得幾好吖
+Pretty good, actually|挺好的|幾好吖
+It's about the same|差不多啦|差唔多啦
+What's the difference?|有什么区别？|有咩分別呀？
+It's all the same|都一样的|都一樣㗎啫
+That's enough|够了|夠喇夠喇
+There's too much|太多了|太多喇
+Just a little more|再多一点|多少少啦
+Is there any left?|还有没有？|仲有冇呀？
+It's all gone|都没了|冇晒喇
+Anything else?|还有别的吗？|仲有冇其他呀？
+That's all|就这样吧|就係咁多喇
+It's that simple|就这么简单|就係咁簡單
+It's not that easy|没那么容易|冇咁易㗎
+Is that really necessary?|至于吗？|使唔使咁呀？
+You wish!|你想得美！|你就想！
+Lucky you|你就好啦|你就好啦
+As if I would believe you|鬼才信你|鬼信你咩
+Who knows? No idea|鬼知道啊|鬼知呀
+You're amazing|你好厉害|你好叻呀
+Is it that good? That impressive?|这么厉害？|咁犀利呀？
+Well done|做得好|做得好呀
+You can do it!|加油，你行的！|加油，你得㗎！
+Congratulations!|恭喜你啊！|恭喜晒你呀！
+Happy birthday!|生日快乐！|生日快樂呀！
+Merry Christmas!|圣诞快乐！|聖誕快樂呀！
+Good night|晚安|早抖喇
+Good morning|早上好|早晨呀
+Is anyone there?|有没有人啊？|有冇人呀？
+Somebody help!|救命啊！|救命呀！
+It's my first time|我是第一次|我第一次咋
+It's just me|只有我一个人|得我一個咋
+I'm alone at home|我一个人在家|我一個人喺屋企
+How many people?|几位？|幾多位呀？
+Table for two, please|两位，谢谢|兩位，唔該
+Is this seat taken?|这里有人坐吗？|呢度有冇人坐㗎？
+Is this one good?|这个好不好？|呢個好唔好呀？
+What's good here?|这里有什么好吃的？|呢度有咩好食㗎？
+It's really delicious|真的好好吃|真係好好食呀
+I'm allergic to peanuts|我对花生过敏|我對花生敏感
+No spicy, please|不要辣，谢谢|走辣，唔該
+My phone is out of battery|我手机没电了|我部電話冇電喇
+What's the Wi-Fi password?|Wi-Fi 密码是什么？|Wi-Fi密碼係咩呀？
+Let me take a photo|我拍张照|等我影張相先
+Can you take a photo for us?|可以帮我们拍张照吗？|可唔可以幫我哋影張相呀？
+You've got the wrong person|你认错人了|你認錯人喇
+It's not my fault|不是我的错|唔關我事㗎
+It was my mistake|是我不好|係我唔啱
+I didn't do it on purpose|我不是故意的|我唔係特登㗎
+I'm used to it|我习惯了|我慣咗喇
+I regret it|我后悔了|我後悔喇
+I changed my mind|我改变主意了|我改變主意喇
+I'm just asking|我随便问问|我問下啫
+What are you thinking about?|你在想什么？|你諗緊咩呀？
+What are you laughing at?|你笑什么？|你笑咩呀？
+What are you afraid of?|你怕什么？|你驚咩呀？
+Why are you so late?|你怎么这么晚？|點解你咁遲㗎？
+Why are you still here?|你怎么还在这儿？|點解你仲喺度㗎？
+Why don't you go?|你为什么不去？|你做咩唔去呀？
+What are you up to tonight?|你今晚有什么安排？|你今晚有咩做呀？
+What do you do for a living?|你是做什么的？|你做盛行㗎？
+How old are you?|你多大了？|你幾多歲呀？
+Is he your boyfriend?|他是不是你男朋友？|佢係咪你男朋友呀？
+He's a good person|他人很好|佢個人好好㗎
+She's my friend|她是我朋友|佢係我朋友
+He isn't here|他不在|佢唔喺度呀
+He's just left|他刚走|佢啱啱走咗
+He won't come|他不会来的|佢唔會嚟㗎喇
+I'm waiting for someone|我在等人|我等緊人
+I'm learning Cantonese|我在学广东话|我學緊講廣東話
+My Cantonese isn't very good|我的广东话不太好|我廣東話唔係幾好
+You speak really well|你说得很好|你講得好好喎
+I'm looking for a flat|我在找房子|我搵緊樓
+It's so crowded|好多人啊|咁多人嘅？
+What a coincidence!|这么巧啊！|咁啱嘅？
+Traffic is terrible|堵车堵得好厉害|塞車塞到爆
+Hold on, someone's calling|等等，有人打电话来|等陣，有人打嚟
+Lift's here|电梯来了|𨋢嚟喇
+We took the wrong bus|我们坐错车了|我哋搭錯車喇
+Which exit?|哪个出口？|邊個出口呀？
+I'm at exit A|我在 A 出口|我喺A出口
+How long does it take?|要多久啊？|要幾耐㗎？
+We'll talk about it later|到时候再说|到時先算啦
+We'll talk about it next time|下次再说吧|下次先講啦
+Let's leave it at that|就这么定了|就咁話啦
+Then I'll head off first|那我先走啦|咁我走先啦
+Thanks for your hard work|辛苦你了|辛苦晒你喇
+Sorry to trouble you|麻烦你了|麻煩晒你喇
+Nice to meet you|很高兴认识你|好高興識到你
+I've heard a lot about it|我听说过|我聽人講過
+I saw it already|我已经看见了|我見到喇
+Look at this|你看看这个|你睇下呢個
+Listen to me|你听我说|你聽我講先
+Think it through|你想清楚啊|你諗清楚呀
+Don't think too much|别想太多|唔好諗咁多啦
+Life goes on, keep at it|继续努力吧|繼續努力啦

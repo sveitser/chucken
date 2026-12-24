@@ -57,6 +57,10 @@ fun SettingsScreen(
     onChange: ((Settings) -> Settings) -> Unit,
     onVoice: (Lang, VoiceOption) -> Unit,
     onCards: () -> Unit,
+    onStats: () -> Unit,
+    problems: Int,
+    onShareProblems: () -> Unit,
+    onClearProblems: () -> Unit,
     onBack: () -> Unit,
 ) {
     Scaffold(topBar = {
@@ -96,13 +100,8 @@ fun SettingsScreen(
                         if (kinds.isEmpty()) it else it.copy(kinds = kinds)
                     }
                 }
-                Row(
-                    Modifier.fillMaxWidth().clickable(onClick = onCards).heightIn(min = 60.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("All cards, and your own", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    Icon(Icons.Next, null)
-                }
+                LinkRow("All cards, and your own", onCards)
+                LinkRow("Stats", onStats)
             }
             Group("Card") {
                 Choice("Front of card", Lang.entries, settings.front, Lang::name) { v -> onChange { it.copy(front = v) } }
@@ -114,6 +113,19 @@ fun SettingsScreen(
                 ) { v -> onChange { it.copy(font = v) } }
                 Choice("Mandarin script", listOf(false, true), settings.traditionalMandarin, { if (it) "繁體" else "简体" }) { v ->
                     onChange { it.copy(traditionalMandarin = v) }
+                }
+            }
+            Group("Reported problems") {
+                Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        when (problems) { 0 -> "None. Tap the flag on a card."; 1 -> "1 card"; else -> "$problems cards" },
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    if (problems > 0) {
+                        TextButton(onClearProblems) { Text("Clear") }
+                        TextButton(onShareProblems) { Text("Export") }
+                    }
                 }
             }
             Group("Appearance") {
@@ -178,6 +190,14 @@ private fun Expandable(title: String, status: String, content: @Composable () ->
         Icon(Icons.Down, null, Modifier.rotate(if (open) 180f else 0f))
     }
     AnimatedVisibility(open) { Column { content() } }
+}
+
+@Composable
+private fun LinkRow(title: String, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Icon(Icons.Next, null)
+    }
 }
 
 @Composable

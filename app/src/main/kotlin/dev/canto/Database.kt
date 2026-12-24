@@ -1,6 +1,7 @@
 package dev.canto
 
 import android.content.Context
+import androidx.room3.AutoMigration
 import androidx.room3.Dao
 import androidx.room3.Database
 import androidx.room3.Delete
@@ -43,10 +44,27 @@ data class UserCard(
     fun toCard() = Card(key, english, simplified, traditional, pinyin, cantonese, jyutping)
 }
 
+/** What was done on one day, in both directions. Kept from version 1.4 on. */
+@Entity
+data class StudyDay(@PrimaryKey val day: Long, val reviews: Int, val ticks: Int, val millis: Long)
+
 @Dao
 interface CantoDao {
     @Query("SELECT * FROM Review WHERE front = :front")
     suspend fun reviews(front: Lang): List<Review>
+
+    @Query("SELECT * FROM Review")
+    suspend fun reviews(): List<Review>
+
+    @Query("SELECT * FROM StudyDay ORDER BY day")
+    suspend fun studyDays(): List<StudyDay>
+
+    /** Adds to the day's totals. Undo passes negative numbers. */
+    @Query(
+        "INSERT INTO StudyDay (day, reviews, ticks, millis) VALUES (:day, :reviews, :ticks, :millis) " +
+            "ON CONFLICT (day) DO UPDATE SET reviews = reviews + :reviews, ticks = ticks + :ticks, millis = millis + :millis"
+    )
+    suspend fun log(day: Long, reviews: Int, ticks: Int, millis: Long)
 
     @Upsert
     suspend fun save(review: Review)
@@ -67,7 +85,11 @@ interface CantoDao {
     suspend fun delete(card: UserCard)
 }
 
-@Database(entities = [Review::class, UserCard::class], version = 1)
+@Database(
+    entities = [Review::class, UserCard::class, StudyDay::class],
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
 abstract class CantoDatabase : RoomDatabase() {
     abstract fun dao(): CantoDao
 

@@ -1,0 +1,93 @@
+package dev.canto
+
+import android.content.Context
+
+/** How often everyday Hong Kong speech uses each word: counts from HKCanCor's recorded conversations. */
+class Frequency(private val counts: Map<String, Int>, private val total: Int) {
+    private val longest = counts.keys.maxOfOrNull { it.length } ?: 0
+
+    fun share(word: String) = (counts[word] ?: 0).toDouble() / total
+
+    /** The words in [text], taking the longest that fits each time. */
+    fun words(text: String): Set<String> = buildSet {
+        val plain = text.map { SAME[it] ?: it }.joinToString("")
+        var i = 0
+        while (i < plain.length) {
+            val word = (minOf(longest, plain.length - i) downTo 1).map { plain.substring(i, i + it) }.find { it in counts }
+            if (word != null) add(word)
+            i += word?.length ?: 1
+        }
+    }
+
+    companion object {
+        /** Spellings of one word, folded the way the asset is. */
+        private val SAME = mapOf('噉' to '咁', '啊' to '呀', '吖' to '呀', '架' to '㗎', '喀' to '㗎', '畀' to '俾')
+
+        fun load(context: Context) = context.assets.open("frequency.tsv").bufferedReader().useLines { parse(it) }
+
+        fun parse(lines: Sequence<String>): Frequency {
+            val rows = lines.map { it.split('\t') }.map { it[0] to it[1].toInt() }.toList()
+            return Frequency(rows.drop(1).toMap(), rows.first().second)
+        }
+    }
+}
+
+data class DayStats(val day: Long, val reviews: Int, val millis: Long)
+
+data class Stats(
+    /** Expected number of different words recognised today, from the cards studied. */
+    val words: Int,
+    /** The part of everyday speech those words make up. */
+    val speech: Double,
+    val studied: Int,
+    /** Cards that should still be there in three weeks. */
+    val solid: Int,
+    val dueTomorrow: Int,
+    val streak: Int,
+    val millis: Long,
+    val reviews: Int,
+    val ticks: Int,
+    /** Studied and total cards, for each kind there is. */
+    val kinds: Map<Kind, Pair<Int, Int>>,
+    /** The last two weeks, oldest first, today last. */
+    val days: List<DayStats>,
+) {
+    companion object {
+        private const val SOLID_DAYS = 21.0
+        const val DAYS = 14
+
+        fun of(cards: List<Card>, reviews: List<Review>, log: List<StudyDay>, frequency: Frequency, today: Long): Stats {
+            // A card learned in both directions counts once, at its better one.
+            val recall = reviews.groupBy { it.cardKey }.mapValues { (_, both) -> both.maxOf { recall(it, today) } }
+            val known = HashMap<String, Double>()
+            for (card in cards) {
+                val chance = recall[card.key] ?: continue
+                // A word on its own card counts even if the corpus never uses it.
+                val words = frequency.words(card.cantonese).ifEmpty { setOf(card.cantonese) }
+                for (word in words) known.merge(word, chance, ::maxOf)
+            }
+            val byDay = log.associateBy { it.day }
+            val active = log.filter { it.reviews > 0 }.map { it.day }.toSet() + reviews.flatMap { listOf(it.introducedDay, it.lastDay) }
+            // Not having studied yet today does not break a streak.
+            val last = if (today in active) today else today - 1
+            return Stats(
+                words = known.values.sum().toInt(),
+                speech = known.entries.sumOf { (word, chance) -> frequency.share(word) * chance },
+                studied = cards.count { it.key in recall },
+                solid = reviews.filter { it.dueDay > it.lastDay && it.stability >= SOLID_DAYS }.distinctBy { it.cardKey }.size,
+                dueTomorrow = reviews.count { it.dueDay <= today + 1 },
+                streak = generateSequence(last) { it - 1 }.takeWhile { it in active }.count(),
+                millis = log.sumOf { it.millis },
+                reviews = log.sumOf { it.reviews },
+                ticks = log.sumOf { it.ticks },
+                kinds = cards.groupBy { it.kind }.toSortedMap().mapValues { (_, all) -> all.count { it.key in recall } to all.size },
+                days = (today - DAYS + 1..today).map { DayStats(it, byDay[it]?.reviews ?: 0, byDay[it]?.millis ?: 0) },
+            )
+        }
+
+        /** Zero for a card just missed: it comes back the same day. */
+        private fun recall(review: Review, today: Long) =
+            if (review.dueDay <= review.lastDay) 0.0
+            else Fsrs.retrievability(review.stability, (today - review.lastDay).coerceAtLeast(0))
+    }
+}

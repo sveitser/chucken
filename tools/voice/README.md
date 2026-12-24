@@ -10,7 +10,8 @@ Run these from an empty work folder. Each one resumes: cards that already have a
 3. `check.py c-gen1.json gen/*-1.wav` compares what a speech recogniser hears with the card (needs `sherpa-onnx`, `ToJyutping`, and
    `model.int8.onnx` and `tokens.txt` of `csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17` in `asr/`).
 4. `pick.py -w` writes the best clips to the app and the poor ones to `redo.txt`.
-5. `generate.py 2 32 2000 redo.txt`, check into `c-gen2.json`, pick again.
+5. `trim.py` rescues clips that say the card and then babble on, as take 7. Check those too.
+6. `generate.py 2 32 2000 redo.txt`, check into `c-gen2.json`, pick again.
 
 People's clips are named `yt~<id>~<n>.mp3` or `cv~<id>~<n>.mp3` and checked into `c-real.json`. They come from
 `ming030890/youtube_caption_yue` and `JackyHoCL/common_voice_22_yue`, where the caption is the card's text.

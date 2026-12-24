@@ -43,7 +43,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import dev.canto.CardFont
 import dev.canto.Lang
-import dev.canto.NewCards
+import dev.canto.Kind
 import dev.canto.Settings
 import dev.canto.Speaker
 import dev.canto.SpeechState
@@ -85,7 +85,16 @@ fun SettingsScreen(
             }
             Group("Learning") {
                 Choice("New cards a day", listOf(5, 10, 20), settings.newPerDay, Int::toString) { v -> onChange { it.copy(newPerDay = v) } }
-                Choice("New words", NewCards.entries, settings.newCards, NewCards::name) { v -> onChange { it.copy(newCards = v) } }
+                Options(
+                    "Study", listOf(Kind.Sentence, Kind.Word, Kind.Slang), { it in settings.kinds },
+                    label = { when (it) { Kind.Sentence -> "Sentences"; Kind.Word -> "Words"; else -> "Slang" } },
+                ) { kind ->
+                    onChange {
+                        val kinds = if (kind in it.kinds) it.kinds - kind else it.kinds + kind
+                        // Switching the last one off would leave nothing to learn.
+                        if (kinds.isEmpty()) it else it.copy(kinds = kinds)
+                    }
+                }
                 Row(
                     Modifier.fillMaxWidth().clickable(onClick = onCards).heightIn(min = 60.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -196,12 +205,22 @@ private fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Un
     }
 }
 
-/** A connected button group: every option visible, one tap to change. */
 @Composable
 private fun <T> Choice(
     title: String,
     options: List<T>,
     selected: T,
+    label: (T) -> String,
+    style: (T) -> TextStyle = { TextStyle.Default },
+    onSelect: (T) -> Unit,
+) = Options(title, options, { it == selected }, label, style, onSelect)
+
+/** A connected button group: every option visible, one tap to change. */
+@Composable
+private fun <T> Options(
+    title: String,
+    options: List<T>,
+    selected: (T) -> Boolean,
     label: (T) -> String,
     style: (T) -> TextStyle = { TextStyle.Default },
     onSelect: (T) -> Unit,
@@ -215,7 +234,7 @@ private fun <T> Choice(
         Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
             options.forEachIndexed { i, option ->
                 ToggleButton(
-                    checked = option == selected,
+                    checked = selected(option),
                     onCheckedChange = { onSelect(option) },
                     shapes = when (i) {
                         0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()

@@ -51,7 +51,7 @@ data class Session(
         /** A missed card comes back after this many others. */
         private const val REPEAT_AFTER = 5
 
-        /** In a mix, every fourth new card is slang. */
+        /** Next to other cards, every fourth new one is slang. */
         private const val SLANG_EVERY = 4
 
         fun build(
@@ -63,26 +63,30 @@ data class Session(
             random: Random = Random.Default,
         ): Session {
             val byKey = reviews.associateBy { it.cardKey }
-            val due = cards.filter { card -> byKey[card.key]?.let { it.dueDay <= day } == true }.shuffled(random)
+            val studied = studied(cards, settings.kinds)
+            val due = studied.filter { card -> byKey[card.key]?.let { it.dueDay <= day } == true }.shuffled(random)
             val introduced = reviews.count { it.introducedDay == day }
             val room = (settings.newPerDay + extraNew - introduced).coerceAtLeast(0)
-            val fresh = newOrder(cards.filter { it.key !in byKey }, settings.newCards).take(room)
+            val fresh = newOrder(studied.filter { it.key !in byKey }).take(room)
             return Session(day, settings.front, due + fresh, byKey)
         }
 
-        fun newOrder(cards: List<Card>, source: NewCards): List<Card> {
-            val (slang, everyday) = cards.partition { it.slang }
-            return when (source) {
-                NewCards.Everyday -> everyday
-                NewCards.Slang -> slang
-                NewCards.Mix -> buildList {
-                    val s = slang.iterator()
-                    val e = everyday.iterator()
-                    while (s.hasNext() || e.hasNext()) {
-                        val wantSlang = size % SLANG_EVERY == SLANG_EVERY - 1
-                        add(if (s.hasNext() && (wantSlang || !e.hasNext())) s.next() else e.next())
-                    }
-                }
+        fun studied(cards: List<Card>, kinds: Set<Kind>) = cards.filter { it.kind == Kind.Own || it.kind in kinds }
+
+        /** Your own cards first, then sentences and words taking turns, with slang in between. */
+        fun newOrder(cards: List<Card>): List<Card> {
+            val of = cards.groupBy { it.kind }.withDefault { emptyList() }
+            val plain = alternate(of.getValue(Kind.Sentence), of.getValue(Kind.Word), every = 2)
+            return of.getValue(Kind.Own) + alternate(plain, of.getValue(Kind.Slang), SLANG_EVERY)
+        }
+
+        /** Puts one of [guests] at every [every]th place, until either list runs out. */
+        private fun alternate(hosts: List<Card>, guests: List<Card>, every: Int): List<Card> = buildList {
+            val host = hosts.iterator()
+            val guest = guests.iterator()
+            while (host.hasNext() || guest.hasNext()) {
+                val guestTurn = size % every == every - 1
+                add(if (guest.hasNext() && (guestTurn || !host.hasNext())) guest.next() else host.next())
             }
         }
     }

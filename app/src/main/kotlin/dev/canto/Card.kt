@@ -3,6 +3,7 @@ package dev.canto
 import android.content.Context
 
 enum class Lang { Cantonese, Mandarin }
+enum class Kind { Sentence, Word, Slang, Own }
 
 data class Card(
     /** Stable across releases: review history hangs off it. */
@@ -14,10 +15,10 @@ data class Card(
     val cantonese: String,
     val jyutping: String,
     val note: String = "",
-    val slang: Boolean = false,
+    val kind: Kind = Kind.Own,
 )
 
-/** The built-in deck, one card per line, most useful first. */
+/** The built-in deck, one card per line, most useful first within each kind. */
 object Deck {
     const val ASSET = "deck.tsv"
 
@@ -34,7 +35,11 @@ object Deck {
             pinyin = f[4],
             cantonese = f[5],
             jyutping = f[6],
-            slang = f[7] == "slang",
+            kind = when (f[7]) {
+                "sentence" -> Kind.Sentence
+                "slang" -> Kind.Slang
+                else -> Kind.Word
+            },
             note = f[8],
         )
     }.toList()

@@ -8,18 +8,19 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 enum class CardFont { Sans, Serif, Kai }
 enum class ThemeMode { System, Light, Dark }
-enum class NewCards { Mix, Everyday, Slang }
 
 data class Settings(
     val front: Lang = Lang.Cantonese,
     val newPerDay: Int = 10,
-    val newCards: NewCards = NewCards.Mix,
+    /** What to study. Your own cards are always included. */
+    val kinds: Set<Kind> = setOf(Kind.Sentence, Kind.Slang),
     val yale: Boolean = false,
     val font: CardFont = CardFont.Sans,
     val traditionalMandarin: Boolean = false,
@@ -54,7 +55,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         return Settings(
             front = prefs[FRONT].toEnum(default.front),
             newPerDay = prefs[NEW_PER_DAY] ?: default.newPerDay,
-            newCards = prefs[NEW_CARDS].toEnum(default.newCards),
+            kinds = prefs[KINDS]?.let { names -> Kind.entries.filter { it.name in names }.toSet() } ?: default.kinds,
             yale = prefs[YALE] ?: default.yale,
             font = prefs[FONT].toEnum(default.font),
             traditionalMandarin = prefs[TRADITIONAL] ?: default.traditionalMandarin,
@@ -73,7 +74,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         }
         prefs[FRONT] = s.front.name
         prefs[NEW_PER_DAY] = s.newPerDay
-        prefs[NEW_CARDS] = s.newCards.name
+        prefs[KINDS] = s.kinds.map { it.name }.toSet()
         prefs[YALE] = s.yale
         prefs[FONT] = s.font.name
         prefs[TRADITIONAL] = s.traditionalMandarin
@@ -91,7 +92,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
     private companion object {
         val FRONT = stringPreferencesKey("front")
         val NEW_PER_DAY = intPreferencesKey("newPerDay")
-        val NEW_CARDS = stringPreferencesKey("newCards")
+        val KINDS = stringSetPreferencesKey("kinds")
         val YALE = booleanPreferencesKey("yale")
         val FONT = stringPreferencesKey("font")
         val TRADITIONAL = booleanPreferencesKey("traditionalMandarin")

@@ -61,7 +61,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
             store.settings.map { it.engine }.distinctUntilChanged().collect(speaker::start)
         }
         viewModelScope.launch {
-            combine(allCards, store.settings.map { Triple(it.front, it.newPerDay, it.newCards) }.distinctUntilChanged(), ::Pair)
+            combine(allCards, store.settings.map { Triple(it.front, it.newPerDay, it.kinds) }.distinctUntilChanged(), ::Pair)
                 .collect { (cards, _) -> if (cards.isNotEmpty()) rebuild(cards) }
         }
     }
@@ -91,7 +91,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun hasMoreNew(session: Session, settings: Settings): Boolean {
         val queued = session.queue.mapTo(HashSet()) { it.key }
-        return Session.newOrder(allCards.value, settings.newCards).any { it.key !in session.reviews && it.key !in queued }
+        return Session.studied(allCards.value, settings.kinds).any { it.key !in session.reviews && it.key !in queued }
     }
 
     /** The app may sit in memory for days: pick up a new day and newly installed voices. */
@@ -152,7 +152,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         if (settings.value?.autoSpeak == true) speak(card, lang)
     }
 
-    fun speak(card: Card, lang: Lang) = speaker.speak(card, lang, settings.value ?: Settings())
+    fun speak(card: Card, lang: Lang) = speaker.speak(if (lang == Lang.Cantonese) card.cantonese else card.simplified, lang, settings.value ?: Settings())
 
     fun update(change: (Settings) -> Settings) {
         viewModelScope.launch { store.update(change) }
@@ -160,8 +160,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
 
     fun chooseVoice(lang: Lang, voice: VoiceOption) {
         update { it.withVoice(lang, voice.name) }
-        val sample = _study.value.session?.current ?: allCards.value.firstOrNull() ?: return
-        speaker.speak(sample, lang, (settings.value ?: Settings()).withVoice(lang, voice.name))
+        speaker.speak(Speaker.sample(lang), lang, (settings.value ?: Settings()).withVoice(lang, voice.name))
     }
 
     fun save(card: UserCard) {

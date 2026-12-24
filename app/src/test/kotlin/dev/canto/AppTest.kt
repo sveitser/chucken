@@ -51,14 +51,14 @@ class AppTest {
         waitFor("Show meaning")
         compose.onNodeWithText("10 left").assertIsDisplayed()
         compose.onNodeWithText("Show meaning").performClick()
-        compose.onNodeWithText("To be").assertIsDisplayed()
+        compose.onNodeWithText("Me too").assertIsDisplayed()
         compose.onNodeWithContentDescription("Tick, I knew it").performClick()
         compose.onNodeWithText("9 left").assertIsDisplayed()
         compose.waitUntil(5_000) { reviews().size == 1 }
 
         compose.onNodeWithContentDescription("Undo last grade").performClick()
         compose.onNodeWithText("10 left").assertIsDisplayed()
-        compose.onNodeWithText("To be").assertIsDisplayed()
+        compose.onNodeWithText("Me too").assertIsDisplayed()
         compose.waitUntil(5_000) { reviews().isEmpty() }
 
         compose.onNodeWithContentDescription("Cross, I missed it").performClick()
@@ -88,7 +88,7 @@ class AppTest {
         compose.onNodeWithText("Mandarin").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Back").performClick()
         waitFor("Show Cantonese")
-        compose.onNodeWithText("To be").assertIsDisplayed()
+        compose.onNodeWithText("Me too").assertIsDisplayed()
         compose.onNodeWithText("Show Cantonese").performClick()
         compose.onNodeWithContentDescription("Tick, I knew it").performClick()
         compose.onNodeWithText("9 left").assertIsDisplayed()

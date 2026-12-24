@@ -2,8 +2,8 @@
 
 Cantonese flashcards for Mandarin speakers. Android 16 or later.
 
-Spaced repetition with a tick and a cross, 866 cards ranked by how common they are in Hong Kong speech
-with current slang mixed in, and the phone's own voices. Tap a panel to hear it.
+Spaced repetition with a tick and a cross, 1,185 sentences, words and slang ranked by how much Hong Kong uses them,
+and the phone's own voices. Tap a panel to hear it.
 
 ## Build
 
@@ -23,5 +23,6 @@ if present, otherwise with the debug key.
 
 ## Credits
 
-HKCanCor (CC BY) and [words.hk](https://words.hk) for word frequency,
+HKCanCor, CantoMap, [words.hk](https://words.hk), [Tatoeba](https://tatoeba.org) (CC BY) and the
+[cantonese_sentences](https://huggingface.co/datasets/raptorkwok/cantonese_sentences) forum corpus for sentences and frequency,
 [LXGW WenKai TC](https://github.com/lxgw/LxgwWenkaiTC) (OFL) for the Kai font.

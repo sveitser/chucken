@@ -321,8 +321,8 @@ private const val CJK_LINE = 1.45f
 /**
  * The largest character size at which every phrase fits in [width] by [height], where [phrases] holds
  * the number of square cells in each and each starts a new line. [line] is a row's height relative to
- * the size, [reading] the height of the romanization under it. Up to five characters stay on one row,
- * since splitting a short phrase reads badly.
+ * the size, [reading] the height of the romanization under it. Up to five characters stay on one row
+ * and longer phrases on two, since many short rows read badly.
  */
 internal fun fitGlyphs(phrases: List<Int>, width: Dp, height: Dp, gap: Dp, line: Float, reading: Dp, max: Dp): Dp {
     val cells = phrases.sum()
@@ -330,7 +330,7 @@ internal fun fitGlyphs(phrases: List<Int>, width: Dp, height: Dp, gap: Dp, line:
     while (size > 22.dp) {
         // A hair under the width, as glyph advances round up to whole pixels.
         val perRow = ((width + gap - 1.dp) / (size + gap)).toInt()
-        if (perRow > 0 && phrases.all { it <= perRow || it > 5 }) {
+        if (perRow > 0 && phrases.all { it <= perRow || it > 5 && it <= perRow * 2 }) {
             val rows = phrases.sumOf { ceil(it.toFloat() / perRow).toInt() }
             if ((size * line + reading) * rows + 8.dp * (rows - 1) <= height) return size
         }

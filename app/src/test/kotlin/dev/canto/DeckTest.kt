@@ -29,10 +29,12 @@ class DeckTest {
 
     @Test
     fun commonWordsComeFirst() {
-        fun rank(text: String) = cards.indexOfFirst { it.cantonese == text }
+        fun rank(text: String) = cards.filter { it.kind == cards.single { c -> c.cantonese == text }.kind }.indexOfFirst { it.cantonese == text }
         assertTrue(rank("我") < 20)
-        assertTrue(rank("唔係") < rank("雪櫃"))
+        assertTrue(rank("屋企") < rank("雪櫃"))
         assertTrue(rank("食") < rank("士多啤梨"))
-        assertTrue(cards.count { it.slang } > 30)
+        assertTrue(cards.count { it.kind == Kind.Slang } > 30)
+        assertTrue(cards.count { it.kind == Kind.Sentence } > 300)
+        assertTrue(rank("唔緊要") < rank("我對花生敏感"))
     }
 }

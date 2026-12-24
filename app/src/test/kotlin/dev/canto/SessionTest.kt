@@ -8,8 +8,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SessionTest {
-    private fun card(key: String, slang: Boolean = false) = Card(key, key, key, key, key, key, "", slang = slang)
-    private val cards = (1..20).map { card("e$it") } + (1..10).map { card("s$it", slang = true) }
+    private fun card(key: String, kind: Kind = Kind.Sentence) = Card(key, key, key, key, key, key, "", kind = kind)
+    private val cards = (1..20).map { card("e$it") } + (1..10).map { card("w$it", Kind.Word) } + (1..10).map { card("s$it", Kind.Slang) }
     private val settings = Settings(newPerDay = 8)
     private fun build(reviews: List<Review> = emptyList(), settings: Settings = this.settings, day: Long = 100, extra: Int = 0) =
         Session.build(cards, reviews, settings, day, extra, Random(1))
@@ -20,9 +20,26 @@ class SessionTest {
     @Test
     fun mixesSlangIntoNewCards() {
         assertEquals(listOf("e1", "e2", "e3", "s1", "e4", "e5", "e6", "s2"), build().queue.map { it.key })
-        assertTrue(build(settings = settings.copy(newCards = NewCards.Slang)).queue.all { it.slang })
-        assertTrue(build(settings = settings.copy(newCards = NewCards.Everyday)).queue.none { it.slang })
-        assertEquals(cards.toSet(), Session.newOrder(cards, NewCards.Mix).toSet())
+        fun only(vararg kinds: Kind) = build(settings = settings.copy(kinds = kinds.toSet())).queue.map { it.key }
+        assertEquals(listOf("e1", "w1", "e2", "w2", "e3", "w3", "e4", "w4"), only(Kind.Sentence, Kind.Word))
+        assertEquals(listOf("e1", "w1", "e2", "s1", "w2", "e3", "w3", "s2"), only(Kind.Sentence, Kind.Word, Kind.Slang))
+        assertTrue(only(Kind.Slang).all { it.startsWith("s") })
+        assertTrue(only(Kind.Word).all { it.startsWith("w") })
+        assertEquals(cards.toSet(), Session.newOrder(cards).toSet())
+    }
+
+    @Test
+    fun ownCardsAreAlwaysStudiedFirst() {
+        val session = Session.build(cards + card("mine", Kind.Own), emptyList(), settings.copy(kinds = setOf(Kind.Word)), 100)
+        assertEquals("mine", session.queue.first().key)
+    }
+
+    @Test
+    fun leavesOutDueCardsOfOtherKinds() {
+        val due = listOf(review("w1", due = 90), review("e1", due = 90))
+        val queue = build(due, settings.copy(kinds = setOf(Kind.Sentence))).queue.map { it.key }
+        assertEquals("e1", queue.first())
+        assertTrue("w1" !in queue)
     }
 
     @Test

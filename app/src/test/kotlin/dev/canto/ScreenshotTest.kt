@@ -40,17 +40,21 @@ class ScreenshotTest {
         }
     }
 
-    @Test fun front() = study("front", card("喺邊度？".takeIf { t -> deck.any { it.cantonese == t } } ?: "邊度？"), false)
+    @Test fun front() = study("front", card("邊度？"), false)
     @Test fun back() = study("back", card("落雨喇"), true)
     @Test fun frontDark() = study("front-dark", card("落雨喇"), false, dark = true)
     @Test fun backDark() = study("back-dark", card("落雨喇"), true, dark = true)
-    @Test fun longFront() = study("long-front", card("我學緊廣東話"), false)
+    @Test fun longFront() = study("long-front", card("我學緊講廣東話"), false)
     @Test fun longBack() = study("long-back", card("唔該再講一次"), true)
     @Test fun slangBack() = study("slang-back", card("好dope"), true, dark = true)
     @Test fun slangLongBack() = study("slang-long-back", card("感建分"), true)
     @Test fun mandarinFirst() = study("mandarin-first", card("跌嘢唔好搵"), true, Settings(front = Lang.Mandarin, font = CardFont.Kai, yale = true))
     @Test fun mandarinFirstFront() = study("mandarin-first-front", card("你做緊乜嘢？"), false, Settings(front = Lang.Mandarin, font = CardFont.Serif, traditionalMandarin = true), dark = true)
     @Test fun oneCharacter() = study("one-character", card("遮"), false, speech = SpeechState(ready = true))
+    @Test fun longestFront() = study("longest-front", card("可唔可以幫我哋影張相呀？"), false)
+    @Test fun longestBack() = study("longest-back", card("可唔可以幫我哋影張相呀？"), true)
+    @Test fun latinBack() = study("latin-back", card("到咗send個message俾我"), true, dark = true)
+    @Test fun sentenceBack() = study("sentence-back", card("點解你唔話我知呀？"), true)
     @Test fun done() = study("done", null, false)
 
     @Test

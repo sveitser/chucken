@@ -84,17 +84,16 @@ class Speaker(private val context: Context) {
         _state.value = _state.value.copy(speaking = lang)
     }
 
-    fun speak(card: Card, lang: Lang, settings: Settings) {
+    fun speak(text: String, lang: Lang, settings: Settings) {
         val tts = tts
         if (tts == null || !_state.value.ready) {
-            pending = { speak(card, lang, settings) }
+            pending = { speak(text, lang, settings) }
             return
         }
         val chosen = pick(_state.value.voices[lang].orEmpty(), settings.voice(lang))
         val voice = chosen?.let { c -> tts.voices.orEmpty().find { it.name == c.name } }
         if (voice != null) tts.voice = voice else if (tts.setLanguage(lang.locale) < 0) return
         tts.setSpeechRate(settings.speed)
-        val text = if (lang == Lang.Cantonese) card.cantonese else card.simplified
         tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, lang.name)
     }
 
@@ -111,6 +110,15 @@ class Speaker(private val context: Context) {
     }
 
     companion object {
+        /**
+         * Played when choosing a voice. The Cantonese one is full of sounds that Hong Kong speakers
+         * vary: initial ng (我, 牛), n (你, 腩), and final ng and k (香港, 旺角).
+         */
+        fun sample(lang: Lang) = when (lang) {
+            Lang.Cantonese -> "你好呀！我係香港人，最鍾意食牛腩麵。你今晚得唔得閒，我哋一齊去旺角吖？"
+            Lang.Mandarin -> "你好！今天天气真热，我们一会儿去吃牛肉面，好不好？"
+        }
+
         private val Lang.locale: Locale
             get() = if (this == Lang.Cantonese) Locale.forLanguageTag("yue-HK") else Locale.SIMPLIFIED_CHINESE
 

@@ -1,5 +1,8 @@
 package dev.canto
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -14,6 +17,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -22,7 +26,16 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w427dp-h952dp-xxhdpi")
 class AppTest {
-    @get:Rule
+    /** The settings file is opened once per process, so it outlives a test unless reset. */
+    @get:Rule(order = 0)
+    val fresh = object : ExternalResource() {
+        override fun before() {
+            val store = SettingsStore(ApplicationProvider.getApplicationContext<CantoApp>())
+            runBlocking { store.update { Settings() } }
+        }
+    }
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
     private fun reviews(front: Lang = Lang.Cantonese) = runBlocking {
@@ -72,15 +85,28 @@ class AppTest {
     fun turnsTheCardAround() {
         waitFor("Show meaning")
         compose.onNodeWithContentDescription("Settings").performClick()
-        // Listed twice: the voice section names both languages differently, the choice does not.
         compose.onNodeWithText("Mandarin").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Back").performClick()
         waitFor("Show Cantonese")
         compose.onNodeWithText("To be").assertIsDisplayed()
         compose.onNodeWithText("Show Cantonese").performClick()
         compose.onNodeWithContentDescription("Tick, I knew it").performClick()
+        compose.onNodeWithText("9 left").assertIsDisplayed()
         compose.waitUntil(5_000) { reviews(Lang.Mandarin).size == 1 }
         assertTrue(reviews(Lang.Cantonese).isEmpty())
+    }
+
+    @Test
+    fun panelsPlayWhenTapped() {
+        waitFor("Show meaning")
+        fun plays(lang: String) = compose.onNode(
+            SemanticsMatcher("plays $lang") { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Play $lang" }
+        )
+        plays("Cantonese").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Show meaning").performClick()
+        plays("Cantonese").assertIsDisplayed()
+        plays("Mandarin").assertIsDisplayed().performClick()
+        compose.onNodeWithContentDescription("Tick, I knew it").assertIsDisplayed()
     }
 
     @Test
@@ -88,7 +114,7 @@ class AppTest {
         waitFor("Show meaning")
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNodeWithText("All cards, and your own").performScrollTo().performClick()
-        compose.onNodeWithText("Add card").performClick()
+        compose.onNodeWithContentDescription("Add card").performClick()
         compose.onNodeWithText("English").performTextInput("Octopus")
         compose.onNodeWithText("Mandarin (simplified)").performTextInput("章鱼")
         compose.onNodeWithText("Cantonese").performTextInput("八爪魚")

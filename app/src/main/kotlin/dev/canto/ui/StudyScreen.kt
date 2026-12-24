@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,16 +21,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -49,6 +47,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -178,25 +177,44 @@ private fun CardPanels(
         val seam = 12.dp
         Column {
             val leadShape = if (revealed) RoundedCornerShape(outer, outer, seam, seam) else RoundedCornerShape(outer)
-            Panel(front, Modifier.height(lead), leadShape) {
-                if (revealed) Strip(card, front, speech, settings, onSpeak) else Face(card, front, full, speech, settings, onSpeak)
+            Panel(front, speech.speaking == front, { onSpeak(card, front) }, Modifier.height(lead), leadShape) {
+                if (revealed) Strip(card, front, settings) else Face(card, front, full, settings)
             }
             val rest = full - lead - SEAM
             if (revealed && rest > 0.dp) {
                 Spacer(Modifier.height(SEAM))
-                Panel(answer, Modifier.height(rest), RoundedCornerShape(seam, seam, outer, outer)) {
+                val shape = RoundedCornerShape(seam, seam, outer, outer)
+                Panel(answer, speech.speaking == answer, { onSpeak(card, answer) }, Modifier.height(rest), shape) {
                     // Sized for its final height, so the text does not grow while the panel does.
-                    Face(card, answer, full - strip - SEAM, speech, settings, onSpeak, note = true)
+                    Face(card, answer, full - strip - SEAM, settings, note = true)
                 }
             }
         }
     }
 }
 
+/** One language's half of the card. Tapping anywhere on it plays it; the speaker mark lights up meanwhile. */
 @Composable
-private fun Panel(lang: Lang, modifier: Modifier, shape: RoundedCornerShape, content: @Composable () -> Unit) {
+private fun Panel(
+    lang: Lang,
+    speaking: Boolean,
+    onPlay: () -> Unit,
+    modifier: Modifier,
+    shape: RoundedCornerShape,
+    content: @Composable () -> Unit,
+) {
     val colors = langColors(lang)
-    Surface(modifier.fillMaxWidth(), shape = shape, color = colors.panel, contentColor = colors.ink, content = content)
+    Surface(modifier.fillMaxWidth(), shape = shape, color = colors.panel, contentColor = colors.ink) {
+        Box(Modifier.fillMaxSize().clickable(onClickLabel = "Play ${lang.name}", role = Role.Button, onClick = onPlay)) {
+            content()
+            Icon(
+                Icons.Speak,
+                if (speaking) "Playing" else null,
+                Modifier.align(Alignment.BottomEnd).padding(20.dp).size(28.dp),
+                tint = if (speaking) colors.button else colors.ink.copy(alpha = 0.45f),
+            )
+        }
+    }
 }
 
 /** A language at full size. */
@@ -205,16 +223,14 @@ private fun Face(
     card: Card,
     lang: Lang,
     height: Dp,
-    speech: SpeechState,
     settings: Settings,
-    onSpeak: (Card, Lang) -> Unit,
     note: Boolean = false,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = maxWidth - 48.dp
         val showNote = note && card.note.isNotEmpty()
         val english = if (card.english.length > 24) 72.dp else 38.dp
-        val taken = 48.dp + 56.dp + 40.dp + (if (showNote) 76.dp else 0.dp) +
+        val taken = 48.dp + 40.dp + (if (showNote) 76.dp else 0.dp) +
             (if (lang == Lang.Mandarin) english + 54.dp else 0.dp)
         val room = (height - taken).coerceAtLeast(80.dp)
         Column(
@@ -229,51 +245,27 @@ private fun Face(
                 Text(card.pinyin, fontSize = 26.sp, lineHeight = 32.sp)
             }
             if (showNote) Text(card.note, style = MaterialTheme.typography.bodyLarge)
-            val colors = langColors(lang)
-            Button(
-                onClick = { onSpeak(card, lang) },
-                modifier = Modifier.height(56.dp),
-                colors = ButtonDefaults.buttonColors(colors.button, colors.onButton),
-                contentPadding = ButtonDefaults.contentPaddingFor(56.dp, hasStartIcon = true),
-            ) {
-                Icon(Icons.Speak, null)
-                Spacer(Modifier.width(10.dp))
-                Text(if (speech.speaking == lang) "Playing" else lang.name, style = MaterialTheme.typography.titleMedium)
-            }
         }
     }
 }
 
 /** The front, kept in view above the answer. */
 @Composable
-private fun Strip(card: Card, lang: Lang, speech: SpeechState, settings: Settings, onSpeak: (Card, Lang) -> Unit) {
-    Row(
-        Modifier.fillMaxHeight().padding(horizontal = 24.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        BoxWithConstraints(Modifier.weight(1f)) {
-            val width = maxWidth
-            Column(
-                Modifier.verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                if (lang == Lang.Cantonese) {
-                    CantoneseText(card, settings, width, 150.dp, 48.dp)
-                } else {
-                    Text(card.english, style = MaterialTheme.typography.titleMedium)
-                    MandarinText(card, settings, width, 96.dp, 42.dp)
-                    Text(card.pinyin, style = MaterialTheme.typography.titleMedium)
-                }
-            }
-        }
-        val colors = langColors(lang)
-        FilledIconButton(
-            onClick = { onSpeak(card, lang) },
-            modifier = Modifier.size(56.dp),
-            colors = IconButtonDefaults.filledIconButtonColors(colors.button, colors.onButton),
+private fun Strip(card: Card, lang: Lang, settings: Settings) {
+    BoxWithConstraints(Modifier.fillMaxSize().padding(start = 24.dp, end = 56.dp), Alignment.CenterStart) {
+        val width = maxWidth
+        val room = maxHeight - 24.dp
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Icon(Icons.Speak, if (speech.speaking == lang) "Playing" else "Play ${lang.name}")
+            if (lang == Lang.Cantonese) {
+                CantoneseText(card, settings, width, room, 48.dp)
+            } else {
+                Text(card.english, style = MaterialTheme.typography.titleMedium)
+                MandarinText(card, settings, width, room - 64.dp, 42.dp)
+                Text(card.pinyin, style = MaterialTheme.typography.titleMedium)
+            }
         }
     }
 }
@@ -283,14 +275,14 @@ private fun CantoneseText(card: Card, settings: Settings, width: Dp, height: Dp,
     val style = hanStyle(settings.font, HONG_KONG)
     val syllables = remember(card, settings.yale) { Romanization.align(card.cantonese, card.jyutping, settings.yale) }
     if (syllables == null) {
-        val size = fitGlyphs(card.cantonese.length, width, (height - 40.dp).coerceAtLeast(40.dp), 0.dp, 0f, max)
+        val size = fitGlyphs(listOf(card.cantonese.length), width, (height - 40.dp).coerceAtLeast(40.dp), 0.dp, 1.2f, 0.dp, max)
         Text(card.cantonese, style = style, fontSize = size.fixedSp(), lineHeight = (size * 1.2f).fixedSp())
         Text(Romanization.show(card.jyutping, settings.yale), style = MaterialTheme.typography.titleLarge)
         return
     }
     // A run of Latin letters is narrower than that many characters.
     val cells = syllables.sumOf { if (it.reading.isEmpty()) ceil(it.text.length * 0.6).toInt() else 1 }
-    val size = fitGlyphs(cells, width, height, 10.dp, 0.36f, max)
+    val size = fitGlyphs(listOf(cells), width, height, 10.dp, CJK_LINE, 30.dp, max)
     val reading = (size * 0.3f).coerceIn(15.dp, 24.dp)
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -298,7 +290,7 @@ private fun CantoneseText(card: Card, settings: Settings, width: Dp, height: Dp,
         modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = card.cantonese },
     ) {
         syllables.forEach { syllable ->
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.alignByBaseline(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(syllable.text, style = style, fontSize = size.fixedSp(), lineHeight = (size * 1.16f).fixedSp(), maxLines = 1)
                 Text(syllable.reading, fontSize = reading.fixedSp(), lineHeight = (reading * 1.25f).fixedSp(), fontWeight = FontWeight.Medium, maxLines = 1)
             }
@@ -309,10 +301,10 @@ private fun CantoneseText(card: Card, settings: Settings, width: Dp, height: Dp,
 @Composable
 private fun MandarinText(card: Card, settings: Settings, width: Dp, height: Dp, max: Dp) {
     val traditional = settings.traditionalMandarin && card.traditional.isNotBlank()
-    val text = if (traditional) card.traditional else card.simplified
-    val size = fitGlyphs(text.length, width, height, 0.dp, 0f, max)
+    val phrases = (if (traditional) card.traditional else card.simplified).split(Regex("(?<=[，。？！])(?=.)"))
+    val size = fitGlyphs(phrases.map { it.length }, width, height, 0.dp, 1.16f, 0.dp, max)
     Text(
-        text,
+        phrases.joinToString("\n"),
         style = hanStyle(settings.font, if (traditional) TAIWAN else MAINLAND).copy(lineBreak = LineBreak.Heading),
         fontSize = size.fixedSp(),
         lineHeight = (size * 1.16f).fixedSp(),
@@ -323,21 +315,24 @@ private fun MandarinText(card: Card, settings: Settings, width: Dp, height: Dp, 
 @Composable
 private fun Dp.fixedSp(): TextUnit = with(LocalDensity.current) { this@fixedSp.toSp() }
 
+/** A single line of Noto Sans CJK is this much taller than its size, whatever line height is asked for. */
+private const val CJK_LINE = 1.45f
+
 /**
- * The largest character size at which [count] square cells fill [width] by [height].
- * [reading] is the height of the line under each character relative to its size.
- * Up to four characters stay on one line, since splitting a short word reads badly.
+ * The largest character size at which every phrase fits in [width] by [height], where [phrases] holds
+ * the number of square cells in each and each starts a new line. [line] is a row's height relative to
+ * the size, [reading] the height of the romanization under it. Up to five characters stay on one row,
+ * since splitting a short phrase reads badly.
  */
-internal fun fitGlyphs(count: Int, width: Dp, height: Dp, gap: Dp, reading: Float, max: Dp): Dp {
-    val cap = if (count <= 1) max else if (count == 2) max * 0.75f else max * 0.54f
-    var size = if (max < 100.dp) max else cap
+internal fun fitGlyphs(phrases: List<Int>, width: Dp, height: Dp, gap: Dp, line: Float, reading: Dp, max: Dp): Dp {
+    val cells = phrases.sum()
+    var size = if (max < 100.dp || cells <= 1) max else if (cells == 2) max * 0.75f else max * 0.54f
     while (size > 22.dp) {
         // A hair under the width, as glyph advances round up to whole pixels.
         val perRow = ((width + gap - 1.dp) / (size + gap)).toInt()
-        if (perRow >= 1) {
-            val rows = ceil(count.toFloat() / perRow).toInt()
-            val tall = size * (1.16f + reading) * rows + 8.dp * (rows - 1)
-            if (tall <= height && (rows == 1 || count > 4)) return size
+        if (perRow > 0 && phrases.all { it <= perRow || it > 5 }) {
+            val rows = phrases.sumOf { ceil(it.toFloat() / perRow).toInt() }
+            if ((size * line + reading) * rows + 8.dp * (rows - 1) <= height) return size
         }
         size -= 1.dp
     }
@@ -432,7 +427,7 @@ private fun Done(session: Session, moreNew: Boolean, onMore: () -> Unit, modifie
             if (moreNew) {
                 Button(
                     onMore,
-                    Modifier.height(56.dp),
+                    Modifier.heightIn(min = 56.dp),
                     colors = ButtonDefaults.buttonColors(scheme.onSecondaryContainer, scheme.secondaryContainer),
                 ) { Text("Learn ${CantoViewModel.MORE} more", style = MaterialTheme.typography.titleMedium) }
             }

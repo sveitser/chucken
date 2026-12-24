@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -68,7 +68,7 @@ fun CardsScreen(
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 text = { Text("Add card") },
-                icon = { Icon(Icons.Add, null) },
+                icon = { Icon(Icons.Add, "Add card") },
                 onClick = { onEdit(0) },
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                 elevation = FloatingActionButtonDefaults.loweredElevation(),
@@ -165,7 +165,7 @@ fun EditScreen(card: UserCard, onSave: (UserCard) -> Unit, onDelete: (UserCard) 
                         )
                     )
                 },
-                modifier = Modifier.fillMaxWidth().height(56.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 enabled = cantonese.isNotBlank() && (english.isNotBlank() || mandarin.isNotBlank()),
             ) { Text("Save card", style = MaterialTheme.typography.titleMedium) }
             if (card.id != 0L) {

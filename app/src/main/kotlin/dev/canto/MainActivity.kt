@@ -10,11 +10,15 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.canto.ui.CantoTheme
 import dev.canto.ui.Screens
 
 class MainActivity : ComponentActivity() {
-    private val model: CantoViewModel by viewModels()
+    private val model: CantoViewModel by viewModels {
+        viewModelFactory { initializer { CantoViewModel(application) } }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

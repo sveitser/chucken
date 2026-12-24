@@ -1,0 +1,38 @@
+package dev.canto.ui
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.unit.dp
+
+/** The mockup's stroke icons. */
+object Icons {
+    val Undo = icon("Undo", "M8 5 4 9l4 4", "M4 9h10a5.5 5.5 0 0 1 0 11H9")
+    val Tune = icon("Tune", "M4 7h9.4M18.6 7H20M4 17h1.4M10.6 17H20", "M13.4 7a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0", "M5.4 17a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0")
+    val Back = icon("Back", "M19 12H5M11 6l-6 6 6 6")
+    val Down = icon("Down", "m6 9.5 6 6 6-6")
+    val Next = icon("Next", "m9.5 6 6 6-6 6")
+    val Add = icon("Add", "M12 5v14M5 12h14")
+    val Edit = icon("Edit", "M4 20h4L19 9l-4-4L4 16z")
+    val Cross = icon("Cross", "M6 6l12 12M18 6 6 18", stroke = 2.6f)
+    val Tick = icon("Tick", "M4.5 12.5 10 18 20 6.5", stroke = 2.6f)
+    val Speak = icon("Speak", "M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11", filled = "M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z")
+
+    private fun icon(name: String, vararg paths: String, filled: String? = null, stroke: Float = 2f): ImageVector =
+        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
+            val ink = SolidColor(Color.Black)
+            fun add(path: String, fill: Boolean) = addPath(
+                pathData = PathParser().parsePathString(path).toNodes(),
+                fill = if (fill) ink else null,
+                stroke = ink,
+                strokeLineWidth = stroke,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            )
+            filled?.let { add(it, true) }
+            paths.forEach { add(it, false) }
+        }.build()
+}

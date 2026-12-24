@@ -1,0 +1,105 @@
+package dev.canto
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+enum class CardFont { Sans, Serif, Kai }
+enum class ThemeMode { System, Light, Dark }
+enum class NewCards { Mix, Everyday, Slang }
+
+data class Settings(
+    val front: Lang = Lang.Cantonese,
+    val newPerDay: Int = 10,
+    val newCards: NewCards = NewCards.Mix,
+    val yale: Boolean = false,
+    val font: CardFont = CardFont.Sans,
+    val traditionalMandarin: Boolean = false,
+    val theme: ThemeMode = ThemeMode.System,
+    val autoSpeak: Boolean = true,
+    val speed: Float = 0.8f,
+    /** Null means the phone's preferred speech engine. */
+    val engine: String? = null,
+    /** Null means the best installed voice. */
+    val cantoneseVoice: String? = null,
+    val mandarinVoice: String? = null,
+) {
+    fun voice(lang: Lang) = if (lang == Lang.Cantonese) cantoneseVoice else mandarinVoice
+
+    fun withVoice(lang: Lang, name: String?) =
+        if (lang == Lang.Cantonese) copy(cantoneseVoice = name) else copy(mandarinVoice = name)
+}
+
+private val Context.dataStore by preferencesDataStore("settings")
+
+class SettingsStore(private val store: DataStore<Preferences>) {
+    constructor(context: Context) : this(context.dataStore)
+
+    val settings: Flow<Settings> = store.data.map(::read)
+
+    suspend fun update(change: (Settings) -> Settings) {
+        store.edit { prefs -> write(prefs, change(read(prefs))) }
+    }
+
+    private fun read(prefs: Preferences): Settings {
+        val default = Settings()
+        return Settings(
+            front = prefs[FRONT].toEnum(default.front),
+            newPerDay = prefs[NEW_PER_DAY] ?: default.newPerDay,
+            newCards = prefs[NEW_CARDS].toEnum(default.newCards),
+            yale = prefs[YALE] ?: default.yale,
+            font = prefs[FONT].toEnum(default.font),
+            traditionalMandarin = prefs[TRADITIONAL] ?: default.traditionalMandarin,
+            theme = prefs[THEME].toEnum(default.theme),
+            autoSpeak = prefs[AUTO_SPEAK] ?: default.autoSpeak,
+            speed = prefs[SPEED] ?: default.speed,
+            engine = prefs[ENGINE],
+            cantoneseVoice = prefs[CANTONESE_VOICE],
+            mandarinVoice = prefs[MANDARIN_VOICE],
+        )
+    }
+
+    private fun write(prefs: androidx.datastore.preferences.core.MutablePreferences, s: Settings) {
+        fun put(key: Preferences.Key<String>, value: String?) {
+            if (value == null) prefs.remove(key) else prefs[key] = value
+        }
+        prefs[FRONT] = s.front.name
+        prefs[NEW_PER_DAY] = s.newPerDay
+        prefs[NEW_CARDS] = s.newCards.name
+        prefs[YALE] = s.yale
+        prefs[FONT] = s.font.name
+        prefs[TRADITIONAL] = s.traditionalMandarin
+        prefs[THEME] = s.theme.name
+        prefs[AUTO_SPEAK] = s.autoSpeak
+        prefs[SPEED] = s.speed
+        put(ENGINE, s.engine)
+        put(CANTONESE_VOICE, s.cantoneseVoice)
+        put(MANDARIN_VOICE, s.mandarinVoice)
+    }
+
+    private inline fun <reified T : Enum<T>> String?.toEnum(default: T): T =
+        enumValues<T>().find { it.name == this } ?: default
+
+    private companion object {
+        val FRONT = stringPreferencesKey("front")
+        val NEW_PER_DAY = intPreferencesKey("newPerDay")
+        val NEW_CARDS = stringPreferencesKey("newCards")
+        val YALE = booleanPreferencesKey("yale")
+        val FONT = stringPreferencesKey("font")
+        val TRADITIONAL = booleanPreferencesKey("traditionalMandarin")
+        val THEME = stringPreferencesKey("theme")
+        val AUTO_SPEAK = booleanPreferencesKey("autoSpeak")
+        val SPEED = floatPreferencesKey("speed")
+        val ENGINE = stringPreferencesKey("engine")
+        val CANTONESE_VOICE = stringPreferencesKey("cantoneseVoice")
+        val MANDARIN_VOICE = stringPreferencesKey("mandarinVoice")
+    }
+}

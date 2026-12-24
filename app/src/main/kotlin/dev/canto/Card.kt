@@ -1,0 +1,41 @@
+package dev.canto
+
+import android.content.Context
+
+enum class Lang { Cantonese, Mandarin }
+
+data class Card(
+    /** Stable across releases: review history hangs off it. */
+    val key: String,
+    val english: String,
+    val simplified: String,
+    val traditional: String,
+    val pinyin: String,
+    val cantonese: String,
+    val jyutping: String,
+    val note: String = "",
+    val slang: Boolean = false,
+)
+
+/** The built-in deck, one card per line, most useful first. */
+object Deck {
+    const val ASSET = "deck.tsv"
+
+    fun load(context: Context): List<Card> =
+        context.assets.open(ASSET).bufferedReader().useLines { parse(it) }
+
+    fun parse(lines: Sequence<String>): List<Card> = lines.drop(1).filter { it.isNotBlank() }.map { line ->
+        val f = line.split('\t')
+        Card(
+            key = "deck-${f[0]}",
+            english = f[1],
+            simplified = f[2],
+            traditional = f[3],
+            pinyin = f[4],
+            cantonese = f[5],
+            jyutping = f[6],
+            slang = f[7] == "slang",
+            note = f[8],
+        )
+    }.toList()
+}

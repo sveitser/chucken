@@ -1,0 +1,116 @@
+package dev.canto.ui
+
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.LocaleList
+import dev.canto.CardFont
+import dev.canto.Lang
+import dev.canto.R
+
+// Cantonese is tertiary, Mandarin primary, tick secondaryContainer, cross errorContainer.
+// See design/README.md.
+private val Light = lightColorScheme(
+    primary = Color(0xFF006775),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFA8F4FF),
+    onPrimaryContainer = Color(0xFF00323A),
+    secondary = Color(0xFF4A6700),
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFD3FF6B),
+    onSecondaryContainer = Color(0xFF1D2B00),
+    tertiary = Color(0xFFA3097B),
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFFFC4EA),
+    onTertiaryContainer = Color(0xFF3B002C),
+    error = Color(0xFFA83210),
+    onError = Color.White,
+    errorContainer = Color(0xFFFFD0C4),
+    onErrorContainer = Color(0xFF5A1200),
+    background = Color(0xFFFDFAFF),
+    onBackground = Color(0xFF1C1A21),
+    surface = Color(0xFFFDFAFF),
+    onSurface = Color(0xFF1C1A21),
+    surfaceVariant = Color(0xFFE3DCEA),
+    onSurfaceVariant = Color(0xFF544F5E),
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFF7F3FB),
+    surfaceContainer = Color(0xFFF2EDF7),
+    surfaceContainerHigh = Color(0xFFEAE4F0),
+    surfaceContainerHighest = Color(0xFFE3DCEA),
+    outline = Color(0xFF7A7485),
+    outlineVariant = Color(0xFFCBC4D4),
+)
+
+private val Dark = darkColorScheme(
+    primary = Color(0xFF72EBFB),
+    onPrimary = Color(0xFF00323A),
+    primaryContainer = Color(0xFF06373F),
+    onPrimaryContainer = Color(0xFFB5F6FF),
+    secondary = Color(0xFFC5F558),
+    onSecondary = Color(0xFF1D2B00),
+    secondaryContainer = Color(0xFFC5F558),
+    onSecondaryContainer = Color(0xFF1D2B00),
+    tertiary = Color(0xFFFF9FDF),
+    onTertiary = Color(0xFF3B002C),
+    tertiaryContainer = Color(0xFF451239),
+    onTertiaryContainer = Color(0xFFFFC4EA),
+    error = Color(0xFFFFB5A2),
+    onError = Color(0xFF5A1200),
+    errorContainer = Color(0xFF5C2114),
+    onErrorContainer = Color(0xFFFFD0C4),
+    background = Color(0xFF131118),
+    onBackground = Color(0xFFEBE5F1),
+    surface = Color(0xFF131118),
+    onSurface = Color(0xFFEBE5F1),
+    surfaceVariant = Color(0xFF35313E),
+    onSurfaceVariant = Color(0xFFC5BECF),
+    surfaceContainerLowest = Color(0xFF0E0C12),
+    surfaceContainerLow = Color(0xFF1A1820),
+    surfaceContainer = Color(0xFF201D27),
+    surfaceContainerHigh = Color(0xFF2A2732),
+    surfaceContainerHighest = Color(0xFF35313E),
+    outline = Color(0xFF948D9F),
+    outlineVariant = Color(0xFF4A4554),
+)
+
+@Composable
+fun CantoTheme(dark: Boolean, content: @Composable () -> Unit) {
+    MaterialExpressiveTheme(colorScheme = if (dark) Dark else Light, content = content)
+}
+
+/** The three colours a language owns: its panel, the text on it, and its button. */
+data class LangColors(val panel: Color, val ink: Color, val button: Color, val onButton: Color)
+
+fun ColorScheme.of(lang: Lang) = when (lang) {
+    Lang.Cantonese -> LangColors(tertiaryContainer, onTertiaryContainer, tertiary, onTertiary)
+    Lang.Mandarin -> LangColors(primaryContainer, onPrimaryContainer, primary, onPrimary)
+}
+
+private val Kai = FontFamily(Font(R.font.lxgw_wenkai_tc_bold, FontWeight.Bold))
+
+val CardFont.family: FontFamily
+    get() = when (this) {
+        CardFont.Sans -> FontFamily.SansSerif
+        CardFont.Serif -> FontFamily.Serif
+        CardFont.Kai -> Kai
+    }
+
+/** Tagging the language makes Android draw the Hong Kong, Taiwan or mainland form of a character. */
+fun hanStyle(font: CardFont, tag: String) =
+    TextStyle(fontFamily = font.family, fontWeight = FontWeight.Bold, localeList = LocaleList(tag))
+
+const val HONG_KONG = "zh-Hant-HK"
+const val TAIWAN = "zh-Hant-TW"
+const val MAINLAND = "zh-Hans-CN"
+
+@Composable
+fun langColors(lang: Lang) = MaterialTheme.colorScheme.of(lang)

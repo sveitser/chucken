@@ -1,0 +1,64 @@
+package dev.canto
+
+import androidx.compose.runtime.Composable
+import com.github.takahirom.roborazzi.captureRoboImage
+import dev.canto.ui.CantoTheme
+import dev.canto.ui.CardsScreen
+import dev.canto.ui.EditScreen
+import dev.canto.ui.SettingsScreen
+import dev.canto.ui.StudyScreen
+import java.io.File
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** `gradle recordRoborazziDebug` writes the pictures to app/build/screens. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w427dp-h952dp-xhdpi")
+class ScreenshotTest {
+    private val deck = File("src/main/assets/${Deck.ASSET}").useLines { Deck.parse(it) }
+    private val voices = listOf(
+        VoiceOption("a", "Voice 1", network = false, installed = true),
+        VoiceOption("b", "Voice 2", network = false, installed = true),
+        VoiceOption("c", "Voice 3", network = true, installed = true),
+    )
+    private val speech = SpeechState(ready = true, voices = Lang.entries.associateWith { voices })
+
+    private fun shoot(name: String, dark: Boolean = false, content: @Composable () -> Unit) =
+        captureRoboImage("build/screens/$name.png") { CantoTheme(dark, content) }
+
+    private fun card(cantonese: String) = deck.single { it.cantonese == cantonese }
+
+    private fun study(name: String, card: Card?, revealed: Boolean, settings: Settings = Settings(), dark: Boolean = false, speech: SpeechState = this.speech) {
+        val queue = listOfNotNull(card) + if (card == null) emptyList() else deck.take(6)
+        val session = Session(100, settings.front, queue, emptyMap(), done = 3)
+        shoot(name, dark) {
+            StudyScreen(StudyState(session, revealed, canUndo = true, moreNew = true), speech, settings, {}, {}, {}, { _, _ -> }, {}, {})
+        }
+    }
+
+    @Test fun front() = study("front", card("喺邊度？".takeIf { t -> deck.any { it.cantonese == t } } ?: "邊度？"), false)
+    @Test fun back() = study("back", card("落雨喇"), true)
+    @Test fun frontDark() = study("front-dark", card("落雨喇"), false, dark = true)
+    @Test fun backDark() = study("back-dark", card("落雨喇"), true, dark = true)
+    @Test fun longFront() = study("long-front", card("我學緊廣東話"), false)
+    @Test fun longBack() = study("long-back", card("唔該再講一次"), true)
+    @Test fun slangBack() = study("slang-back", card("好dope"), true, dark = true)
+    @Test fun slangLongBack() = study("slang-long-back", card("感建分"), true)
+    @Test fun mandarinFirst() = study("mandarin-first", card("跌嘢唔好搵"), true, Settings(front = Lang.Mandarin, font = CardFont.Kai, yale = true))
+    @Test fun mandarinFirstFront() = study("mandarin-first-front", card("你做緊乜嘢？"), false, Settings(front = Lang.Mandarin, font = CardFont.Serif, traditionalMandarin = true), dark = true)
+    @Test fun oneCharacter() = study("one-character", card("遮"), false, speech = SpeechState(ready = true))
+    @Test fun done() = study("done", null, false)
+
+    @Test
+    @Config(fontScale = 1.5f, qualifiers = "w360dp-h700dp-xhdpi")
+    fun cramped() = study("cramped", card("唔該再講一次"), true)
+
+    @Test fun settings() = shoot("settings") { SettingsScreen(Settings(), speech, {}, { _, _ -> }, {}, {}) }
+    @Test fun settingsDark() = shoot("settings-dark", dark = true) { SettingsScreen(Settings(), speech, {}, { _, _ -> }, {}, {}) }
+    @Test fun cards() = shoot("cards") { CardsScreen(deck.takeLast(12), emptyList(), Settings(), { _, _ -> }, {}, {}) }
+    @Test fun edit() = shoot("edit") { EditScreen(UserCard(id = 1, english = "Octopus", simplified = "章鱼"), {}, {}, {}) }
+}

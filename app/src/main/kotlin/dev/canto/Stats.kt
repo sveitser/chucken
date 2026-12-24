@@ -56,7 +56,10 @@ data class Stats(
         private const val SOLID_DAYS = 21.0
         const val DAYS = 14
 
-        fun of(cards: List<Card>, reviews: List<Review>, log: List<StudyDay>, frequency: Frequency, today: Long): Stats {
+        /** Longer than this on one card is time away from it. */
+        const val LONGEST_LOOK = 60_000L
+
+        fun of(cards: List<Card>, reviews: List<Review>, answers: List<Answer>, frequency: Frequency, today: Long): Stats {
             // A card learned in both directions counts once, at its better one.
             val recall = reviews.groupBy { it.cardKey }.mapValues { (_, both) -> both.maxOf { recall(it, today) } }
             val known = HashMap<String, Double>()
@@ -66,8 +69,11 @@ data class Stats(
                 val words = frequency.words(card.cantonese).ifEmpty { setOf(card.cantonese) }
                 for (word in words) known.merge(word, chance, ::maxOf)
             }
-            val byDay = log.associateBy { it.day }
-            val active = log.filter { it.reviews > 0 }.map { it.day }.toSet() + reviews.flatMap { listOf(it.introducedDay, it.lastDay) }
+            val kept = answers.filter { !it.undone }
+            // Time on an answer taken back was still spent.
+            val millis = answers.groupBy { it.day }.mapValues { (_, all) -> all.sumOf { minOf(it.totalMillis, LONGEST_LOOK) } }
+            val counts = kept.groupingBy { it.day }.eachCount()
+            val active = counts.keys + reviews.flatMap { listOf(it.introducedDay, it.lastDay) }
             // Not having studied yet today does not break a streak.
             val last = if (today in active) today else today - 1
             return Stats(
@@ -77,11 +83,11 @@ data class Stats(
                 solid = reviews.filter { it.dueDay > it.lastDay && it.stability >= SOLID_DAYS }.distinctBy { it.cardKey }.size,
                 dueTomorrow = reviews.count { it.dueDay <= today + 1 },
                 streak = generateSequence(last) { it - 1 }.takeWhile { it in active }.count(),
-                millis = log.sumOf { it.millis },
-                reviews = log.sumOf { it.reviews },
-                ticks = log.sumOf { it.ticks },
+                millis = millis.values.sum(),
+                reviews = kept.size,
+                ticks = kept.count { it.knew },
                 kinds = cards.groupBy { it.kind }.toSortedMap().mapValues { (_, all) -> all.count { it.key in recall } to all.size },
-                days = (today - DAYS + 1..today).map { DayStats(it, byDay[it]?.reviews ?: 0, byDay[it]?.millis ?: 0) },
+                days = (today - DAYS + 1..today).map { DayStats(it, counts[it] ?: 0, millis[it] ?: 0) },
             )
         }
 

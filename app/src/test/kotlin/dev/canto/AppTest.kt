@@ -54,6 +54,8 @@ class AppTest {
         ApplicationProvider.getApplicationContext<CantoApp>().database.dao().reviews(front)
     }
 
+    private fun answers() = runBlocking { ApplicationProvider.getApplicationContext<CantoApp>().database.dao().answers() }
+
     private fun waitFor(text: String) = compose.waitUntil(10_000) {
         compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
     }
@@ -75,8 +77,11 @@ class AppTest {
 
         compose.onNodeWithContentDescription("Cross, I missed it").performClick()
         compose.onNodeWithText("10 left").assertIsDisplayed()
-        compose.waitUntil(5_000) { reviews().size == 1 }
+        compose.waitUntil(5_000) { reviews().size == 1 && answers().size == 2 }
         assertEquals(studyDay(), reviews().single().dueDay)
+        // The answer taken back stays in the log, marked.
+        assertEquals(listOf(true to true, false to false), answers().map { it.knew to it.undone })
+        assertTrue(answers().all { it.at > 0 && it.totalMillis >= it.revealMillis })
     }
 
     /** As after a day of extra slang and an app update: more met today than the daily amount. */
@@ -138,7 +143,7 @@ class AppTest {
         compose.activity.lifecycleScope.launch { model.restore(model.readBackup(android.net.Uri.fromFile(file))!!) }
         waitFor("8 left")
         assertEquals(2, reviews().size)
-        assertTrue(runBlocking { ApplicationProvider.getApplicationContext<CantoApp>().database.dao().studyDays() }.single().reviews == 2)
+        assertEquals(2, answers().size)
     }
 
     @Test

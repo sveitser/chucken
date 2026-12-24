@@ -46,9 +46,27 @@ data class UserCard(
     fun toCard() = Card(key, english, simplified, traditional, pinyin, cantonese, jyutping)
 }
 
-/** What was done on one day, in both directions. Kept from version 1.4 on. */
+/**
+ * One answer, exactly as it happened and never changed, so that statistics can be worked out any way
+ * later. Kept from version 1.4 on.
+ */
 @Entity
-data class StudyDay(@PrimaryKey val day: Long, val reviews: Int, val ticks: Int, val millis: Long)
+data class Answer(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** Epoch milliseconds. */
+    val at: Long,
+    val day: Long,
+    val cardKey: String,
+    val front: Lang,
+    val knew: Boolean,
+    /** From the card appearing, or the app coming back, to seeing the answer, and to grading. Not capped. */
+    val revealMillis: Long,
+    val totalMillis: Long,
+    /** Times a panel or button was tapped to hear it. */
+    val plays: Int,
+    /** Taken back. What replaced it is a row of its own. */
+    val undone: Boolean = false,
+)
 
 @Dao
 interface CantoDao {
@@ -58,15 +76,17 @@ interface CantoDao {
     @Query("SELECT * FROM Review")
     suspend fun reviews(): List<Review>
 
-    @Query("SELECT * FROM StudyDay ORDER BY day")
-    suspend fun studyDays(): List<StudyDay>
+    @Query("SELECT * FROM Answer ORDER BY id")
+    suspend fun answers(): List<Answer>
 
-    /** Adds to the day's totals. Undo passes negative numbers. */
+    @Insert
+    suspend fun log(answer: Answer)
+
     @Query(
-        "INSERT INTO StudyDay (day, reviews, ticks, millis) VALUES (:day, :reviews, :ticks, :millis) " +
-            "ON CONFLICT (day) DO UPDATE SET reviews = reviews + :reviews, ticks = ticks + :ticks, millis = millis + :millis"
+        "UPDATE Answer SET undone = 1 WHERE id = " +
+            "(SELECT MAX(id) FROM Answer WHERE cardKey = :key AND front = :front AND undone = 0)"
     )
-    suspend fun log(day: Long, reviews: Int, ticks: Int, millis: Long)
+    suspend fun undoLast(key: String, front: Lang)
 
     @Upsert
     suspend fun save(review: Review)
@@ -89,19 +109,19 @@ interface CantoDao {
     @Query("DELETE FROM UserCard")
     suspend fun clearUserCards()
 
-    @Query("DELETE FROM StudyDay")
-    suspend fun clearStudyDays()
+    @Query("DELETE FROM Answer")
+    suspend fun clearAnswers()
 
     @Insert
-    suspend fun insert(reviews: List<Review>, cards: List<UserCard>, days: List<StudyDay>)
+    suspend fun insert(reviews: List<Review>, cards: List<UserCard>, answers: List<Answer>)
 
     /** All or nothing. */
     @Transaction
     suspend fun replaceAll(backup: Backup) {
         clearReviews()
         clearUserCards()
-        clearStudyDays()
-        insert(backup.reviews, backup.cards, backup.days)
+        clearAnswers()
+        insert(backup.reviews, backup.cards, backup.answers)
     }
 
     @Upsert
@@ -112,7 +132,7 @@ interface CantoDao {
 }
 
 @Database(
-    entities = [Review::class, UserCard::class, StudyDay::class],
+    entities = [Review::class, UserCard::class, Answer::class],
     version = 2,
     autoMigrations = [AutoMigration(from = 1, to = 2)],
 )

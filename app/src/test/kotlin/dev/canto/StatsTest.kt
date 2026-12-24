@@ -13,7 +13,7 @@ class StatsTest {
     private fun review(text: String, last: Long = 100, stability: Double = 30.0, due: Long = last + 30, front: Lang = Lang.Cantonese) =
         Review(card(text).key, front, stability, 5.0, last, due, introducedDay = last)
 
-    private fun stats(reviews: List<Review> = emptyList(), log: List<StudyDay> = emptyList(), today: Long = 100) =
+    private fun stats(reviews: List<Review> = emptyList(), log: List<Answer> = emptyList(), today: Long = 100) =
         Stats.of(deck, reviews, log, frequency, today)
 
     @Test
@@ -48,11 +48,18 @@ class StatsTest {
 
     @Test
     fun streakSurvivesUntilTheDayIsOver() {
-        val log = listOf(96L, 97L, 98L, 99L).map { StudyDay(it, 5, 4, 60_000) }
+        fun answer(day: Long, knew: Boolean = true, millis: Long = 10_000, undone: Boolean = false) =
+            Answer(0, 0, day, "deck-p1", Lang.Cantonese, knew, 0, millis, 0, undone)
+        val log = listOf(96L, 97L, 98L, 99L).flatMap { listOf(answer(it), answer(it, knew = false)) }
         assertEquals(4, stats(log = log).streak)
-        assertEquals(5, stats(log = log + StudyDay(100, 1, 1, 1_000)).streak)
+        assertEquals(5, stats(log = log + answer(100)).streak)
         assertEquals(0, stats(log = log, today = 101).streak)
-        assertEquals(20, stats(log = log).reviews)
-        assertEquals(240_000L, stats(log = log).millis)
+        assertEquals(8, stats(log = log).reviews)
+        assertEquals(4, stats(log = log).ticks)
+        assertEquals(80_000L, stats(log = log).millis)
+        // An answer taken back is no answer, and a long look is time away.
+        val undone = stats(log = log + answer(100, millis = 500_000, undone = true))
+        assertEquals(listOf(8, 4), listOf(undone.reviews, undone.streak))
+        assertEquals(140_000L, undone.millis)
     }
 }

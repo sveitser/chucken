@@ -37,11 +37,13 @@ class UpgradeTest {
         runBlocking {
             val dao = database.dao()
             assertEquals(listOf(Review("deck-p1", Lang.Cantonese, 2.3, 5.1, 100, 102, 100)), dao.reviews())
-            assertEquals(emptyList<StudyDay>(), dao.studyDays())
-            dao.log(100, 1, 1, 5_000)
-            dao.log(100, 1, 0, 3_000)
-            dao.log(100, -1, 0, 0)
-            assertEquals(listOf(StudyDay(100, 1, 1, 8_000)), dao.studyDays())
+            assertEquals(emptyList<Answer>(), dao.answers())
+            val answer = Answer(1, 5, 100, "deck-p1", Lang.Cantonese, false, 1_000, 2_000, 0)
+            dao.log(answer.copy(id = 0))
+            dao.log(answer.copy(id = 0, knew = true))
+            dao.log(answer.copy(id = 0, front = Lang.Mandarin))
+            dao.undoLast("deck-p1", Lang.Cantonese)
+            assertEquals(listOf(answer, answer.copy(id = 2, knew = true, undone = true), answer.copy(id = 3, front = Lang.Mandarin)), dao.answers())
         }
         database.close()
     }

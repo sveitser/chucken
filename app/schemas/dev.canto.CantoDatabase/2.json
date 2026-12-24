@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 2,
-    "identityHash": "204344549de04c0e28c1c0ea871541a2",
+    "identityHash": "81ac063f7b62adbc6bbb321748e149f1",
     "entities": [
       {
         "tableName": "Review",
@@ -114,9 +114,21 @@
         }
       },
       {
-        "tableName": "StudyDay",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`day` INTEGER NOT NULL, `reviews` INTEGER NOT NULL, `ticks` INTEGER NOT NULL, `millis` INTEGER NOT NULL, PRIMARY KEY(`day`))",
+        "tableName": "Answer",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `at` INTEGER NOT NULL, `day` INTEGER NOT NULL, `cardKey` TEXT NOT NULL, `front` TEXT NOT NULL, `knew` INTEGER NOT NULL, `revealMillis` INTEGER NOT NULL, `totalMillis` INTEGER NOT NULL, `plays` INTEGER NOT NULL, `undone` INTEGER NOT NULL)",
         "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "at",
+            "columnName": "at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
           {
             "fieldPath": "day",
             "columnName": "day",
@@ -124,35 +136,59 @@
             "notNull": true
           },
           {
-            "fieldPath": "reviews",
-            "columnName": "reviews",
+            "fieldPath": "cardKey",
+            "columnName": "cardKey",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "front",
+            "columnName": "front",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "knew",
+            "columnName": "knew",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "ticks",
-            "columnName": "ticks",
+            "fieldPath": "revealMillis",
+            "columnName": "revealMillis",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "millis",
-            "columnName": "millis",
+            "fieldPath": "totalMillis",
+            "columnName": "totalMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "plays",
+            "columnName": "plays",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "undone",
+            "columnName": "undone",
             "affinity": "INTEGER",
             "notNull": true
           }
         ],
         "primaryKey": {
-          "autoGenerate": false,
+          "autoGenerate": true,
           "columnNames": [
-            "day"
+            "id"
           ]
         }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '204344549de04c0e28c1c0ea871541a2')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '81ac063f7b62adbc6bbb321748e149f1')"
     ]
   }
 }

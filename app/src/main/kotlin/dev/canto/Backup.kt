@@ -8,7 +8,7 @@ import org.json.JSONObject
 data class Backup(
     val reviews: List<Review>,
     val cards: List<UserCard>,
-    val days: List<StudyDay>,
+    val answers: List<Answer>,
     /** Stored settings by name: Boolean, Int, Float, String or Set<String>. */
     val settings: Map<String, Any>,
 ) {
@@ -23,11 +23,14 @@ data class Backup(
             put("id", it.id).put("english", it.english).put("simplified", it.simplified).put("traditional", it.traditional)
                 .put("pinyin", it.pinyin).put("cantonese", it.cantonese).put("jyutping", it.jyutping)
         })
-        .put("days", days.toJson { put("day", it.day).put("reviews", it.reviews).put("ticks", it.ticks).put("millis", it.millis) })
+        .put("answers", answers.toJson {
+            put("id", it.id).put("at", it.at).put("day", it.day).put("card", it.cardKey).put("front", it.front.name).put("knew", it.knew)
+                .put("revealMillis", it.revealMillis).put("totalMillis", it.totalMillis).put("plays", it.plays).put("undone", it.undone)
+        })
         .put("settings", settings.entries.sortedBy { it.key }.toJson { (name, value) ->
             put("name", name).put("type", value.typeName()).put("value", if (value is Set<*>) JSONArray(value.sortedBy { "$it" }) else "$value")
         })
-        .toString(1)
+        .toString()
 
     companion object {
         private const val APP = "canto"
@@ -51,7 +54,12 @@ data class Backup(
                         getString("pinyin"), getString("cantonese"), getString("jyutping"),
                     )
                 },
-                days = json.list("days") { StudyDay(getLong("day"), getInt("reviews"), getInt("ticks"), getLong("millis")) },
+                answers = json.list("answers") {
+                    Answer(
+                        getLong("id"), getLong("at"), getLong("day"), getString("card"), Lang.valueOf(getString("front")), getBoolean("knew"),
+                        getLong("revealMillis"), getLong("totalMillis"), getInt("plays"), getBoolean("undone"),
+                    )
+                },
                 settings = json.list("settings") {
                     val value: Any = when (val type = getString("type")) {
                         "boolean" -> getString("value").toBooleanStrict()

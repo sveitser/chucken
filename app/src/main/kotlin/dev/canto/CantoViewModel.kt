@@ -61,13 +61,21 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     /** What the backup file holds, to skip writing the same again. */
     private var backedUp: String? = null
 
-    private data class Step(val session: Session, val key: String, val previous: Review?, val knew: Boolean)
+    private data class Step(val session: Session, val key: String, val previous: Review?)
 
     private val history = ArrayDeque<Step>()
     private val writes = Mutex()
     private var started = false
     /** When the card on screen came up, or the app came back. */
     private var shownAt = SystemClock.elapsedRealtime()
+    private var revealedAt = shownAt
+    private var plays = 0
+
+    private fun startLook() {
+        shownAt = SystemClock.elapsedRealtime()
+        revealedAt = shownAt
+        plays = 0
+    }
 
     init {
         viewModelScope.launch {
@@ -113,7 +121,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The app may sit in memory for days: pick up a new day and newly installed voices. */
     fun onResume() {
-        shownAt = SystemClock.elapsedRealtime()
+        startLook()
         speaker.refreshVoices()
         if (_study.value.session?.let { it.day != studyDay() } == true) viewModelScope.launch { rebuild() }
     }
@@ -125,6 +133,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         val session = state.session ?: return
         if (state.revealed || session.current == null) return
         _study.value = state.copy(revealed = true)
+        revealedAt = SystemClock.elapsedRealtime()
         autoSpeak(if (session.front == Lang.Cantonese) Lang.Mandarin else Lang.Cantonese)
     }
 
@@ -133,14 +142,17 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         val session = state.session ?: return
         if (!state.revealed || session.current == null) return
         val review = session.grade(knew)
-        history.addLast(Step(session, review.cardKey, session.reviews[review.cardKey], knew))
+        history.addLast(Step(session, review.cardKey, session.reviews[review.cardKey]))
         val next = session.after(review, knew)
         _study.value = state.copy(session = next, revealed = false, canUndo = true)
-        val spent = (SystemClock.elapsedRealtime() - shownAt).coerceIn(0, LONGEST_LOOK)
-        shownAt = SystemClock.elapsedRealtime()
+        val answer = Answer(
+            at = System.currentTimeMillis(), day = session.day, cardKey = review.cardKey, front = session.front, knew = knew,
+            revealMillis = (revealedAt - shownAt).coerceAtLeast(0), totalMillis = SystemClock.elapsedRealtime() - shownAt, plays = plays,
+        )
+        startLook()
         write {
             dao.save(review)
-            dao.log(session.day, 1, if (knew) 1 else 0, spent)
+            dao.log(answer)
         }
         if (next.current == null) speaker.stop() else autoSpeak(next.front)
     }
@@ -149,10 +161,10 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         val step = history.removeLastOrNull() ?: return
         _study.value = _study.value.copy(session = step.session, revealed = true, canUndo = history.isNotEmpty())
         speaker.stop()
+        startLook()
         write {
             if (step.previous != null) dao.save(step.previous) else dao.forget(step.key, step.session.front)
-            // The time was still spent.
-            dao.log(step.session.day, -1, if (step.knew) -1 else 0, 0)
+            dao.undoLast(step.key, step.session.front)
         }
     }
 
@@ -189,6 +201,12 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
+    /** Someone tapped to hear it, as opposed to the card speaking by itself. */
+    fun play(card: Card, lang: Lang, model: Boolean = false) {
+        plays++
+        speak(card, lang, model)
+    }
+
     private fun source(card: Card, settings: Settings, model: Boolean) = when {
         !settings.recordings || card.model == null -> Source.Phone
         card.person != null && !model -> Source.Person
@@ -218,7 +236,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun backUp() {
         val file = store.backupFile.first() ?: return
-        val json = writes.withLock { Backup(dao.reviews(), dao.allUserCards(), dao.studyDays(), store.export()) }.toJson()
+        val json = writes.withLock { Backup(dao.reviews(), dao.allUserCards(), dao.answers(), store.export()) }.toJson()
         if (json == backedUp && !file.failed) return
         val saved = withContext(Dispatchers.IO) {
             runCatching {
@@ -247,9 +265,9 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     suspend fun stats(): Stats = withContext(Dispatchers.Default) {
-        val (reviews, days) = writes.withLock { dao.reviews() to dao.studyDays() }
+        val (reviews, answers) = writes.withLock { dao.reviews() to dao.answers() }
         val cards = allCards.first { it.isNotEmpty() }
-        Stats.of(cards, reviews, days, Frequency.load(getApplication()), studyDay())
+        Stats.of(cards, reviews, answers, Frequency.load(getApplication()), studyDay())
     }
 
     fun toggleProblem(card: Card) {
@@ -291,8 +309,5 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
 
     companion object {
         const val MORE = 10
-
-        /** Longer than this on one card is time away from it. */
-        private const val LONGEST_LOOK = 60_000L
     }
 }

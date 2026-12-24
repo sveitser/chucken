@@ -80,6 +80,7 @@ fun StudyScreen(
     onGrade: (Boolean) -> Unit,
     onUndo: () -> Unit,
     onSpeak: (Card, Lang) -> Unit,
+    onModel: (Card) -> Unit,
     onMore: () -> Unit,
     onSettings: () -> Unit,
 ) {
@@ -87,14 +88,14 @@ fun StudyScreen(
         val session = study.session ?: return@Surface
         Column(Modifier.safeDrawingPadding().padding(bottom = 8.dp)) {
             TopBar(session, study.canUndo, onUndo, onSettings)
-            if (speech.lacks(Lang.Cantonese)) MissingVoice()
+            if (speech.lacks(Lang.Cantonese) && !(settings.recordings && session.current?.model != null)) MissingVoice()
             val card = session.current
             if (card == null) {
                 Done(session, study.moreNew, onMore, Modifier.weight(1f))
             } else {
                 // A new key per showing, so a fresh card starts folded instead of animating back.
                 key(card.key, session.done, session.queue.size) {
-                    CardPanels(card, session.front, study.revealed, speech, settings, onSpeak, Modifier.weight(1f))
+                    CardPanels(card, session.front, study.revealed, speech, settings, onSpeak, onModel, Modifier.weight(1f))
                 }
                 Actions(session, study.revealed, onReveal, onGrade)
             }
@@ -161,9 +162,12 @@ private fun CardPanels(
     speech: SpeechState,
     settings: Settings,
     onSpeak: (Card, Lang) -> Unit,
+    onModel: (Card) -> Unit,
     modifier: Modifier,
 ) {
     val answer = if (front == Lang.Cantonese) Lang.Mandarin else Lang.Cantonese
+    fun other(lang: Lang): (() -> Unit)? =
+        if (lang == Lang.Cantonese && settings.recordings && card.person != null) ({ onModel(card) }) else null
     // Starts settled, so undo and rotation show the answer at once.
     val fold = remember { Animatable(if (revealed) 1f else 0f) }
     val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
@@ -177,14 +181,14 @@ private fun CardPanels(
         val seam = 12.dp
         Column {
             val leadShape = if (revealed) RoundedCornerShape(outer, outer, seam, seam) else RoundedCornerShape(outer)
-            Panel(front, speech.speaking == front, { onSpeak(card, front) }, Modifier.height(lead), leadShape) {
+            Panel(front, speech.speaking == front, { onSpeak(card, front) }, Modifier.height(lead), leadShape, other(front), narrow = revealed) {
                 if (revealed) Strip(card, front, settings) else Face(card, front, full, settings)
             }
             val rest = full - lead - SEAM
             if (revealed && rest > 0.dp) {
                 Spacer(Modifier.height(SEAM))
                 val shape = RoundedCornerShape(seam, seam, outer, outer)
-                Panel(answer, speech.speaking == answer, { onSpeak(card, answer) }, Modifier.height(rest), shape) {
+                Panel(answer, speech.speaking == answer, { onSpeak(card, answer) }, Modifier.height(rest), shape, other(answer)) {
                     // Sized for its final height, so the text does not grow while the panel does.
                     Face(card, answer, full - strip - SEAM, settings, note = true)
                 }
@@ -193,7 +197,11 @@ private fun CardPanels(
     }
 }
 
-/** One language's half of the card. Tapping anywhere on it plays it; the speaker mark lights up meanwhile. */
+/**
+ * One language's half of the card. Tapping anywhere on it plays it; the speaker mark lights up meanwhile.
+ * [onModel] adds a button for hearing the voice model where the panel itself plays a person. It sits
+ * beside the mark, or above it when the panel is [narrow] and keeps its text clear of that edge.
+ */
 @Composable
 private fun Panel(
     lang: Lang,
@@ -201,6 +209,8 @@ private fun Panel(
     onPlay: () -> Unit,
     modifier: Modifier,
     shape: RoundedCornerShape,
+    onModel: (() -> Unit)? = null,
+    narrow: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val colors = langColors(lang)
@@ -213,6 +223,12 @@ private fun Panel(
                 Modifier.align(Alignment.BottomEnd).padding(20.dp).size(28.dp),
                 tint = if (speaking) colors.button else colors.ink.copy(alpha = 0.45f),
             )
+            if (onModel != null) {
+                val place = if (narrow) Modifier.padding(end = 10.dp, bottom = 58.dp) else Modifier.padding(end = 58.dp, bottom = 10.dp)
+                IconButton(onModel, Modifier.align(Alignment.BottomEnd).then(place)) {
+                    Icon(Icons.Model, "Hear the voice model", tint = colors.ink.copy(alpha = 0.7f))
+                }
+            }
         }
     }
 }

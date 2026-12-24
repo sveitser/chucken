@@ -152,10 +152,12 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         if (settings.value?.autoSpeak == true) speak(card, lang)
     }
 
-    fun speak(card: Card, lang: Lang) = speaker.speak(
+    /** A real person if there is one, unless [model] asks for the voice model. */
+    fun speak(card: Card, lang: Lang, model: Boolean = false) = speaker.speak(
         if (lang == Lang.Cantonese) Romanization.spoken(card.cantonese, card.jyutping) else card.simplified,
         lang,
         settings.value ?: Settings(),
+        recording = (card.person.takeUnless { model } ?: card.model).takeIf { lang == Lang.Cantonese },
     )
 
     fun update(change: (Settings) -> Settings) {

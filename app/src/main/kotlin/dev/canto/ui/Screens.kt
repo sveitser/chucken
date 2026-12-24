@@ -8,6 +8,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import dev.canto.CantoViewModel
+import dev.canto.Lang
 import dev.canto.Settings
 import dev.canto.UserCard
 import kotlinx.serialization.Serializable
@@ -39,7 +40,8 @@ fun Screens(model: CantoViewModel, settings: Settings) {
                     onReveal = model::reveal,
                     onGrade = model::grade,
                     onUndo = model::undo,
-                    onSpeak = model::speak,
+                    onSpeak = { card, lang -> model.speak(card, lang) },
+                    onModel = { card -> model.speak(card, Lang.Cantonese, model = true) },
                     onMore = model::learnMore,
                     onSettings = { open(SettingsRoute) },
                 )
@@ -62,7 +64,7 @@ fun Screens(model: CantoViewModel, settings: Settings) {
                     cards = cards,
                     own = own,
                     settings = settings,
-                    onSpeak = model::speak,
+                    onSpeak = { card, lang -> model.speak(card, lang) },
                     onEdit = { open(EditRoute(it)) },
                     onBack = ::back,
                 )

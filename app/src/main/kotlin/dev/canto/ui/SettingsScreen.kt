@@ -70,6 +70,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Group("Voice") {
+                SwitchRow("Recorded Cantonese", settings.recordings) { v -> onChange { it.copy(recordings = v) } }
                 if (speech.engines.size > 1) {
                     Expandable("Speech engine", speech.engines.find { it.name == settings.engine }?.label ?: "Phone default") {
                         (listOf(null) + speech.engines).forEach { engine ->

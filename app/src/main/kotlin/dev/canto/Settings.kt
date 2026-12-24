@@ -27,6 +27,8 @@ data class Settings(
     val theme: ThemeMode = ThemeMode.System,
     val autoSpeak: Boolean = true,
     val speed: Float = 0.8f,
+    /** Play the recordings that come with the deck rather than the phone's Cantonese voice. */
+    val recordings: Boolean = true,
     /** Null means the phone's preferred speech engine. */
     val engine: String? = null,
     /** Null means the best installed voice. */
@@ -62,6 +64,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             theme = prefs[THEME].toEnum(default.theme),
             autoSpeak = prefs[AUTO_SPEAK] ?: default.autoSpeak,
             speed = prefs[SPEED] ?: default.speed,
+            recordings = prefs[RECORDINGS] ?: default.recordings,
             engine = prefs[ENGINE],
             cantoneseVoice = prefs[CANTONESE_VOICE],
             mandarinVoice = prefs[MANDARIN_VOICE],
@@ -81,6 +84,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         prefs[THEME] = s.theme.name
         prefs[AUTO_SPEAK] = s.autoSpeak
         prefs[SPEED] = s.speed
+        prefs[RECORDINGS] = s.recordings
         put(ENGINE, s.engine)
         put(CANTONESE_VOICE, s.cantoneseVoice)
         put(MANDARIN_VOICE, s.mandarinVoice)
@@ -99,6 +103,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val THEME = stringPreferencesKey("theme")
         val AUTO_SPEAK = booleanPreferencesKey("autoSpeak")
         val SPEED = floatPreferencesKey("speed")
+        val RECORDINGS = booleanPreferencesKey("recordings")
         val ENGINE = stringPreferencesKey("engine")
         val CANTONESE_VOICE = stringPreferencesKey("cantoneseVoice")
         val MANDARIN_VOICE = stringPreferencesKey("mandarinVoice")

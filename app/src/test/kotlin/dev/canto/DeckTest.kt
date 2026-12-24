@@ -28,6 +28,20 @@ class DeckTest {
     }
 
     @Test
+    fun recordingsBelongToCards() {
+        val wanted = cards.map { it.model!!.substringAfterLast('/') }.toSet()
+        fun files(folder: String) = File("src/main/assets/$folder").list().orEmpty().toSet()
+        val model = files(Deck.MODEL)
+        val people = files(Deck.PEOPLE)
+        assertEquals("recordings without a card", emptySet<String>(), model + people - wanted)
+        // The button that offers the model needs both.
+        assertEquals("people without a model", emptySet<String>(), people - model)
+        // A card without one falls back to the phone's voice, which should stay rare.
+        assertTrue("${(wanted - model).size} cards have no recording", model.size > wanted.size * 0.97)
+        assertTrue(people.size > 100)
+    }
+
+    @Test
     fun commonWordsComeFirst() {
         fun rank(text: String) = cards.filter { it.kind == cards.single { c -> c.cantonese == text }.kind }.indexOfFirst { it.cantonese == text }
         assertTrue(rank("我") < 20)

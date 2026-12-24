@@ -2,9 +2,12 @@ package dev.canto
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.MediaPlayer
+import android.media.PlaybackParams
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
+import android.util.Log
 import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,7 +27,7 @@ data class SpeechState(
     fun lacks(lang: Lang) = ready && voices[lang].orEmpty().none { it.installed }
 }
 
-/** Android's built-in text to speech, narrowed to Cantonese and Mandarin. */
+/** Plays the deck's recordings, and Android's text to speech, narrowed to Cantonese and Mandarin, for the rest. */
 class Speaker(private val context: Context) {
     private val _state = MutableStateFlow(SpeechState())
     val state: StateFlow<SpeechState> = _state.asStateFlow()
@@ -32,6 +35,11 @@ class Speaker(private val context: Context) {
     private var tts: TextToSpeech? = null
     private var engine: String? = null
     private var pending: (() -> Unit)? = null
+    private var player: MediaPlayer? = null
+    private val audio = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_MEDIA)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+        .build()
 
     fun start(engine: String?) {
         if (tts != null && this.engine == engine) return
@@ -50,12 +58,7 @@ class Speaker(private val context: Context) {
             _state.value = SpeechState(ready = true)
             return
         }
-        tts.setAudioAttributes(
-            AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                .build()
-        )
+        tts.setAudioAttributes(audio)
         tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(id: String) = speaking(Lang.valueOf(id))
             override fun onDone(id: String) = speaking(null)
@@ -84,7 +87,10 @@ class Speaker(private val context: Context) {
         _state.value = _state.value.copy(speaking = lang)
     }
 
-    fun speak(text: String, lang: Lang, settings: Settings) {
+    /** [recording] is an asset to play instead, if the settings allow it and it can be played. */
+    fun speak(text: String, lang: Lang, settings: Settings, recording: String? = null) {
+        stop()
+        if (settings.recordings && recording != null && play(recording, lang, settings.speed)) return
         val tts = tts
         if (tts == null || !_state.value.ready) {
             pending = { speak(text, lang, settings) }
@@ -97,13 +103,41 @@ class Speaker(private val context: Context) {
         tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, lang.name)
     }
 
+    private fun play(asset: String, lang: Lang, speed: Float): Boolean {
+        val player = MediaPlayer()
+        try {
+            player.setAudioAttributes(audio)
+            context.assets.openFd(asset).use { player.setDataSource(it) }
+            player.prepare()
+            player.playbackParams = PlaybackParams().setSpeed(speed)
+            player.setOnCompletionListener { if (this.player === it) silence() }
+            player.start()
+        } catch (e: Exception) {
+            Log.w("Canto", "Cannot play $asset", e)
+            player.release()
+            return false
+        }
+        this.player = player
+        speaking(lang)
+        return true
+    }
+
+    private fun silence() {
+        val player = player ?: return
+        this.player = null
+        player.release()
+        speaking(null)
+    }
+
     fun stop() {
         pending = null
+        silence()
         tts?.stop()
     }
 
     fun shutdown() {
         pending = null
+        silence()
         tts?.shutdown()
         tts = null
         _state.value = SpeechState()

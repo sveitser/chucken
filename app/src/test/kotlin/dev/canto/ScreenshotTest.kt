@@ -32,11 +32,11 @@ class ScreenshotTest {
 
     private fun card(cantonese: String) = deck.single { it.cantonese == cantonese }
 
-    private fun study(name: String, card: Card?, revealed: Boolean, settings: Settings = Settings(), dark: Boolean = false, speech: SpeechState = this.speech) {
-        val queue = listOfNotNull(card) + if (card == null) emptyList() else deck.take(6)
+    private fun study(name: String, card: Card?, revealed: Boolean, settings: Settings = Settings(), dark: Boolean = false, speech: SpeechState = this.speech, person: Boolean = true) {
+        val queue = listOfNotNull(card?.copy(person = "person.ogg".takeIf { person })) + if (card == null) emptyList() else deck.take(6)
         val session = Session(100, settings.front, queue, emptyMap(), done = 3)
         shoot(name, dark) {
-            StudyScreen(StudyState(session, revealed, canUndo = true, moreNew = true), speech, settings, {}, {}, {}, { _, _ -> }, {}, {})
+            StudyScreen(StudyState(session, revealed, canUndo = true, moreNew = true), speech, settings, {}, {}, {}, { _, _ -> }, {}, {}, {})
         }
     }
 
@@ -46,11 +46,11 @@ class ScreenshotTest {
     @Test fun backDark() = study("back-dark", card("落雨喇"), true, dark = true)
     @Test fun longFront() = study("long-front", card("我學緊講廣東話"), false)
     @Test fun longBack() = study("long-back", card("唔該再講一次"), true)
-    @Test fun slangBack() = study("slang-back", card("好dope"), true, dark = true)
+    @Test fun slangBack() = study("slang-back", card("好dope"), true, dark = true, person = false)
     @Test fun slangLongBack() = study("slang-long-back", card("感建分"), true)
     @Test fun mandarinFirst() = study("mandarin-first", card("跌嘢唔好搵"), true, Settings(front = Lang.Mandarin, font = CardFont.Kai, yale = true))
     @Test fun mandarinFirstFront() = study("mandarin-first-front", card("你做緊乜嘢？"), false, Settings(front = Lang.Mandarin, font = CardFont.Serif, traditionalMandarin = true), dark = true)
-    @Test fun oneCharacter() = study("one-character", card("遮"), false, speech = SpeechState(ready = true))
+    @Test fun oneCharacter() = study("one-character", card("遮"), false, Settings(recordings = false), speech = SpeechState(ready = true))
     @Test fun longestFront() = study("longest-front", card("可唔可以幫我哋影張相呀？"), false)
     @Test fun longestBack() = study("longest-back", card("可唔可以幫我哋影張相呀？"), true)
     @Test fun latinBack() = study("latin-back", card("到咗send個message俾我"), true, dark = true)

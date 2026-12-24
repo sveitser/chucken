@@ -20,6 +20,7 @@ object Icons {
     val Cross = icon("Cross", "M6 6l12 12M18 6 6 18", stroke = 2.6f)
     val Tick = icon("Tick", "M4.5 12.5 10 18 20 6.5", stroke = 2.6f)
     val Speak = icon("Speak", "M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11", filled = "M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z")
+    val Model = icon("Model", "M4 10.5v3M8 7.5v9M12 4v16M16 7.5v9M20 10.5v3")
 
     private fun icon(name: String, vararg paths: String, filled: String? = null, stroke: Float = 2f): ImageVector =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {

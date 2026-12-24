@@ -6,6 +6,7 @@ import dev.canto.ui.CantoTheme
 import dev.canto.ui.CardsScreen
 import dev.canto.ui.EditScreen
 import dev.canto.ui.BackupSection
+import dev.canto.ui.HomeScreen
 import dev.canto.ui.SettingsScreen
 import dev.canto.ui.StatsScreen
 import dev.canto.ui.StudyScreen
@@ -63,13 +64,22 @@ class ScreenshotTest {
     @Config(fontScale = 1.5f, qualifiers = "w360dp-h700dp-xhdpi")
     fun cramped() = study("cramped", card("唔該再講一次"), true)
 
-    @Test @Config(qualifiers = "w427dp-h1700dp-xxhdpi") fun settings() = shoot("settings") { SettingsScreen(Settings(), speech, {}, { _, _ -> }, {}, {}, 3, {}, {}, {}, { BackupSection(BackupFile("", 1_798_000_000_000, false), {}, {}, { null }, {}) }) }
-    @Test fun settingsDark() = shoot("settings-dark", dark = true) { SettingsScreen(Settings(), speech, {}, { _, _ -> }, {}, {}, 3, {}, {}, {}, { BackupSection(BackupFile("", 1_798_000_000_000, false), {}, {}, { null }, {}) }) }
+    @Test @Config(qualifiers = "w427dp-h1700dp-xxhdpi") fun settings() = shoot("settings") { SettingsScreen(Settings(), speech, {}, { _, _ -> }, {}, 3, {}, {}, {}, { BackupSection(BackupFile("", 1_798_000_000_000, false), {}, {}, { null }, {}) }) }
+    @Test fun settingsDark() = shoot("settings-dark", dark = true) { SettingsScreen(Settings(), speech, {}, { _, _ -> }, {}, 3, {}, {}, {}, { BackupSection(BackupFile("", 1_798_000_000_000, false), {}, {}, { null }, {}) }) }
     private val stats = Stats(
         words = 143, speech = 0.41, studied = 87, solid = 12, dueTomorrow = 9, streak = 6, millis = 4_320_000, reviews = 312, ticks = 281,
         kinds = mapOf(Kind.Sentence to (45 to 386), Kind.Word to (30 to 738), Kind.Slang to (12 to 61)),
         days = listOf(0, 0, 12, 18, 0, 0, 0, 25, 31, 22, 40, 64, 58, 42).mapIndexed { i, n -> DayStats(20_798L + i, n, n * 14_000L) },
     )
+    private fun home(name: String, left: Int, dark: Boolean = false) = shoot(name, dark) {
+        val queue = deck.take(left)
+        val known = queue.take(left / 2).associate { it.key to Review(it.key, Lang.Cantonese, 3.0, 5.0, 97, 100, 90) }
+        HomeScreen(StudyState(Session(100, Lang.Cantonese, queue, known), moreNew = true), stats, {}, {}, {}, {})
+    }
+    @Test fun home() = home("home", 18)
+    @Test fun homeDark() = home("home-dark", 18, dark = true)
+    @Test fun homeDone() = home("home-done", 0)
+    @Test @Config(fontScale = 1.5f, qualifiers = "w360dp-h700dp-xhdpi") fun homeCramped() = home("home-cramped", 18)
     @Test fun stats() = shoot("stats") { StatsScreen(stats, {}) }
     @Test fun statsDark() = shoot("stats-dark", dark = true) { StatsScreen(stats, {}) }
     @Test fun cards() = shoot("cards") { CardsScreen(deck.takeLast(12), emptyList(), Settings(), { _, _ -> }, {}, {}) }

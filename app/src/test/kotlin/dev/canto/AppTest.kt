@@ -60,9 +60,44 @@ class AppTest {
         compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
     }
 
+    private fun startStudy() {
+        waitFor("Study")
+        compose.onNodeWithText("Study").performClick()
+        waitFor("Show meaning")
+    }
+
+    private fun back() = compose.onNodeWithContentDescription("Back").performClick()
+
+    @Test
+    fun homeCountsDownAndUp() {
+        waitFor("answers today")
+        compose.onNodeWithText("10").assertIsDisplayed()
+        compose.onNodeWithText("10 new").assertIsDisplayed()
+        compose.onNodeWithText("0").assertIsDisplayed()
+        startStudy()
+        compose.onNodeWithText("Show meaning").performClick()
+        compose.onNodeWithContentDescription("Tick, I knew it").performClick()
+        waitFor("9 left")
+        back()
+        waitFor("answer today")
+        compose.onNodeWithText("9 new").assertIsDisplayed()
+        compose.onNodeWithText("Stats").performClick()
+        waitFor("of 1 answers")
+        back()
+        startStudy()
+        repeat(9) {
+            compose.onNodeWithText("Show meaning").performClick()
+            compose.onNodeWithContentDescription("Tick, I knew it").performClick()
+        }
+        back()
+        waitFor("Done for today")
+        compose.onNodeWithText("Learn 10 more").performClick()
+        waitFor("10 left")
+    }
+
     @Test
     fun gradesUndoesAndRemembers() {
-        waitFor("Show meaning")
+        startStudy()
         compose.onNodeWithText("10 left").assertIsDisplayed()
         compose.onNodeWithText("Show meaning").performClick()
         compose.onNodeWithText("Me too").assertIsDisplayed()
@@ -87,7 +122,7 @@ class AppTest {
     /** As after a day of extra slang and an app update: more met today than the daily amount. */
     @Test
     fun learnMoreGivesTenHoweverManyWereMetToday() {
-        waitFor("Show meaning")
+        startStudy()
         val app = ApplicationProvider.getApplicationContext<CantoApp>()
         val today = studyDay()
         runBlocking {
@@ -105,7 +140,7 @@ class AppTest {
 
     @Test
     fun reportsWithOneTapAndExports() {
-        waitFor("Show meaning")
+        startStudy()
         val store = SettingsStore(ApplicationProvider.getApplicationContext<CantoApp>())
         fun problems() = runBlocking { store.problems.first() }
         compose.onNodeWithContentDescription("Report a problem").performClick()
@@ -120,7 +155,7 @@ class AppTest {
 
     @Test
     fun backsUpWhenLeftAndRestores() {
-        waitFor("Show meaning")
+        startStudy()
         compose.onNodeWithText("Show meaning").performClick()
         compose.onNodeWithContentDescription("Tick, I knew it").performClick()
         waitFor("9 left")
@@ -148,7 +183,7 @@ class AppTest {
 
     @Test
     fun holdingAPanelCopiesItsText() {
-        waitFor("Show meaning")
+        startStudy()
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick)).performSemanticsAction(SemanticsActions.OnLongClick)
         waitFor("Copy  我都係")
         compose.onNodeWithText("Copy  我都係").performClick()
@@ -158,7 +193,7 @@ class AppTest {
 
     @Test
     fun finishesTheDayAndOffersMore() {
-        waitFor("Show meaning")
+        startStudy()
         repeat(10) {
             compose.onNodeWithText("Show meaning").performClick()
             compose.onNodeWithContentDescription("Tick, I knew it").performClick()
@@ -177,10 +212,12 @@ class AppTest {
 
     @Test
     fun turnsTheCardAround() {
-        waitFor("Show meaning")
+        waitFor("Study")
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNodeWithText("Mandarin").performScrollTo().performClick()
-        compose.onNodeWithContentDescription("Back").performClick()
+        back()
+        waitFor("Study")
+        compose.onNodeWithText("Study").performClick()
         waitFor("Show Cantonese")
         compose.onNodeWithText("Me too").assertIsDisplayed()
         compose.onNodeWithText("Show Cantonese").performClick()
@@ -192,7 +229,7 @@ class AppTest {
 
     @Test
     fun panelsPlayWhenTapped() {
-        waitFor("Show meaning")
+        startStudy()
         fun plays(lang: String) = compose.onNode(
             SemanticsMatcher("plays $lang") { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Play $lang" }
         )
@@ -205,7 +242,7 @@ class AppTest {
 
     @Test
     fun addsYourOwnCard() {
-        waitFor("Show meaning")
+        waitFor("Study")
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNodeWithText("All cards, and your own").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Add card").performClick()

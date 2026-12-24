@@ -12,6 +12,8 @@ def score(want,hyp,f):
         p,d[0]=d[0],i*1.5
         for j,g in enumerate(got,1): p,d[j]=d[j],min(d[j]+1.5,d[j-1]+1,p+(f(w) not in g))
     return d[-1]/len(want),len(got)
+# Videos with a sped-up voice are understood perfectly and sound like helium. Ordinary people stay below this.
+PITCH=json.load(open('pitch.json')) if os.path.exists('pitch.json') else {}; HELIUM=370
 C=collections.defaultdict(list)
 for f in ['c-real.json']+sorted(glob.glob('c-gen*.json')):
     for x in json.load(open(f)):
@@ -24,7 +26,7 @@ for f in ['c-real.json']+sorted(glob.glob('c-gen*.json')):
 model={};people={};redo=[]
 for i,r in R.items():
     n=len(r[6].split())
-    p=[x for x in C[i] if x['src']!='gen' and x['err']==0 and .14<=x['per']<=.5]
+    p=[x for x in C[i] if x['src']!='gen' and x['err']==0 and (PITCH.get(x['f']) or 0)<HELIUM and .14<=x['per']<=.5]
     if p: people[i]=min(p,key=lambda x:(x['src']!='yt',x['tone'],abs(x['per']-.24)))
     g=[x for x in C[i] if x['src']=='gen']
     def cost(x): return (x['err']+max(0,x['per']-(.5 if n>2 else .8))*2+max(0,.12-x['per'])*5, x['tone'], x['per'])

@@ -22,6 +22,7 @@ Text holds at least 6:1 on its ground in both themes. Tick and cross differ in l
 ## Layout
 
 - The card is one panel. Revealing shrinks the front to a strip and the answer rises beneath it, so both languages stay in view.
+- Home has two panels that are buttons: what is left today, pink, or green once done, and what was done today, in cyan.
 - Outer corners are 36 dp, the seam between the two panels 12 dp.
 - Tapping a panel plays its language. A small speaker mark hints at this and lights up during playback.
 - Primary actions take the bottom third, so a thumb reaches them without stretching down.

@@ -87,12 +87,12 @@ fun StudyScreen(
     onProblem: (Card) -> Unit,
     onMore: () -> Unit,
     onStats: () -> Unit,
-    onSettings: () -> Unit,
+    onBack: () -> Unit,
 ) {
     Surface(Modifier.fillMaxSize()) {
         val session = study.session ?: return@Surface
         Column(Modifier.safeDrawingPadding().padding(bottom = 8.dp)) {
-            TopBar(session, study.canUndo, onUndo, session.current?.let { it.key in problems }, { session.current?.let(onProblem) }, onSettings)
+            TopBar(session, study.canUndo, onUndo, session.current?.let { it.key in problems }, { session.current?.let(onProblem) }, onBack)
             if (speech.lacks(Lang.Cantonese) && !(settings.recordings && session.current?.model != null)) MissingVoice()
             val card = session.current
             if (card == null) {
@@ -116,14 +116,14 @@ private fun TopBar(
     /** Whether the card on screen was reported, or null without one. */
     reported: Boolean?,
     onProblem: () -> Unit,
-    onSettings: () -> Unit,
+    onBack: () -> Unit,
 ) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        IconButton(onUndo, enabled = canUndo) { Icon(Icons.Undo, "Undo last grade") }
+        IconButton(onBack) { Icon(Icons.Back, "Back") }
         val total = session.done + session.queue.size
         LinearProgressIndicator(
             progress = { if (total == 0) 1f else session.done.toFloat() / total },
@@ -137,13 +137,13 @@ private fun TopBar(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row {
+            IconButton(onUndo, enabled = canUndo) { Icon(Icons.Undo, "Undo last grade") }
             if (reported != null) {
                 IconButton(onProblem) {
                     if (reported) Icon(Icons.Flagged, "Take back the report", tint = MaterialTheme.colorScheme.error)
                     else Icon(Icons.Flag, "Report a problem")
                 }
             }
-            IconButton(onSettings) { Icon(Icons.Tune, "Settings") }
         }
     }
 }

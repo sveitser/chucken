@@ -13,3 +13,6 @@ candidates, with Tatoeba's `yue` sentences and `whk.jl` from words.hk. The chose
 `python sent/build.py`, from this folder, adds readings and merges everything into `sent/deck.tsv`.
 
 Needs `pycantonese`, `ToJyutping`, `pypinyin`, `jieba`, `opencc`, `pyarrow` and `requests`.
+
+The Mandarin side uses the word it shares with the Cantonese wherever that is also normal Mandarin with the same meaning
+(分别 for 分別, not 区别), since shared characters are easier to remember.

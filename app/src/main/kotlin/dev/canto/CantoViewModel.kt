@@ -56,6 +56,11 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     private val _study = MutableStateFlow(StudyState())
     val study: StateFlow<StudyState> = _study
 
+    private val frequency by lazy { Frequency.load(app) }
+    private val _stats = MutableStateFlow<Stats?>(null)
+    /** As of the last [refreshStats]. */
+    val stats: StateFlow<Stats?> = _stats
+
     val backupFile: StateFlow<BackupFile?> = store.backupFile.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** What the backup file holds, to skip writing the same again. */
@@ -65,7 +70,6 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
 
     private val history = ArrayDeque<Step>()
     private val writes = Mutex()
-    private var started = false
     /** When the card on screen came up, or the app came back. */
     private var shownAt = SystemClock.elapsedRealtime()
     private var revealedAt = shownAt
@@ -108,10 +112,6 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
             revealed = kept != null && old.revealed,
             moreNew = hasMoreNew(session, settings),
         )
-        if (!started) {
-            started = true
-            autoSpeak(session.front)
-        }
     }
 
     private fun hasMoreNew(session: Session, settings: Settings): Boolean {
@@ -127,6 +127,13 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun onPause() = speaker.stop()
+
+    /** The study screen opens, perhaps back on a card left earlier. */
+    fun startStudy() {
+        startLook()
+        val state = _study.value
+        if (!state.revealed) state.session?.let { autoSpeak(it.front) }
+    }
 
     fun reveal() {
         val state = _study.value
@@ -264,10 +271,10 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         rebuild(backup.cards.sortedByDescending { it.id }.map { it.toCard() } + deck.filterNotNull().first())
     }
 
-    suspend fun stats(): Stats = withContext(Dispatchers.Default) {
+    suspend fun refreshStats() = withContext(Dispatchers.Default) {
         val (reviews, answers) = writes.withLock { dao.reviews() to dao.answers() }
         val cards = allCards.first { it.isNotEmpty() }
-        Stats.of(cards, reviews, answers, Frequency.load(getApplication()), studyDay())
+        _stats.value = Stats.of(cards, reviews, answers, frequency, studyDay())
     }
 
     fun toggleProblem(card: Card) {

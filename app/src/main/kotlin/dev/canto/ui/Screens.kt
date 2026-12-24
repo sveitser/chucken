@@ -2,8 +2,8 @@ package dev.canto.ui
 
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
@@ -13,10 +13,10 @@ import androidx.navigation3.ui.NavDisplay
 import dev.canto.CantoViewModel
 import dev.canto.Lang
 import dev.canto.Settings
-import dev.canto.Stats
 import dev.canto.UserCard
 import kotlinx.serialization.Serializable
 
+@Serializable data object HomeRoute : NavKey
 @Serializable data object StudyRoute : NavKey
 @Serializable data object SettingsRoute : NavKey
 @Serializable data object StatsRoute : NavKey
@@ -26,7 +26,7 @@ import kotlinx.serialization.Serializable
 
 @Composable
 fun Screens(model: CantoViewModel, settings: Settings) {
-    val backStack = rememberNavBackStack(StudyRoute)
+    val backStack = rememberNavBackStack(HomeRoute)
     // Guarded, so a double tap cannot empty the stack or open a screen twice.
     fun back() { if (backStack.size > 1) backStack.removeLastOrNull() }
     fun open(route: NavKey) { if (backStack.last() != route) backStack.add(route) }
@@ -35,6 +35,20 @@ fun Screens(model: CantoViewModel, settings: Settings) {
         backStack = backStack,
         onBack = ::back,
         entryProvider = entryProvider {
+            entry<HomeRoute> {
+                val study by model.study.collectAsStateWithLifecycle()
+                val stats by model.stats.collectAsStateWithLifecycle()
+                // Also after a new day, an undo or a restored backup.
+                LaunchedEffect(study.session) { model.refreshStats() }
+                HomeScreen(
+                    study = study,
+                    stats = stats,
+                    onStudy = { model.startStudy(); open(StudyRoute) },
+                    onMore = { model.learnMore(); open(StudyRoute) },
+                    onStats = { open(StatsRoute) },
+                    onSettings = { open(SettingsRoute) },
+                )
+            }
             entry<StudyRoute> {
                 val study by model.study.collectAsStateWithLifecycle()
                 val problems by model.problems.collectAsStateWithLifecycle()
@@ -52,7 +66,7 @@ fun Screens(model: CantoViewModel, settings: Settings) {
                     onProblem = model::toggleProblem,
                     onMore = model::learnMore,
                     onStats = { open(StatsRoute) },
-                    onSettings = { open(SettingsRoute) },
+                    onBack = ::back,
                 )
             }
             entry<SettingsRoute> {
@@ -65,7 +79,6 @@ fun Screens(model: CantoViewModel, settings: Settings) {
                     onChange = model::update,
                     onVoice = model::chooseVoice,
                     onCards = { open(CardsRoute) },
-                    onStats = { open(StatsRoute) },
                     problems = problems.size,
                     onShareProblems = {
                         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, model.exportProblems())
@@ -80,7 +93,8 @@ fun Screens(model: CantoViewModel, settings: Settings) {
                 )
             }
             entry<StatsRoute> {
-                val stats by produceState<Stats?>(null) { value = model.stats() }
+                val stats by model.stats.collectAsStateWithLifecycle()
+                LaunchedEffect(Unit) { model.refreshStats() }
                 StatsScreen(stats, ::back)
             }
             entry<CardsRoute> {

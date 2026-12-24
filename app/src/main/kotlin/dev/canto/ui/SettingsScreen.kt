@@ -57,7 +57,6 @@ fun SettingsScreen(
     onChange: ((Settings) -> Settings) -> Unit,
     onVoice: (Lang, VoiceOption) -> Unit,
     onCards: () -> Unit,
-    onStats: () -> Unit,
     problems: Int,
     onShareProblems: () -> Unit,
     onClearProblems: () -> Unit,
@@ -102,7 +101,6 @@ fun SettingsScreen(
                     }
                 }
                 LinkRow("All cards, and your own", onCards)
-                LinkRow("Stats", onStats)
             }
             Group("Card") {
                 Choice("Front of card", Lang.entries, settings.front, Lang::name) { v -> onChange { it.copy(front = v) } }

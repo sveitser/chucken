@@ -10,7 +10,7 @@ Pick new cards from there, or look for a topic:
 2. Add the good ones to `cards.txt`: clip, Cantonese, English, simplified Mandarin, note. The Cantonese is what is said, in the deck's spelling.
    It can be part of the clip. If `cut.py` reports a loud edge, the cut is inside running speech, so take in the words before or after.
 3. `cut.py clips asr cut` cuts each clip to its card, listens again and lists the worst matches first (`asr/` holds
-   `model.int8.onnx` and `tokens.txt` of `csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17`). Much of what differs is only spelling. A word that
+   `model.int8.onnx` and `tokens.txt` of `csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17`). Much of what differs is only spelling. It never writes 喎. A word that
    comes back different and also makes sense needs somebody to listen: 抵 went in as 大 that way. `doubt.py asr cut` listens five ways
    and lists those words. Correct the card where the new word is clearly right, and drop the card where it is not clear.
 4. `build.py clips cut` adds the cards that are not in the deck yet, with readings, sorts the deck from easy to hard, and writes to `sources.tsv`

@@ -4,7 +4,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -147,14 +147,44 @@ class AppTest {
         startStudy()
         val store = SettingsStore(ApplicationProvider.getApplicationContext<CantoApp>())
         fun problems() = runBlocking { store.problems.first() }
+        // Saving needs the main thread, so let it run between looks at the store.
+        fun waitForParts(vararg parts: Part) = compose.waitUntil(5_000) { compose.waitForIdle(); problems()[first.key]?.parts == parts.toSet() }
+        fun export() = Problems.export(problems(), Deck.load(ApplicationProvider.getApplicationContext()), "1").lines().last()
         compose.onNodeWithContentDescription("Report a problem").performClick()
-        // Saving needs the main thread, so wait on the screen rather than on the store.
-        compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription("Take back the report")).fetchSemanticsNodes().isNotEmpty() }
-        val text = Problems.export(problems(), Deck.load(ApplicationProvider.getApplicationContext()), "1")
-        assertTrue(text, text.lines().last().startsWith("${first.key}\tperson\t${first.cantonese}\t${first.jyutping}\t"))
-        compose.onNodeWithContentDescription("Take back the report").performClick()
-        compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription("Report a problem")).fetchSemanticsNodes().isNotEmpty() }
-        assertTrue(problems().isEmpty())
+        waitForParts()
+        assertTrue(export(), export().startsWith("${first.key}\tperson\t\t${first.cantonese}\t${first.jyutping}\t"))
+
+        // The second syllable and its reading, then the English once it shows.
+        val (text, reading) = Romanization.align(first.cantonese, first.jyutping, yale = false)!![1]
+        compose.onNodeWithText(text).performClick()
+        compose.onNodeWithText(reading).performClick()
+        compose.onNodeWithText("Show meaning").performClick()
+        compose.onNodeWithText(first.english).performClick()
+        compose.onNodeWithText("Voice").performClick()
+        waitForParts(Part(Field.Cantonese, 1), Part(Field.Jyutping, 1), Part(Field.English), Part(Field.Voice))
+        assertTrue(export(), export().startsWith("${first.key}\tperson\tcantonese 2 $text, jyutping 2 $reading, english, voice\t"))
+        compose.onNodeWithText(reading).performClick()
+        waitForParts(Part(Field.Cantonese, 1), Part(Field.English), Part(Field.Voice))
+
+        // The next card starts without marks, and coming back keeps them.
+        compose.onNodeWithContentDescription("Tick, I knew it").performClick()
+        compose.onNodeWithText("Tap what's wrong").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Undo last grade").performClick()
+        compose.onNodeWithContentDescription("Mark what is wrong").performClick()
+        compose.onNodeWithText("Voice").assertIsSelected()
+        assertEquals(3, problems().getValue(first.key).parts.size)
+        compose.onNodeWithText("Unflag").performClick()
+        compose.waitUntil(5_000) { compose.waitForIdle(); problems().isEmpty() }
+        compose.onNodeWithContentDescription("Report a problem").assertIsDisplayed()
+        compose.onNodeWithText("Tap what's wrong").assertDoesNotExist()
+    }
+
+    /** Reports made before parts could be marked have only the voice. */
+    @Test
+    fun readsOldReports() {
+        assertEquals(Problem(Source.Model), Problem.parse("Model"))
+        val problem = Problem(Source.Person, setOf(Part(Field.Cantonese, 12), Part(Field.Note)))
+        assertEquals(problem, Problem.parse("$problem"))
     }
 
     @Test

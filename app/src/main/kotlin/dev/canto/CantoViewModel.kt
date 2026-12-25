@@ -39,7 +39,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     val settings: StateFlow<Settings?> = store.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val speech = speaker.state
 
-    val problems: StateFlow<Map<String, Source>> = store.problems.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+    val problems: StateFlow<Map<String, Problem>> = store.problems.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     /** Cards taken out of the deck. They stay in [allCards], so that they can be put back. */
     val removed: StateFlow<Set<String>> = store.removed.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
@@ -307,9 +307,33 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         _stats.value = Stats.of(cards, reviews, answers, frequency, studyDay())
     }
 
-    fun toggleProblem(card: Card) {
-        val source = heard?.takeIf { it.first == card.key }?.second ?: source(card, settings.value ?: Settings(), model = false)
-        viewModelScope.launch { store.toggleProblem(card.key, source) }
+    private fun heardOn(card: Card) =
+        heard?.takeIf { it.first == card.key }?.second ?: source(card, settings.value ?: Settings(), model = false)
+
+    /** Reports [card], keeping what an earlier report says. */
+    fun report(card: Card) {
+        val source = heardOn(card)
+        viewModelScope.launch { store.report(card.key) { it ?: Problem(source) } }
+    }
+
+    /** Marks a part of a reported card as wrong, or as fine after all. */
+    fun mark(card: Card, part: Part) {
+        val source = heardOn(card)
+        viewModelScope.launch {
+            store.report(card.key) { old ->
+                val problem = old ?: Problem(source)
+                when {
+                    part in problem.parts -> problem.copy(parts = problem.parts - part)
+                    // The voice that is wrong is the one just heard, not the one from when the card was reported.
+                    part.field == Field.Voice -> Problem(source, problem.parts + part)
+                    else -> problem.copy(parts = problem.parts + part)
+                }
+            }
+        }
+    }
+
+    fun takeBackReport(card: Card) {
+        viewModelScope.launch { store.report(card.key) { null } }
     }
 
     fun clearProblems() {

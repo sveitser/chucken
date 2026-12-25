@@ -5,7 +5,7 @@ Cantonese flashcards for Mandarin speakers. Android 16 or later.
 Spaced repetition with a tick and a cross, 1,285 sentences, words and slang ranked by how much Hong Kong uses them,
 and Cantonese recordings: real people where there is one, a Hong Kong voice model for the rest. Tap a panel to hear it, hold it to copy.
 A hundred sentences are overheard, swearing included, and come up first.
-The flag reports a bad card and the crossed circle removes it, until you put it back under Cards; Settings exports the reports and keeps a backup file.
+The flag reports a bad card, and then you can tap what is wrong on it, down to one character. The crossed circle removes a card, until you put it back under Cards; Settings exports the reports and keeps a backup file.
 
 ## Build
 

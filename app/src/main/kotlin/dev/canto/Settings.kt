@@ -54,18 +54,18 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         store.edit { prefs -> write(prefs, change(read(prefs))) }
     }
 
-    /** Cards reported as wrong, with what was playing, oldest first. */
-    val problems: Flow<Map<String, Source>> = store.data.map { prefs ->
-        prefs[PROBLEMS].orEmpty().lines().filter { it.isNotEmpty() }
-            .associate { line -> line.substringBefore(' ') to Source.valueOf(line.substringAfter(' ')) }
-    }
+    /** Cards reported as wrong, oldest first. */
+    val problems: Flow<Map<String, Problem>> = store.data.map(::readProblems)
 
-    /** Reports a card, or takes the report back. */
-    suspend fun toggleProblem(key: String, source: Source) {
+    private fun readProblems(prefs: Preferences) = prefs[PROBLEMS].orEmpty().lines().filter { it.isNotEmpty() }
+        .associate { it.substringBefore(' ') to Problem.parse(it.substringAfter(' ')) }
+
+    /** Changes the report on a card, null being none. */
+    suspend fun report(key: String, change: (Problem?) -> Problem?) {
         store.edit { prefs ->
-            val lines = prefs[PROBLEMS].orEmpty().lines().filter { it.isNotEmpty() }
-            val others = lines.filter { it.substringBefore(' ') != key }
-            prefs[PROBLEMS] = (if (others.size < lines.size) others else lines + "$key $source").joinToString("\n")
+            val all = readProblems(prefs)
+            val new = change(all[key])
+            prefs[PROBLEMS] = (if (new == null) all - key else all + (key to new)).map { "${it.key} ${it.value}" }.joinToString("\n")
         }
     }
 

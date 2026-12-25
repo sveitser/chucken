@@ -23,13 +23,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,7 +42,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,8 +68,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.canto.CantoViewModel
 import dev.canto.Card
+import dev.canto.Field
 import dev.canto.Fsrs
 import dev.canto.Lang
+import dev.canto.Part
+import dev.canto.Problem
 import dev.canto.Romanization
 import dev.canto.Session
 import dev.canto.Settings
@@ -72,6 +82,11 @@ import kotlin.math.ceil
 
 private val STRIP = 190.dp
 private val SEAM = 6.dp
+
+private val ENGLISH = Part(Field.English)
+private val MANDARIN = Part(Field.Mandarin)
+private val PINYIN = Part(Field.Pinyin)
+private val NOTE = Part(Field.Note)
 
 @Composable
 fun StudyScreen(
@@ -83,8 +98,10 @@ fun StudyScreen(
     onUndo: () -> Unit,
     onSpeak: (Card, Lang) -> Unit,
     onModel: (Card) -> Unit,
-    problems: Set<String>,
-    onProblem: (Card) -> Unit,
+    problems: Map<String, Problem>,
+    onReport: (Card) -> Unit,
+    onMark: (Card, Part) -> Unit,
+    onTakeBack: (Card) -> Unit,
     onRemove: () -> Unit,
     onMore: () -> Unit,
     onStats: () -> Unit,
@@ -92,18 +109,27 @@ fun StudyScreen(
 ) {
     Surface(Modifier.fillMaxSize()) {
         val session = study.session ?: return@Surface
+        // Ends with the card, so that grading is all it takes to move on.
+        var marking by rememberSaveable(session.current?.key, session.done, session.queue.size) { mutableStateOf(false) }
         Column(Modifier.safeDrawingPadding().padding(bottom = 8.dp)) {
-            TopBar(session, study.canUndo, onUndo, session.current?.let { it.key in problems }, { session.current?.let(onProblem) }, onRemove, onBack)
+            TopBar(session, study.canUndo, onUndo, session.current?.let { it.key in problems }, {
+                session.current?.let { if (it.key !in problems) onReport(it) }
+                marking = !marking
+            }, onRemove, onBack)
             if (speech.lacks(Lang.Cantonese) && !(settings.recordings && session.current?.let { it.person ?: it.model } != null)) MissingVoice()
             val card = session.current
             if (card == null) {
                 Done(session, study.moreNew, onMore, onStats, Modifier.weight(1f))
             } else {
                 // A new key per showing, so a fresh card starts folded instead of animating back.
+                val marks = if (marking) Marks(problems[card.key]?.parts.orEmpty()) { onMark(card, it) } else null
                 key(card.key, session.done, session.queue.size) {
-                    CardPanels(card, session.front, study.revealed, speech, settings, onSpeak, onModel, Modifier.weight(2f))
+                    CardPanels(card, session.front, study.revealed, speech, settings, onSpeak, onModel, marks, Modifier.weight(2f))
                 }
-                Actions(session, study.revealed, onReveal, onGrade, Modifier.weight(1f))
+                Column(Modifier.weight(1f)) {
+                    if (marks != null) MarkBar(marks) { marking = false; onTakeBack(card) }
+                    Actions(session, study.revealed, onReveal, onGrade, Modifier.weight(1f))
+                }
             }
         }
     }
@@ -142,12 +168,47 @@ private fun TopBar(
             IconButton(onUndo, enabled = canUndo) { Icon(Icons.Undo, "Undo last grade") }
             if (reported != null) {
                 IconButton(onProblem) {
-                    if (reported) Icon(Icons.Flagged, "Take back the report", tint = MaterialTheme.colorScheme.error)
+                    if (reported) Icon(Icons.Flagged, "Mark what is wrong", tint = MaterialTheme.colorScheme.error)
                     else Icon(Icons.Flag, "Report a problem")
                 }
                 IconButton(onRemove) { Icon(Icons.Remove, "Remove from deck") }
             }
         }
+    }
+}
+
+/** The parts of the reported card marked as wrong, while they can be tapped. */
+private class Marks(val parts: Set<Part>, val onMark: (Part) -> Unit)
+
+/** Lets [part] be tapped while marking. It takes no room, so the card keeps its layout. */
+@Composable
+private fun Modifier.mark(marks: Marks?, part: Part): Modifier {
+    if (marks == null) return this
+    val on = part in marks.parts
+    return clip(RoundedCornerShape(6.dp))
+        .background(if (on) MaterialTheme.colorScheme.error else LocalContentColor.current.copy(alpha = 0.1f))
+        .toggleable(on, role = Role.Checkbox) { marks.onMark(part) }
+}
+
+@Composable
+private fun Marks?.ink(part: Part) = if (this != null && part in parts) MaterialTheme.colorScheme.onError else Color.Unspecified
+
+@Composable
+private fun MarkBar(marks: Marks, onTakeBack: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, top = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text("Tap what's wrong", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        val voice = Part(Field.Voice)
+        FilterChip(
+            voice in marks.parts, { marks.onMark(voice) }, { Text("Voice") },
+            colors = FilterChipDefaults.filterChipColors(
+                selectedContainerColor = MaterialTheme.colorScheme.error, selectedLabelColor = MaterialTheme.colorScheme.onError,
+            ),
+        )
+        TextButton(onTakeBack) { Text("Unflag") }
     }
 }
 
@@ -187,6 +248,7 @@ private fun CardPanels(
     settings: Settings,
     onSpeak: (Card, Lang) -> Unit,
     onModel: (Card) -> Unit,
+    marks: Marks?,
     modifier: Modifier,
 ) {
     val answer = if (front == Lang.Cantonese) Lang.Mandarin else Lang.Cantonese
@@ -206,7 +268,7 @@ private fun CardPanels(
         Column {
             val leadShape = if (revealed) RoundedCornerShape(outer, outer, seam, seam) else RoundedCornerShape(outer)
             Panel(front, speech.speaking == front, { onSpeak(card, front) }, Modifier.height(lead), leadShape, card.texts(front, settings), other(front), narrow = revealed) {
-                if (revealed) Strip(card, front, settings) else Face(card, front, full, settings)
+                if (revealed) Strip(card, front, settings, marks) else Face(card, front, full, settings, marks)
             }
             val rest = full - lead - SEAM
             if (revealed && rest > 0.dp) {
@@ -214,7 +276,7 @@ private fun CardPanels(
                 val shape = RoundedCornerShape(seam, seam, outer, outer)
                 Panel(answer, speech.speaking == answer, { onSpeak(card, answer) }, Modifier.height(rest), shape, card.texts(answer, settings), other(answer)) {
                     // Sized for its final height, so the text does not grow while the panel does.
-                    Face(card, answer, full - strip - SEAM, settings, note = true)
+                    Face(card, answer, full - strip - SEAM, settings, marks, note = true)
                 }
             }
         }
@@ -268,6 +330,7 @@ private fun Face(
     lang: Lang,
     height: Dp,
     settings: Settings,
+    marks: Marks?,
     note: Boolean = false,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -282,22 +345,22 @@ private fun Face(
             verticalArrangement = Arrangement.spacedBy(if (card.long) 12.dp else 20.dp, Alignment.CenterVertically),
         ) {
             if (lang == Lang.Cantonese) {
-                CantoneseText(card, settings, width, room, 200.dp)
+                CantoneseText(card, settings, marks, width, room, 200.dp)
             } else {
-                Text(card.english, style = if (card.long) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium)
-                MandarinText(card, settings, width, room, 150.dp)
+                Text(card.english, Modifier.mark(marks, ENGLISH), marks.ink(ENGLISH), style = if (card.long) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium)
+                MandarinText(card, settings, marks, width, room, 150.dp)
                 // Clear of the speaker mark, which a long card reaches down to.
                 val pinyin = if (card.long) 18.sp else 26.sp
-                Text(card.pinyin, Modifier.padding(end = 32.dp), fontSize = pinyin, lineHeight = pinyin * 1.25f)
+                Text(card.pinyin, Modifier.padding(end = 32.dp).mark(marks, PINYIN), marks.ink(PINYIN), fontSize = pinyin, lineHeight = pinyin * 1.25f)
             }
-            if (showNote) Text(card.note, style = MaterialTheme.typography.bodyLarge)
+            if (showNote) Text(card.note, Modifier.mark(marks, NOTE), marks.ink(NOTE), style = MaterialTheme.typography.bodyLarge)
         }
     }
 }
 
 /** The front, kept in view above the answer. */
 @Composable
-private fun Strip(card: Card, lang: Lang, settings: Settings) {
+private fun Strip(card: Card, lang: Lang, settings: Settings, marks: Marks?) {
     BoxWithConstraints(Modifier.fillMaxSize().padding(start = 24.dp, end = 56.dp), Alignment.CenterStart) {
         val width = maxWidth
         val room = maxHeight - 24.dp
@@ -306,24 +369,25 @@ private fun Strip(card: Card, lang: Lang, settings: Settings) {
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (lang == Lang.Cantonese) {
-                CantoneseText(card, settings, width, room, 48.dp)
+                CantoneseText(card, settings, marks, width, room, 48.dp)
             } else {
-                Text(card.english, style = MaterialTheme.typography.titleMedium)
-                MandarinText(card, settings, width, room - 64.dp, 42.dp)
-                Text(card.pinyin, style = MaterialTheme.typography.titleMedium)
+                Text(card.english, Modifier.mark(marks, ENGLISH), marks.ink(ENGLISH), style = MaterialTheme.typography.titleMedium)
+                MandarinText(card, settings, marks, width, room - 64.dp, 42.dp)
+                Text(card.pinyin, Modifier.mark(marks, PINYIN), marks.ink(PINYIN), style = MaterialTheme.typography.titleMedium)
             }
         }
     }
 }
 
 @Composable
-private fun CantoneseText(card: Card, settings: Settings, width: Dp, height: Dp, max: Dp) {
+private fun CantoneseText(card: Card, settings: Settings, marks: Marks?, width: Dp, height: Dp, max: Dp) {
     val style = hanStyle(settings.font, HONG_KONG)
     val syllables = remember(card, settings.yale) { Romanization.align(card.cantonese, card.jyutping, settings.yale) }
     if (syllables == null) {
         val size = fitGlyphs(listOf(card.cantonese.length), width, (height - 40.dp).coerceAtLeast(40.dp), 0.dp, 1.2f, 0.dp, max)
-        Text(card.cantonese, style = style, fontSize = size.fixedSp(), lineHeight = (size * 1.2f).fixedSp())
-        Text(Romanization.show(card.jyutping, settings.yale), style = MaterialTheme.typography.titleLarge)
+        val (whole, readings) = Part(Field.Cantonese) to Part(Field.Jyutping)
+        Text(card.cantonese, Modifier.mark(marks, whole), marks.ink(whole), style = style, fontSize = size.fixedSp(), lineHeight = (size * 1.2f).fixedSp())
+        Text(Romanization.show(card.jyutping, settings.yale), Modifier.mark(marks, readings), marks.ink(readings), style = MaterialTheme.typography.titleLarge)
         return
     }
     // A run of Latin letters is narrower than that many characters.
@@ -335,23 +399,27 @@ private fun CantoneseText(card: Card, settings: Settings, width: Dp, height: Dp,
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = card.cantonese },
     ) {
-        syllables.forEach { syllable ->
+        syllables.forEachIndexed { i, syllable ->
+            val (character, sound) = Part(Field.Cantonese, i) to Part(Field.Jyutping, i)
             Column(Modifier.alignByBaseline(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(syllable.text, style = style, fontSize = size.fixedSp(), lineHeight = (size * 1.16f).fixedSp(), maxLines = 1)
-                Text(syllable.reading, fontSize = reading.fixedSp(), lineHeight = (reading * 1.25f).fixedSp(), fontWeight = FontWeight.Medium, maxLines = 1)
+                Text(syllable.text, Modifier.mark(marks, character), marks.ink(character), style = style, fontSize = size.fixedSp(), lineHeight = (size * 1.16f).fixedSp(), maxLines = 1)
+                val tap = if (syllable.reading.isEmpty()) Modifier else Modifier.mark(marks, sound)
+                Text(syllable.reading, tap, marks.ink(sound), fontSize = reading.fixedSp(), lineHeight = (reading * 1.25f).fixedSp(), fontWeight = FontWeight.Medium, maxLines = 1)
             }
         }
     }
 }
 
 @Composable
-private fun MandarinText(card: Card, settings: Settings, width: Dp, height: Dp, max: Dp) {
+private fun MandarinText(card: Card, settings: Settings, marks: Marks?, width: Dp, height: Dp, max: Dp) {
     val traditional = settings.traditionalMandarin && card.traditional.isNotBlank()
     val text = if (traditional) card.traditional else card.simplified
     val phrases = if (card.long) listOf(text) else text.split(Regex("(?<=[，。？！])(?=.)"))
     val size = fitGlyphs(phrases.map { it.length }, width, height, 0.dp, 1.16f, 0.dp, max)
     Text(
         phrases.joinToString("\n"),
+        Modifier.mark(marks, MANDARIN),
+        marks.ink(MANDARIN),
         style = hanStyle(settings.font, if (traditional) TAIWAN else MAINLAND).copy(lineBreak = LineBreak.Heading),
         fontSize = size.fixedSp(),
         lineHeight = (size * 1.16f).fixedSp(),

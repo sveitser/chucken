@@ -3,17 +3,51 @@ package dev.canto
 /** What plays a card's Cantonese. */
 enum class Source { Person, Model, Phone }
 
+/** Something on a card that can be wrong. */
+enum class Field { Cantonese, Jyutping, Mandarin, Pinyin, English, Note, Voice }
+
+/** A [field], or only the syllable [at] this place in it, counted as in [Romanization.align]. */
+data class Part(val field: Field, val at: Int? = null) {
+    override fun toString() = if (at == null) field.name else "${field.name}:$at"
+
+    companion object {
+        fun parse(text: String) = Part(Field.valueOf(text.substringBefore(':')), text.substringAfter(':', "").toIntOrNull())
+    }
+}
+
+/** A report: what was heard last, and the parts tapped as wrong, if any. */
+data class Problem(val source: Source, val parts: Set<Part> = emptySet()) {
+    override fun toString() = (listOf(source.name) + parts).joinToString(" ")
+
+    companion object {
+        fun parse(text: String): Problem {
+            val words = text.split(' ')
+            return Problem(Source.valueOf(words[0]), words.drop(1).map(Part::parse).toSet())
+        }
+    }
+}
+
 /** The cards reported as wrong, as text to send to whoever fixes the deck. */
 object Problems {
-    /** [reported] maps card keys to what was last heard. Cards that are gone since are listed by key alone. */
-    fun export(reported: Map<String, Source>, cards: List<Card>, version: String): String {
+    /** [reported] is by card key. Cards that are gone since are listed by key alone. */
+    fun export(reported: Map<String, Problem>, cards: List<Card>, version: String): String {
         val byKey = cards.associateBy { it.key }
-        val lines = reported.map { (key, source) ->
-            val voice = source.name.lowercase()
+        val lines = reported.map { (key, problem) ->
+            val voice = problem.source.name.lowercase()
             val card = byKey[key] ?: return@map "$key\t$voice"
-            listOf(key, voice, card.cantonese, card.jyutping, card.simplified, card.english).joinToString("\t")
+            listOf(key, voice, wrong(problem.parts, card), card.cantonese, card.jyutping, card.simplified, card.pinyin, card.english).joinToString("\t")
         }
-        return (listOf("Canto $version problems: ${reported.size}", "card\tvoice\tcantonese\tjyutping\tmandarin\tenglish") + lines)
+        return (listOf("Canto $version problems: ${reported.size}", "card\tvoice\twrong\tcantonese\tjyutping\tmandarin\tpinyin\tenglish") + lines)
             .joinToString("\n")
+    }
+
+    /** As in "cantonese 3 嚟, english": which syllable, as the same one can come twice. */
+    private fun wrong(parts: Set<Part>, card: Card): String {
+        val syllables = Romanization.align(card.cantonese, card.jyutping, yale = false).orEmpty()
+        return parts.sortedWith(compareBy({ it.field }, { it.at })).joinToString(", ") { (field, at) ->
+            val syllable = at?.let(syllables::getOrNull)
+            val name = field.name.lowercase()
+            if (syllable == null) name else "$name ${at + 1} ${if (field == Field.Jyutping) syllable.reading else syllable.text}"
+        }
     }
 }

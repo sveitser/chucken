@@ -38,8 +38,9 @@ class ScreenshotTest {
     private fun study(name: String, card: Card?, revealed: Boolean, settings: Settings = Settings(), dark: Boolean = false, speech: SpeechState = this.speech, person: Boolean = true) {
         val queue = listOfNotNull(card?.copy(person = "person.ogg".takeIf { person })) + if (card == null) emptyList() else deck.take(6)
         val session = Session(100, settings.front, queue, emptyMap(), done = 3)
+        val problems = if (card != null && revealed) mapOf(card.key to Problem(Source.Person)) else emptyMap()
         shoot(name, dark) {
-            StudyScreen(StudyState(session, revealed, canUndo = true, moreNew = true), speech, settings, {}, {}, {}, { _, _ -> }, {}, setOfNotNull(card?.key.takeIf { revealed }), {}, {}, {}, {}, {})
+            StudyScreen(StudyState(session, revealed, canUndo = true, moreNew = true), speech, settings, {}, {}, {}, { _, _ -> }, {}, problems, {}, { _, _ -> }, {}, {}, {}, {}, {})
         }
     }
 

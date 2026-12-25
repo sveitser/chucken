@@ -258,6 +258,12 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
+    private val dictionary by lazy { Dictionary.load(app, frequency) }
+
+    suspend fun words(card: Card): List<Word> = withContext(Dispatchers.Default) { dictionary.words(card) }
+
+    fun say(word: Word) = speaker.speak(Romanization.spoken(word.text, word.reading), Lang.Cantonese, settings.value ?: Settings())
+
     /** Someone tapped to hear it, as opposed to the card speaking by itself. */
     fun play(card: Card, lang: Lang) {
         plays++

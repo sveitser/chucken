@@ -11,6 +11,8 @@
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
+        <!-- To look words up there. -->
+        <package android:name="com.pleco.chinesesystem" />
     </queries>
 
     <application

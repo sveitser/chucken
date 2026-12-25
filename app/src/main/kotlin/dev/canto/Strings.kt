@@ -51,6 +51,8 @@ interface Strings {
     fun playLang(lang: Lang): String
     val playing: String
     val copy: String
+    val lookUp: String
+    val notInDictionary: String
     fun copyText(text: String): String
     val showMeaning: String
     val showCantonese: String
@@ -208,6 +210,8 @@ private object EnglishStrings : Strings {
     override fun playLang(lang: Lang) = "Play ${lang.name}"
     override val playing = "Playing"
     override val copy = "Copy text"
+    override val lookUp = "Look up"
+    override val notInDictionary = "Not in the dictionary"
     override fun copyText(text: String) = "Copy  $text"
     override val showMeaning = "Show meaning"
     override val showCantonese = "Show Cantonese"
@@ -366,6 +370,8 @@ private object SimplifiedStrings : Strings {
     override fun playLang(lang: Lang) = "播放${lang(lang)}"
     override val playing = "正在播放"
     override val copy = "复制文字"
+    override val lookUp = "查词"
+    override val notInDictionary = "词典里没有"
     override fun copyText(text: String) = "复制  $text"
     override val showMeaning = "显示意思"
     override val showCantonese = "显示粤语"
@@ -524,6 +530,8 @@ private object TraditionalStrings : Strings {
     override fun playLang(lang: Lang) = "播放${lang(lang)}"
     override val playing = "正在播放"
     override val copy = "複製文字"
+    override val lookUp = "查詞"
+    override val notInDictionary = "詞典裏沒有"
     override fun copyText(text: String) = "複製  $text"
     override val showMeaning = "顯示意思"
     override val showCantonese = "顯示粵語"

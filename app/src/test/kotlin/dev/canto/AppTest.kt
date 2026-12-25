@@ -3,6 +3,7 @@ package dev.canto
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
@@ -349,6 +350,20 @@ class AppTest {
         back()
         waitFor("On the road")
         assertEquals(RoadState(), app.road.state.value)
+    }
+
+    @Test
+    fun looksUpAWord() {
+        startStudy()
+        fun lookUps() = compose.onAllNodes(SemanticsMatcher("looks up") { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Look up" })
+        // It would give the answer away.
+        lookUps().assertCountEquals(0)
+        compose.onNodeWithText("Show meaning").performClick()
+        val app = ApplicationProvider.getApplicationContext<CantoApp>()
+        val word = Dictionary.load(app, Frequency.load(app)).words(first).last()
+        lookUps()[word.from].performClick()
+        waitFor(word.meanings.joinToString("; "))
+        compose.onNodeWithText("Pleco").assertDoesNotExist()
     }
 
     @Test

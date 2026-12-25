@@ -84,6 +84,7 @@ fun StudyScreen(
     settings: Settings,
     /** Whether the card has a recording on the phone. */
     recorded: Boolean,
+    lookup: Lookup,
     onReveal: () -> Unit,
     onGrade: (Boolean) -> Unit,
     onUndo: () -> Unit,
@@ -100,6 +101,8 @@ fun StudyScreen(
     Surface(Modifier.fillMaxSize()) {
         val session = study.session ?: return@Surface
         // Ends with the card, so that grading is all it takes to move on.
+        // The syllable that was tapped to look it up.
+        var tapped by rememberSaveable(session.current?.key) { mutableStateOf<Int?>(null) }
         var marking by rememberSaveable(session.current?.key, session.done, session.queue.size) { mutableStateOf(false) }
         Column(Modifier.safeDrawingPadding().padding(bottom = 8.dp)) {
             TopBar(session, study.canUndo, onUndo, session.current?.let { it.key in problems }, {
@@ -117,7 +120,8 @@ fun StudyScreen(
                     val (text, fit) = rememberCardText(card, settings, session.front, maxWidth - 32.dp, maxHeight * 2 / 3, min(maxHeight * 0.8f, maxHeight - 130.dp))
                     Column {
                         key(card.key, session.done, session.queue.size) {
-                            CardPanels(card, session.front, study.revealed, speech, settings, onSpeak, marks, text, fit)
+                            // Not before the answer shows, as it would give it away.
+                            CardPanels(card, session.front, study.revealed, speech, settings, onSpeak, marks, text, fit) { tapped = it }
                         }
                         Column(Modifier.weight(1f)) {
                             if (marks != null) MarkBar(marks) { marking = false; onTakeBack(card) }
@@ -125,6 +129,7 @@ fun StudyScreen(
                         }
                     }
                 }
+                tapped?.let { WordSheet(card, it, lookup, settings) { tapped = null } }
             }
         }
     }
@@ -245,6 +250,8 @@ internal fun CardPanels(
     marks: Marks?,
     text: CardText,
     fit: Fit,
+    /** Given the syllable tapped, once the answer shows. */
+    onLookUp: ((Int) -> Unit)? = null,
 ) {
     val answer = if (front == Lang.Cantonese) Lang.Mandarin else Lang.Cantonese
     // Starts settled, so undo and rotation show the answer at once.
@@ -258,7 +265,7 @@ internal fun CardPanels(
     Column(Modifier.height(fit.panels).fillMaxWidth().padding(horizontal = 16.dp)) {
         val leadShape = if (revealed) RoundedCornerShape(outer, outer, seam, seam) else RoundedCornerShape(outer)
         Panel(front, speech.speaking == front, { onSpeak(card, front) }.takeIf { settings.speaks(front) }, Modifier.height(lead), leadShape, card.texts(front, settings)) {
-            if (revealed) Strip(card, front, text, fit.lead, marks) else Face(card, front, text, fit.front, marks)
+            if (revealed) Strip(card, front, text, fit.lead, marks, onLookUp) else Face(card, front, text, fit.front, marks, null)
         }
         val rest = fit.panels - lead - SEAM
         if (revealed && rest > 0.dp) {
@@ -266,7 +273,7 @@ internal fun CardPanels(
             val shape = RoundedCornerShape(seam, seam, outer, outer)
             Panel(answer, speech.speaking == answer, { onSpeak(card, answer) }.takeIf { settings.speaks(answer) }, Modifier.height(rest), shape, card.texts(answer, settings)) {
                 // Sized for its final height, so the text does not grow while the panel does.
-                Face(card, answer, text, fit.answer, marks)
+                Face(card, answer, text, fit.answer, marks, onLookUp)
             }
         }
     }
@@ -302,13 +309,13 @@ private fun Panel(
 
 /** A language at full size. */
 @Composable
-private fun Face(card: Card, lang: Lang, text: CardText, sizes: Sizes, marks: Marks?) {
+private fun Face(card: Card, lang: Lang, text: CardText, sizes: Sizes, marks: Marks?, onLookUp: ((Int) -> Unit)?) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(horizontal = Place.Face.sides / 2, vertical = sizes.pad),
             verticalArrangement = Arrangement.spacedBy(sizes.gap, Alignment.CenterVertically),
         ) {
-            if (lang == Lang.Cantonese) CantoneseText(card, text, sizes, marks) else MandarinText(card, text, sizes, Place.Face, marks)
+            if (lang == Lang.Cantonese) CantoneseText(card, text, sizes, marks, onLookUp) else MandarinText(card, text, sizes, Place.Face, marks)
             if (sizes.note) Text(card.note, Modifier.padding(end = MARK_ROOM).mark(marks, NOTE), marks.ink(NOTE), style = text.note(sizes.text))
         }
     }
@@ -316,19 +323,19 @@ private fun Face(card: Card, lang: Lang, text: CardText, sizes: Sizes, marks: Ma
 
 /** The front, kept in view above the answer. */
 @Composable
-private fun Strip(card: Card, lang: Lang, text: CardText, sizes: Sizes, marks: Marks?) {
+private fun Strip(card: Card, lang: Lang, text: CardText, sizes: Sizes, marks: Marks?, onLookUp: ((Int) -> Unit)?) {
     Box(Modifier.fillMaxSize().padding(start = 24.dp, end = Place.Strip.sides - 24.dp), Alignment.CenterStart) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(vertical = sizes.pad),
             verticalArrangement = Arrangement.spacedBy(sizes.gap),
         ) {
-            if (lang == Lang.Cantonese) CantoneseText(card, text, sizes, marks) else MandarinText(card, text, sizes, Place.Strip, marks)
+            if (lang == Lang.Cantonese) CantoneseText(card, text, sizes, marks, onLookUp) else MandarinText(card, text, sizes, Place.Strip, marks)
         }
     }
 }
 
 @Composable
-private fun CantoneseText(card: Card, text: CardText, sizes: Sizes, marks: Marks?) {
+private fun CantoneseText(card: Card, text: CardText, sizes: Sizes, marks: Marks?, onLookUp: ((Int) -> Unit)?) {
     if (text.syllables == null) {
         Column {
             val (whole, readings) = Part(Field.Cantonese) to Part(Field.Jyutping)
@@ -345,7 +352,10 @@ private fun CantoneseText(card: Card, text: CardText, sizes: Sizes, marks: Marks
     ) {
         text.syllables.forEachIndexed { i, syllable ->
             val (glyph, sound) = Part(Field.Cantonese, i) to Part(Field.Jyutping, i)
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            // Letters are not in the dictionary. Tapping those still plays.
+            val look = if (marks != null || onLookUp == null || syllable.reading.isEmpty()) Modifier
+            else Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClickLabel = strings.lookUp) { onLookUp(i) }
+            Column(look, horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(syllable.text, Modifier.mark(marks, glyph), marks.ink(glyph), style = character, maxLines = 1, softWrap = false)
                 val tap = if (syllable.reading.isEmpty()) Modifier else Modifier.mark(marks, sound)
                 Text(syllable.reading, tap, marks.ink(sound), style = reading, maxLines = 1, softWrap = false)

@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.canto.ui.CantoTheme
+import dev.canto.ui.Lookup
 import dev.canto.ui.StudyScreen
 import java.io.File
 import org.junit.Rule
@@ -32,7 +33,7 @@ class MarkingScreenshotTest {
             CantoTheme(dark) {
                 StudyScreen(
                     StudyState(session, revealed, canUndo = true), SpeechState(ready = true, voices = Lang.entries.associateWith { listOf(VoiceOption("a", 1, false, true)) }),
-                    Settings(front = front), true, {}, {}, {}, { _, _ -> }, mapOf(card.key to Problem(Source.Person, wrong.toSet())), {}, { _, _ -> }, {}, {}, {}, {}, {},
+                    Settings(front = front), true, Lookup({ emptyList() }, null, null), {}, {}, {}, { _, _ -> }, mapOf(card.key to Problem(Source.Person, wrong.toSet())), {}, { _, _ -> }, {}, {}, {}, {}, {},
                 )
             }
         }

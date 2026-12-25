@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
@@ -63,11 +64,18 @@ fun Screens(model: CantoViewModel, settings: Settings) {
                 val problems by model.problems.collectAsStateWithLifecycle()
                 val speech by model.speech.collectAsStateWithLifecycle()
                 val recordings by model.recordings.state.collectAsStateWithLifecycle()
+                val context = LocalContext.current
+                val pleco = remember { hasPleco(context) }
                 StudyScreen(
                     study = study,
                     speech = speech,
                     settings = settings,
                     recorded = study.session?.current?.key in recordings.have,
+                    lookup = Lookup(
+                        model::words,
+                        onSay = if (speech.lacks(Lang.Cantonese)) null else model::say,
+                        onPleco = if (pleco) { word -> openPleco(context, word.text) } else null,
+                    ),
                     onReveal = model::reveal,
                     onGrade = model::grade,
                     onUndo = model::undo,

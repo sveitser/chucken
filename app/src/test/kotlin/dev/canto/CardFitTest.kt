@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import dev.canto.ui.CantoTheme
+import dev.canto.ui.Lookup
 import dev.canto.ui.StudyScreen
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -42,7 +43,7 @@ abstract class CardFit {
             val (card, revealed) = shown
             CantoTheme(false) {
                 StudyScreen(
-                    StudyState(Session(100, front, listOf(card), emptyMap(), done = 3), revealed), speech, settings, true,
+                    StudyState(Session(100, front, listOf(card), emptyMap(), done = 3), revealed), speech, settings, true, Lookup({ emptyList() }, null, null),
                     {}, {}, {}, { _, _ -> }, emptyMap(), {}, { _, _ -> }, {}, {}, {}, {}, {},
                 )
             }

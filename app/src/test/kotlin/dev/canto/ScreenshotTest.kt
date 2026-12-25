@@ -1,5 +1,7 @@
 package dev.canto
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.canto.ui.CantoTheme
@@ -7,7 +9,9 @@ import dev.canto.ui.CardsScreen
 import dev.canto.ui.EditScreen
 import dev.canto.ui.BackupSection
 import dev.canto.ui.HomeScreen
+import dev.canto.ui.Lookup
 import dev.canto.ui.RoadScreen
+import dev.canto.ui.WordList
 import dev.canto.ui.SettingsScreen
 import dev.canto.ui.StatsScreen
 import dev.canto.ui.StudyScreen
@@ -45,7 +49,7 @@ class ScreenshotTest {
         val session = Session(100, settings.front, queue, emptyMap(), done = 3)
         val problems = if (card != null && revealed) mapOf(card.key to Problem(Source.Person)) else emptyMap()
         shoot(name, dark, language) {
-            StudyScreen(StudyState(session, revealed, canUndo = true, moreNew = true), speech, settings, recorded, {}, {}, {}, { _, _ -> }, problems, {}, { _, _ -> }, {}, {}, {}, {}, {})
+            StudyScreen(StudyState(session, revealed, canUndo = true, moreNew = true), speech, settings, recorded, Lookup({ emptyList() }, null, null), {}, {}, {}, { _, _ -> }, problems, {}, { _, _ -> }, {}, {}, {}, {}, {})
         }
     }
 
@@ -115,6 +119,12 @@ class ScreenshotTest {
     @Test fun englishFirst() = study("english-first", card("y4"), false, Settings(mandarin = false, front = Lang.Mandarin))
     @Test fun stats() = shoot("stats") { StatsScreen(stats, {}) }
     @Test fun statsDark() = shoot("stats-dark", dark = true) { StatsScreen(stats, {}) }
+    private val dictionary = Dictionary(File("src/main/assets/${Dictionary.ASSET}").readBytes(), File("src/main/assets/frequency.tsv").useLines { Frequency.parse(it) })
+    private fun words(name: String, id: String, at: Int, dark: Boolean = false, settings: Settings = Settings()) = shoot(name, dark) {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { WordList(dictionary.words(card(id)), at, Lookup({ emptyList() }, {}, {}), settings) }
+    }
+    @Test fun words() = words("words", "y4", 9)
+    @Test fun wordsDark() = words("words-dark", "y5", 14, dark = true, Settings(yale = true, font = CardFont.Kai))
     @Test fun cards() = shoot("cards") { CardsScreen(deck.takeLast(12), emptyList(), setOf(deck.last().key), Settings(), { _, _ -> }, {}, {}, {}) }
     @Test fun edit() = shoot("edit") { EditScreen(UserCard(id = 1, english = "Octopus", simplified = "章鱼"), {}, {}, {}) }
 }

@@ -1,0 +1,52 @@
+# Builds the iOS app for the simulator, tests it and takes screenshots. Only by hand, as macOS minutes cost money.
+name: iOS
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.konan
+            ~/.gradle/caches
+          key: kotlin-${{ hashFiles('gradle/libs.versions.toml') }}
+      - run: brew install xcodegen
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+      - run: xcodegen --spec ios/project.yml
+      - name: Build and test
+        run: |
+          set -o pipefail
+          mkdir ios/build
+          xcodebuild test -project ios/Canto.xcodeproj -scheme Canto \
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -derivedDataPath ios/build/derived -resultBundlePath ios/build/result.xcresult \
+            | tee ios/build/xcodebuild.log | xcbeautify --renderer github-actions
+      - name: Collect the screenshots and the app
+        if: always()
+        run: |
+          cd ios/build
+          xcrun xcresulttool export attachments --path result.xcresult --output-path screenshots
+          ditto -c -k --keepParent derived/Build/Products/Debug-iphonesimulator/Canto.app Canto.app.zip
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ios
+          path: |
+            ios/build/screenshots
+            ios/build/xcodebuild.log
+            ios/build/Canto.app.zip

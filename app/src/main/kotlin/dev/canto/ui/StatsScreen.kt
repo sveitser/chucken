@@ -102,6 +102,7 @@ private fun Vocabulary(stats: Stats) {
             )
             // One day is no line.
             if (stats.growth.size > 1) Growth(stats.growth)
+            else Text(strings.growthLater, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

@@ -33,6 +33,7 @@ def tidy(meanings):
         m = re.sub(r"([\u3400-\u9fff]+)\|[\u3400-\u9fff]+", r"\1", m)
         m = re.sub(r"([\u3400-\u9fff]+)[^\W\d_\u3400-\u9fff]+ \[\1\]", r"\1", m)
         m = re.sub(r"\[[^\]\u3400-\u9fff]*\]", "", m)
+        m = re.sub(r"^\((noun|verb|adjective|adjectival|adverb|adverbial|pronoun|phrase|n|v|adj|adv)\b[^)]*\) *", "", m.strip())
         # Measure words, listed after the meaning.
         m = re.sub(r" M: ?[\u3400-\u9fff]+$", "", m)
         m = re.sub(r"\s+", " ", m.replace("\t", " ")).strip()

@@ -145,6 +145,7 @@ interface Strings {
     fun share(percent: Int): String
     /** The graph, for a screen reader. */
     fun growth(from: Int, since: String, to: Int): String
+    val growthLater: String
     val answersADay: String
     fun answers(count: Int): String
     fun day(day: LocalDate): String
@@ -304,6 +305,7 @@ private object EnglishStrings : Strings {
     override fun words(count: Int) = if (count == 1) "word" else "words"
     override fun share(percent: Int) = "They make up about $percent% of everyday Hong Kong speech."
     override fun growth(from: Int, since: String, to: Int) = "From $from words on $since to $to today"
+    override val growthLater = "Once you have studied on two days, a graph shows how it grows."
     override val answersADay = "Answers a day"
     override fun answers(count: Int) = count(count, "answer")
     override fun day(day: LocalDate): String = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH).format(day)
@@ -464,6 +466,7 @@ private object SimplifiedStrings : Strings {
     override fun words(count: Int) = "个词"
     override fun share(percent: Int) = "约占香港日常口语的 $percent%。"
     override fun growth(from: Int, since: String, to: Int) = "从 $since 的 $from 个词到今天的 $to 个词"
+    override val growthLater = "学习满两天后，这里会显示增长的图表。"
     override val answersADay = "每天作答"
     override fun answers(count: Int) = "$count 次"
     override fun day(day: LocalDate) = "${day.monthValue}月${day.dayOfMonth}日"
@@ -624,6 +627,7 @@ private object TraditionalStrings : Strings {
     override fun words(count: Int) = "個詞"
     override fun share(percent: Int) = "約佔香港日常口語的 $percent%。"
     override fun growth(from: Int, since: String, to: Int) = "從 $since 的 $from 個詞到今天的 $to 個詞"
+    override val growthLater = "學習滿兩天後，這裡會顯示增長的圖表。"
     override val answersADay = "每天作答"
     override fun answers(count: Int) = "$count 次"
     override fun day(day: LocalDate) = "${day.monthValue}月${day.dayOfMonth}日"

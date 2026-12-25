@@ -117,6 +117,7 @@ class ScreenshotTest {
     @Test fun englishOnly() = study("english-only", card("y5"), true, Settings(mandarin = false))
     @Test fun mandarinOnly() = study("mandarin-only", card("y5"), true, Settings(english = false))
     @Test fun englishFirst() = study("english-first", card("y4"), false, Settings(mandarin = false, front = Lang.Mandarin))
+    @Test fun statsFirstDay() = shoot("stats-first-day") { StatsScreen(stats.copy(words = 12, speech = 0.11, growth = stats.growth.takeLast(1)), {}) }
     @Test fun stats() = shoot("stats") { StatsScreen(stats, {}) }
     @Test fun statsDark() = shoot("stats-dark", dark = true) { StatsScreen(stats, {}) }
     private val dictionary = Dictionary(File("src/main/assets/${Dictionary.ASSET}").readBytes(), File("src/main/assets/frequency.tsv").useLines { Frequency.parse(it) })

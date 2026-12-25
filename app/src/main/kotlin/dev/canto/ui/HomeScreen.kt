@@ -27,7 +27,7 @@ import dev.canto.StudyState
 
 /** What is left today and what is done today, each a button to more of it. */
 @Composable
-fun HomeScreen(study: StudyState, stats: Stats?, onStudy: () -> Unit, onMore: () -> Unit, onStats: () -> Unit, onSettings: () -> Unit) {
+fun HomeScreen(study: StudyState, stats: Stats?, onStudy: () -> Unit, onMore: () -> Unit, onRoad: () -> Unit, onStats: () -> Unit, onSettings: () -> Unit) {
     Scaffold(topBar = {
         TopAppBar(title = { Text("Canto") }, actions = { IconButton(onSettings) { Icon(Icons.Tune, "Settings") } })
     }) { insets ->
@@ -39,15 +39,22 @@ fun HomeScreen(study: StudyState, stats: Stats?, onStudy: () -> Unit, onMore: ()
             val scheme = MaterialTheme.colorScheme
             val left = session.queue.size
             when {
-                left > 0 -> BigButton("Study", scheme.tertiaryContainer, onStudy, Modifier.weight(2f)) {
+                left > 0 -> BigButton("Study", scheme.tertiaryContainer, onStudy, Modifier.weight(1.5f)) {
                     Figure("$left", "left today")
                     Text(makeup(session), style = MaterialTheme.typography.bodyLarge)
                 }
-                study.moreNew -> BigButton("Learn ${CantoViewModel.MORE} more", scheme.secondaryContainer, onMore, Modifier.weight(2f)) {
+                study.moreNew -> BigButton("Learn ${CantoViewModel.MORE} more", scheme.secondaryContainer, onMore, Modifier.weight(1.5f)) {
                     Text("Done for today", style = MaterialTheme.typography.displayMedium)
                 }
-                else -> BigButton(null, scheme.secondaryContainer, {}, Modifier.weight(2f)) {
+                else -> BigButton(null, scheme.secondaryContainer, {}, Modifier.weight(1.5f)) {
                     Text("Done for today", style = MaterialTheme.typography.displayMedium)
+                }
+            }
+            Surface(onRoad, Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = scheme.surfaceContainerHighest) {
+                Row(Modifier.padding(horizontal = 24.dp, vertical = 16.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+                    Icon(Icons.Road, null)
+                    Text("On the road", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                    Icon(Icons.Next, null)
                 }
             }
             BigButton("Stats", scheme.primaryContainer, onStats, Modifier.weight(1f)) {

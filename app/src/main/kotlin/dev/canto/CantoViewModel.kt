@@ -8,6 +8,7 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -197,6 +198,25 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         if (next.current != null) autoSpeak(next.front)
     }
 
+    val road = (app as CantoApp).road
+    private var roadStart: Job? = null
+
+    fun stopRoad() {
+        roadStart?.cancel()
+        road.stop()
+    }
+
+    /** Cards you have met come first, mixed, then the new ones in their order. */
+    fun startRoad() {
+        speaker.stop()
+        roadStart = viewModelScope.launch {
+            val met = writes.withLock { dao.reviews() }.mapTo(HashSet()) { it.cardKey }
+            val (old, new) = allCards.first { it.isNotEmpty() }.filter { it.key !in removed.value }.partition { it.key in met }
+            road.start(old.shuffled() + new)
+            if (road.state.value.card != null) getApplication<Application>().run { startForegroundService(Intent(this, RoadService::class.java)) }
+        }
+    }
+
     fun putBack(card: Card) {
         viewModelScope.launch {
             writes.withLock { store.setRemoved(card.key, false) }
@@ -229,7 +249,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         val settings = settings.value ?: Settings()
         if (lang == Lang.Cantonese) heard = card.key to source(card, settings)
         speaker.speak(
-            if (lang == Lang.Cantonese) Romanization.spoken(card.cantonese, card.jyutping) else card.simplified,
+            card.spoken(lang),
             lang,
             settings,
             recording = card.recording.takeIf { lang == Lang.Cantonese },

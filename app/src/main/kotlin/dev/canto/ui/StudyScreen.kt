@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import dev.canto.CantoViewModel
 import dev.canto.Card
 import dev.canto.Field
@@ -103,7 +104,7 @@ fun StudyScreen(
                 session.current?.let { if (it.key !in problems) onReport(it) }
                 marking = !marking
             }, onRemove, onBack)
-            if (speech.lacks(Lang.Cantonese) && !(settings.recordings && session.current?.recording != null)) MissingVoice()
+            if (speech.lacks(Lang.Cantonese) && !(settings.recordings && session.current?.recording != null)) MissingVoice(Lang.Cantonese)
             val card = session.current
             if (card == null) {
                 Done(session, study.moreNew, onMore, onStats, Modifier.weight(1f))
@@ -111,7 +112,7 @@ fun StudyScreen(
                 // A new key per showing, so a fresh card starts folded instead of animating back.
                 val marks = if (marking) Marks(problems[card.key]?.parts.orEmpty()) { onMark(card, it) } else null
                 BoxWithConstraints(Modifier.weight(1f)) {
-                    val (text, fit) = rememberCardText(card, settings, session.front, maxWidth - 32.dp, maxHeight)
+                    val (text, fit) = rememberCardText(card, settings, session.front, maxWidth - 32.dp, maxHeight * 2 / 3, min(maxHeight * 0.8f, maxHeight - 130.dp))
                     Column {
                         key(card.key, session.done, session.queue.size) {
                             CardPanels(card, session.front, study.revealed, speech, settings, onSpeak, marks, text, fit)
@@ -170,7 +171,7 @@ private fun TopBar(
 }
 
 /** The parts of the reported card marked as wrong, while they can be tapped. */
-private class Marks(val parts: Set<Part>, val onMark: (Part) -> Unit)
+internal class Marks(val parts: Set<Part>, val onMark: (Part) -> Unit)
 
 /** Lets [part] be tapped while marking. It takes no room, so the card keeps its layout. */
 @Composable
@@ -204,9 +205,9 @@ private fun MarkBar(marks: Marks, onTakeBack: () -> Unit) {
     }
 }
 
-/** Android has no Cantonese voice until one is downloaded, and nothing else says so. */
+/** Android may lack a voice until one is downloaded, and nothing else says so. */
 @Composable
-private fun MissingVoice() {
+internal fun MissingVoice(lang: Lang) {
     val context = LocalContext.current
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -214,7 +215,7 @@ private fun MissingVoice() {
         modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
     ) {
         Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("No Cantonese voice on this phone", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Text("No ${lang.name} voice on this phone", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
             TextButton({ openSpeechSettings(context) }) { Text("Get one") }
         }
     }
@@ -232,7 +233,7 @@ fun openSpeechSettings(context: Context) {
 }
 
 @Composable
-private fun CardPanels(
+internal fun CardPanels(
     card: Card,
     front: Lang,
     revealed: Boolean,

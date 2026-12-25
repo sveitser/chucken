@@ -16,7 +16,10 @@ data class Card(
     val note: String = "",
     /** Asset with somebody saying the Cantonese. Cards you add have none. */
     val recording: String? = null,
-)
+) {
+    /** What a phone's voice should say. */
+    fun spoken(lang: Lang) = if (lang == Lang.Cantonese) Romanization.spoken(cantonese, jyutping) else simplified
+}
 
 /** The built-in deck: sentences overheard in Hong Kong videos, one per line, in teaching order. */
 object Deck {

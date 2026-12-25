@@ -27,7 +27,9 @@ import org.junit.Test
 import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowMediaPlayer
 
 /** The whole app against a real database, driven the way a person would. */
 @RunWith(RobolectricTestRunner::class)
@@ -308,6 +310,39 @@ class AppTest {
         plays("Cantonese").assertIsDisplayed()
         plays("Mandarin").assertIsDisplayed().performClick()
         compose.onNodeWithContentDescription("Tick, I knew it").assertIsDisplayed()
+    }
+
+    @Test
+    fun playsOnTheRoadUntilLeft() {
+        ShadowMediaPlayer.setMediaInfoProvider { ShadowMediaPlayer.MediaInfo(60_000, 0) }
+        val app = ApplicationProvider.getApplicationContext<CantoApp>()
+        fun settings() = runBlocking { SettingsStore(app).settings.first() }
+        fun waitForRoad(vararg langs: Lang) = compose.waitUntil(5_000) { compose.waitForIdle(); settings().road == langs.toList() }
+        waitFor("On the road")
+        compose.onNodeWithText("On the road").performClick()
+        compose.waitUntil(5_000) { compose.waitForIdle(); app.road.state.value.speaking == Lang.Cantonese }
+        assertEquals(RoadService::class.java.name, shadowOf(app).nextStartedService.component?.className)
+        compose.onNodeWithContentDescription(first.cantonese).assertIsDisplayed()
+        compose.onNodeWithText(first.english).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Next card").performClick()
+        compose.onNodeWithContentDescription(order[1].cantonese).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Pause").performClick()
+        compose.onNodeWithContentDescription("Play").assertIsDisplayed()
+
+        // The first row says what to play, the second what comes first.
+        waitForRoad(Lang.Cantonese, Lang.Mandarin)
+        compose.onAllNodes(hasText("Mandarin"))[1].performClick()
+        waitForRoad(Lang.Mandarin, Lang.Cantonese)
+        compose.onAllNodes(hasText("Mandarin"))[0].performClick()
+        waitForRoad(Lang.Cantonese)
+        compose.onNodeWithText("First").assertDoesNotExist()
+        // One always stays on.
+        compose.onNodeWithText("Cantonese").performClick()
+        waitForRoad(Lang.Cantonese)
+
+        back()
+        waitFor("On the road")
+        assertEquals(RoadState(), app.road.state.value)
     }
 
     @Test

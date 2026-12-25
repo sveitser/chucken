@@ -29,12 +29,18 @@ data class Settings(
     val speed: Float = 0.8f,
     /** Play the recordings that come with the deck rather than the phone's Cantonese voice. */
     val recordings: Boolean = true,
+    /** The languages played on the road, at least one, and which of two comes first. */
+    val roadPlays: Set<Lang> = Lang.entries.toSet(),
+    val roadFirst: Lang = Lang.Cantonese,
     /** Null means the phone's preferred speech engine. */
     val engine: String? = null,
     /** Null means the best installed voice. */
     val cantoneseVoice: String? = null,
     val mandarinVoice: String? = null,
 ) {
+    /** The languages to play on the road, in order. */
+    val road get() = Lang.entries.filter { it in roadPlays }.sortedBy { it != roadFirst }
+
     fun voice(lang: Lang) = if (lang == Lang.Cantonese) cantoneseVoice else mandarinVoice
 
     fun withVoice(lang: Lang, name: String?) =
@@ -133,6 +139,8 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             autoSpeak = prefs[AUTO_SPEAK] ?: default.autoSpeak,
             speed = prefs[SPEED] ?: default.speed,
             recordings = prefs[RECORDINGS] ?: default.recordings,
+            roadPlays = prefs[ROAD_PLAYS].orEmpty().let { names -> Lang.entries.filter { it.name in names }.toSet() }.ifEmpty { default.roadPlays },
+            roadFirst = prefs[ROAD_FIRST].toEnum(default.roadFirst),
             engine = prefs[ENGINE],
             cantoneseVoice = prefs[CANTONESE_VOICE],
             mandarinVoice = prefs[MANDARIN_VOICE],
@@ -152,6 +160,8 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         prefs[AUTO_SPEAK] = s.autoSpeak
         prefs[SPEED] = s.speed
         prefs[RECORDINGS] = s.recordings
+        prefs[ROAD_PLAYS] = s.roadPlays.map { it.name }.toSet()
+        prefs[ROAD_FIRST] = s.roadFirst.name
         put(ENGINE, s.engine)
         put(CANTONESE_VOICE, s.cantoneseVoice)
         put(MANDARIN_VOICE, s.mandarinVoice)
@@ -170,6 +180,8 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val AUTO_SPEAK = booleanPreferencesKey("autoSpeak")
         val SPEED = floatPreferencesKey("speed")
         val RECORDINGS = booleanPreferencesKey("recordings")
+        val ROAD_PLAYS = stringSetPreferencesKey("roadPlays")
+        val ROAD_FIRST = stringPreferencesKey("roadFirst")
         val ALLOWED = stringPreferencesKey("allowed")
         val PROBLEMS = stringPreferencesKey("problems")
         val REMOVED = stringSetPreferencesKey("removed")

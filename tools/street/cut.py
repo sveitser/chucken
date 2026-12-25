@@ -10,7 +10,6 @@ import soundfile as sf
 import ToJyutping
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CLIPS, ASR, OUT = sys.argv[1:4]
 RATE = 48000
 PAD = 0.25  # silence before the audio the recogniser gets; it misses a first word otherwise
 hk = opencc.OpenCC("s2hk")
@@ -103,4 +102,6 @@ def main():
         print(r["clip"].lstrip("0"), r["ratio"], "" if r["ends"] else "ENDS", r["edges"], f'{r["seconds"]}/{r["of"]}s\n   {r["card"]}\n   {r["heard"]}')
 
 
-main()
+if __name__ == "__main__":
+    CLIPS, ASR, OUT = sys.argv[1:4]
+    main()

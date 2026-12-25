@@ -4,6 +4,7 @@ Cantonese flashcards for Mandarin speakers. Android 16 or later.
 
 Spaced repetition with a tick and a cross, and a hundred sentences overheard in Hong Kong videos, swearing included,
 each with its recording. You can add your own cards. Tap a panel to hear it, hold it to copy.
+On the road plays card after card with the phone locked: Cantonese, Mandarin or both, in the order you choose.
 The flag reports a bad card, and then you can tap what is wrong on it, down to one character. The crossed circle removes a card, until you put it back under Cards; Settings exports the reports and keeps a backup file.
 
 ## Build

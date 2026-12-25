@@ -18,6 +18,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object HomeRoute : NavKey
 @Serializable data object StudyRoute : NavKey
+@Serializable data object RoadRoute : NavKey
 @Serializable data object SettingsRoute : NavKey
 @Serializable data object StatsRoute : NavKey
 @Serializable data object CardsRoute : NavKey
@@ -28,7 +29,11 @@ import kotlinx.serialization.Serializable
 fun Screens(model: CantoViewModel, settings: Settings) {
     val backStack = rememberNavBackStack(HomeRoute)
     // Guarded, so a double tap cannot empty the stack or open a screen twice.
-    fun back() { if (backStack.size > 1) backStack.removeLastOrNull() }
+    fun back() {
+        // Only leaving the app keeps it playing. Study speaks too.
+        if (backStack.last() == RoadRoute) model.stopRoad()
+        if (backStack.size > 1) backStack.removeLastOrNull()
+    }
     fun open(route: NavKey) { if (backStack.last() != route) backStack.add(route) }
 
     NavDisplay(
@@ -45,6 +50,7 @@ fun Screens(model: CantoViewModel, settings: Settings) {
                     stats = stats,
                     onStudy = { model.startStudy(); open(StudyRoute) },
                     onMore = { model.learnMore(); open(StudyRoute) },
+                    onRoad = { model.startRoad(); open(RoadRoute) },
                     onStats = { open(StatsRoute) },
                     onSettings = { open(SettingsRoute) },
                 )
@@ -68,6 +74,22 @@ fun Screens(model: CantoViewModel, settings: Settings) {
                     onRemove = model::remove,
                     onMore = model::learnMore,
                     onStats = { open(StatsRoute) },
+                    onBack = ::back,
+                )
+            }
+            entry<RoadRoute> {
+                val state by model.road.state.collectAsStateWithLifecycle()
+                val speech by model.speech.collectAsStateWithLifecycle()
+                RoadScreen(
+                    state = state,
+                    speech = speech,
+                    settings = settings,
+                    // It ends by itself after a long pause.
+                    onPlay = { if (state.card == null) model.startRoad() else model.road.play() },
+                    onPause = model.road::pause,
+                    onPrevious = model.road::previous,
+                    onNext = model.road::next,
+                    onChange = model::update,
                     onBack = ::back,
                 )
             }

@@ -7,3 +7,4 @@ keystore.properties
 *.jks
 *.apk
 .idea/
+__pycache__/

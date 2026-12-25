@@ -41,15 +41,15 @@ internal data class Sizes(val glyph: Dp, val text: Float, val pad: Dp, val gap: 
 /** How tall the panels and the strip are and what goes on them, so that the whole card shows at once. */
 internal data class Fit(val panels: Dp, val strip: Dp, val front: Sizes, val lead: Sizes, val answer: Sizes)
 
-/** Fits a card into [width] by [height], which the panels share with the buttons. */
+/** Fits a card into [width] by [usual], or up to [most] for a long one. */
 @Composable
-internal fun rememberCardText(card: Card, settings: Settings, front: Lang, width: Dp, height: Dp): Pair<CardText, Fit> {
+internal fun rememberCardText(card: Card, settings: Settings, front: Lang, width: Dp, usual: Dp, most: Dp): Pair<CardText, Fit> {
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val density = LocalDensity.current
     val type = MaterialTheme.typography
-    return remember(card, settings.font, settings.yale, settings.traditionalMandarin, front, width, height, density, type) {
+    return remember(card, settings.font, settings.yale, settings.traditionalMandarin, front, width, usual, most, density, type) {
         val text = CardText(card, settings, width, measurer, density, type)
-        text to text.fit(front, height)
+        text to text.fit(front, usual, most)
     }
 }
 
@@ -191,11 +191,10 @@ internal class CardText(
         return grow(apart, phrases.map { it.length }, 0.dp).takeIf { it.glyph >= joined.glyph * 0.75f } ?: joined
     }
 
-    /** Shrinks the text first, then takes some room from the buttons, then shrinks further. */
-    fun fit(front: Lang, height: Dp): Fit {
+    /** Shrinks the text first, then takes the extra room, then shrinks further. */
+    fun fit(front: Lang, usual: Dp, most: Dp): Fit {
         val back = if (front == Lang.Cantonese) Lang.Mandarin else Lang.Cantonese
-        val usual = height * 2 / 3
-        val roomy = max(usual, min(height * 0.8f, height - 130.dp))
+        val roomy = max(usual, most)
         val tries = steps.filter { it >= 0.8f }.map { it to usual } + steps.filter { it <= 0.8f }.map { it to roomy }
         for ((text, panels) in tries) {
             val least = tall(front, Place.Strip, smallest(front, Place.Strip, text, false))

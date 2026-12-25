@@ -8,10 +8,16 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import android.util.Log
+import java.io.File
 import java.util.Locale
+import kotlin.coroutines.resume
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 
 data class VoiceOption(val name: String, val label: String, val network: Boolean, val installed: Boolean)
 
@@ -36,10 +42,10 @@ class Speaker(private val context: Context) {
     private var engine: String? = null
     private var pending: (() -> Unit)? = null
     private var player: MediaPlayer? = null
-    private val audio = AudioAttributes.Builder()
-        .setUsage(AudioAttributes.USAGE_MEDIA)
-        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-        .build()
+
+    /** The speech being written to a file, by its utterance id. */
+    private var rendering: Pair<String, CompletableDeferred<Boolean>>? = null
+    private var renderings = 0
 
     fun start(engine: String?) {
         if (tts != null && this.engine == engine) return
@@ -58,14 +64,14 @@ class Speaker(private val context: Context) {
             _state.value = SpeechState(ready = true)
             return
         }
-        tts.setAudioAttributes(audio)
+        tts.setAudioAttributes(AUDIO)
         tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(id: String) = speaking(Lang.valueOf(id))
-            override fun onDone(id: String) = speaking(null)
-            override fun onStop(id: String, interrupted: Boolean) = speaking(null)
-            override fun onError(id: String, code: Int) = speaking(null)
+            override fun onStart(id: String) = Lang.entries.find { it.name == id }?.let(::speaking) ?: Unit
+            override fun onDone(id: String) = ended(id, true)
+            override fun onStop(id: String, interrupted: Boolean) = ended(id, false)
+            override fun onError(id: String, code: Int) = ended(id, false)
             @Deprecated("Required by the base class")
-            override fun onError(id: String) = speaking(null)
+            override fun onError(id: String) = ended(id, false)
         })
         refreshVoices()
         pending?.invoke()
@@ -83,6 +89,10 @@ class Speaker(private val context: Context) {
         )
     }
 
+    private fun ended(id: String, well: Boolean) {
+        if (Lang.entries.any { it.name == id }) speaking(null) else rendering?.takeIf { it.first == id }?.second?.complete(well)
+    }
+
     private fun speaking(lang: Lang?) {
         _state.value = _state.value.copy(speaking = lang)
     }
@@ -90,30 +100,67 @@ class Speaker(private val context: Context) {
     /** [recording] is an asset to play instead, if the settings allow it and it can be played. */
     fun speak(text: String, lang: Lang, settings: Settings, recording: String? = null) {
         stop()
-        if (settings.recordings && recording != null && play(recording, lang, settings.speed)) return
+        if (settings.recordings && recording != null && play(lang, settings.speed, { setAsset(recording) })) return
         val tts = tts
         if (tts == null || !_state.value.ready) {
             pending = { speak(text, lang, settings) }
             return
         }
-        val chosen = pick(_state.value.voices[lang].orEmpty(), settings.voice(lang))
-        val voice = chosen?.let { c -> tts.voices.orEmpty().find { it.name == c.name } }
-        if (voice != null) tts.voice = voice else if (tts.setLanguage(lang.locale) < 0) return
-        tts.setSpeechRate(settings.speed)
-        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, lang.name)
+        if (tts.choose(lang, settings)) tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, lang.name)
     }
 
-    private fun play(asset: String, lang: Lang, speed: Float): Boolean {
+    /** Sets the voice and speed, or returns false if there is no voice. */
+    private fun TextToSpeech.choose(lang: Lang, settings: Settings): Boolean {
+        val chosen = pick(_state.value.voices[lang].orEmpty(), settings.voice(lang))
+        val found = chosen?.let { c -> voices.orEmpty().find { it.name == c.name } }
+        if (found != null) voice = found else if (setLanguage(lang.locale) < 0) return false
+        setSpeechRate(settings.speed)
+        return true
+    }
+
+    /**
+     * Like [speak], but returns once it has been said, and whether it could be. The speech engine only writes a file here, as
+     * Android may silence sound that comes from another app's process while this one is not on screen.
+     */
+    suspend fun say(text: String, lang: Lang, settings: Settings, recording: String? = null): Boolean {
+        stop()
+        if (settings.recordings && recording != null && playToEnd(lang, settings.speed) { setAsset(recording) }) return true
+        if (text.isBlank()) return false
+        val file = File(context.cacheDir, "speech.wav")
+        val rendered = withTimeoutOrNull(RENDER_TIMEOUT) {
+            _state.first { it.ready }
+            val tts = tts?.takeIf { it.choose(lang, settings) } ?: return@withTimeoutOrNull false
+            val id = "file ${renderings++}"
+            val done = CompletableDeferred<Boolean>()
+            rendering = id to done
+            tts.synthesizeToFile(text, null, file, id) == TextToSpeech.SUCCESS && done.await()
+        }
+        return rendered == true && playToEnd(lang, 1f) { setDataSource(file.path) }
+    }
+
+    private suspend fun playToEnd(lang: Lang, speed: Float, source: MediaPlayer.() -> Unit): Boolean = suspendCancellableCoroutine { caller ->
+        caller.invokeOnCancellation { silence() }
+        if (!play(lang, speed, source) { caller.resume(true) }) caller.resume(false)
+    }
+
+    private fun MediaPlayer.setAsset(asset: String) = context.assets.openFd(asset).use { setDataSource(it) }
+
+    private fun play(lang: Lang, speed: Float, source: MediaPlayer.() -> Unit, onEnd: () -> Unit = {}): Boolean {
         val player = MediaPlayer()
         try {
-            player.setAudioAttributes(audio)
-            context.assets.openFd(asset).use { player.setDataSource(it) }
+            player.setAudioAttributes(AUDIO)
+            player.source()
             player.prepare()
             player.playbackParams = PlaybackParams().setSpeed(speed)
-            player.setOnCompletionListener { if (this.player === it) silence() }
+            player.setOnCompletionListener {
+                if (this.player === it) {
+                    silence()
+                    onEnd()
+                }
+            }
             player.start()
         } catch (e: Exception) {
-            Log.w("Canto", "Cannot play $asset", e)
+            Log.w("Canto", "Cannot play", e)
             player.release()
             return false
         }
@@ -144,6 +191,16 @@ class Speaker(private val context: Context) {
     }
 
     companion object {
+        val AUDIO: AudioAttributes by lazy {
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                .build()
+        }
+
+        /** For an engine that never answers. Starting one up can take a few seconds. */
+        private const val RENDER_TIMEOUT = 20_000L
+
         /**
          * Played when choosing a voice. The Cantonese one is full of sounds that Hong Kong speakers
          * vary: initial ng (我, 牛), n (你, 腩), and final ng and k (香港, 旺角).

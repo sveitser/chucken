@@ -7,6 +7,7 @@ import dev.canto.ui.CardsScreen
 import dev.canto.ui.EditScreen
 import dev.canto.ui.BackupSection
 import dev.canto.ui.HomeScreen
+import dev.canto.ui.RoadScreen
 import dev.canto.ui.SettingsScreen
 import dev.canto.ui.StatsScreen
 import dev.canto.ui.StudyScreen
@@ -65,6 +66,13 @@ class ScreenshotTest {
     /** The phone in a report of text being cut off. */
     @Test @Config(qualifiers = "w448dp-h884dp-xhdpi") fun reported() = study("reported", card("y4"), true)
     @Test @Config(qualifiers = "w360dp-h690dp-xhdpi") fun small() = study("small", deck.maxBy { it.cantonese.length }, true)
+    private fun road(name: String, card: Card, settings: Settings = Settings(), dark: Boolean = false, playing: Boolean = true) = shoot(name, dark) {
+        RoadScreen(RoadState(card, playing, settings.road.first().takeIf { playing }), speech, settings, {}, {}, {}, {}, {}, {})
+    }
+    @Test fun road() = road("road", card("y4"))
+    @Test fun roadDark() = road("road-dark", card("y19"), Settings(roadFirst = Lang.Mandarin), dark = true, playing = false)
+    @Test @Config(qualifiers = "w360dp-h690dp-xhdpi") fun roadSmall() = road("road-small", card("y4"), Settings(roadPlays = setOf(Lang.Cantonese)))
+
     @Test fun done() = study("done", null, false)
     @Test fun doneDark() = study("done-dark", null, false, dark = true)
 
@@ -81,7 +89,7 @@ class ScreenshotTest {
     private fun home(name: String, left: Int, dark: Boolean = false) = shoot(name, dark) {
         val queue = deck.take(left)
         val known = queue.take(left / 2).associate { it.key to Review(it.key, Lang.Cantonese, 3.0, 5.0, 97, 100, 90) }
-        HomeScreen(StudyState(Session(100, Lang.Cantonese, queue, known), moreNew = true), stats, {}, {}, {}, {})
+        HomeScreen(StudyState(Session(100, Lang.Cantonese, queue, known), moreNew = true), stats, {}, {}, {}, {}, {})
     }
     @Test fun home() = home("home", 18)
     @Test fun homeDark() = home("home-dark", 18, dark = true)

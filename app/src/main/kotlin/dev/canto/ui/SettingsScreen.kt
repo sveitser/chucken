@@ -216,7 +216,7 @@ private fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Un
 }
 
 @Composable
-private fun <T> Choice(
+internal fun <T> Choice(
     title: String,
     options: List<T>,
     selected: T,
@@ -227,7 +227,7 @@ private fun <T> Choice(
 
 /** A connected button group: every option visible, one tap to change. */
 @Composable
-private fun <T> Options(
+internal fun <T> Options(
     title: String,
     options: List<T>,
     selected: (T) -> Boolean,

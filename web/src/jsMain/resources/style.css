@@ -1,0 +1,124 @@
+/* Neon, as on Android. The other themes set the same names. */
+:root {
+  --page: #fdfaff; --raised: #f2edf7; --highest: #e3dcea; --line: #cbc4d4; --ink: #1c1a21; --soft: #544f5e;
+  --canto: #a3097b; --canto-panel: #ffc4ea; --canto-ink: #3b002c;
+  --mando: #006775; --mando-panel: #a8f4ff; --mando-ink: #00323a; --on-accent: #fff;
+  --tick-panel: #d3ff6b; --tick-ink: #1d2b00; --cross-panel: #ffd0c4; --cross-ink: #5a1200;
+  --t0: #6e686c; --t1: #008091; --t2: #5a8000; --t3: #4968ef; --t4: #c2185b; --t5: #00580a; --t6: #512da8;
+  color-scheme: light;
+}
+.dark {
+  --page: #131118; --raised: #201d27; --highest: #35313e; --line: #4a4554; --ink: #ebe5f1; --soft: #c5becf;
+  --canto: #ff9fdf; --canto-panel: #451239; --canto-ink: #ffc4ea;
+  --mando: #72ebfb; --mando-panel: #06373f; --mando-ink: #b5f6ff; --on-accent: #00323a;
+  --tick-panel: #2b3a0b; --tick-ink: #dcff8a; --cross-panel: #5c2114; --cross-ink: #ffd0c4;
+  --t0: #b0abb3; --t1: #4fe0f0; --t2: #bdee62; --t3: #84aeff; --t4: #ff6884; --t5: #36b055; --t6: #b87cff;
+  color-scheme: dark;
+}
+.tones .t0 { color: var(--t0) } .tones .t1 { color: var(--t1) } .tones .t2 { color: var(--t2) } .tones .t3 { color: var(--t3) }
+.tones .t4 { color: var(--t4) } .tones .t5 { color: var(--t5) } .tones .t6 { color: var(--t6) }
+
+@font-face { font-family: Kai; src: url(lxgw_wenkai_tc_bold.ttf); font-display: swap }
+.han { font-weight: 700; line-height: 1.25 }
+.kai .han { font-family: Kai, serif }
+.serif .han { font-family: "Noto Serif CJK HK", "Noto Serif HK", "Songti TC", "Songti SC", PMingLiU, serif }
+
+* { box-sizing: border-box }
+body { margin: 0; background: var(--page); color: var(--ink); font: 1rem/1.45 system-ui, sans-serif; -webkit-text-size-adjust: none; text-size-adjust: none }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: start; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent }
+button:disabled { opacity: .3; cursor: default }
+:focus-visible { outline: 3px solid var(--mando); outline-offset: 2px }
+h1 { font-size: 1.4rem; font-weight: 400; margin: 0 }
+h2 { font-size: .9rem; font-weight: 500; margin: 0; color: var(--mando) }
+a { color: inherit }
+.icon { display: inline-flex }
+.grow { flex: 1 }
+.soft { color: var(--soft) }
+.small { font-size: .85rem }
+.row { display: flex; align-items: center; gap: .5rem }
+.spread { justify-content: space-between }
+.title { font-size: 1.15rem; font-weight: 500 }
+.display { font-size: 3.2rem; line-height: 1.1 }
+.figure { font-size: 1.4rem }
+.error { color: var(--cross-ink); background: var(--cross-panel); border-radius: 1rem; padding: .75rem 1rem }
+
+.screen {
+  display: flex; flex-direction: column; gap: .75rem; max-width: 34rem; min-height: 100vh; min-height: 100dvh; margin: auto;
+  padding: max(.5rem, env(safe-area-inset-top)) 1rem max(.75rem, env(safe-area-inset-bottom));
+}
+header { display: flex; align-items: center; gap: .75rem; min-height: 3rem }
+footer { text-align: center; font-size: .9rem; color: var(--soft) }
+.round { width: 3rem; height: 3rem; flex: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; margin: 0 -.5rem }
+.round:hover { background: var(--raised) }
+.primary, .primary:hover { background: var(--mando); color: var(--on-accent) }
+.wide { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.5rem; border-radius: 1.75rem; background: var(--highest) }
+.wide.primary { background: var(--mando) }
+
+.panel { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: .75rem; padding: 1.5rem; border-radius: 2.25rem }
+.panel.more { flex: 1.5 }
+.panel .title { font-size: 1.5rem }
+.canto { background: var(--canto-panel); color: var(--canto-ink) }
+.mando { background: var(--mando-panel); color: var(--mando-ink) }
+.tick { background: var(--tick-panel); color: var(--tick-ink) }
+.cross { background: var(--cross-panel); color: var(--cross-ink) }
+
+.progress { flex: 1; height: .5rem; border-radius: 1rem; background: var(--highest); overflow: hidden }
+.progress div { height: 100%; background: var(--mando); border-radius: 1rem }
+.cards { flex: 1; display: flex; flex-direction: column; gap: .4rem }
+.cards .panel { justify-content: center; padding-bottom: 2.25rem }
+.cards .panel:not(:last-child) { border-end-start-radius: .75rem; border-end-end-radius: .75rem }
+.cards .panel + .panel { border-start-start-radius: .75rem; border-start-end-radius: .75rem }
+.speaks { cursor: pointer }
+.panel > .icon { position: absolute; inset: auto 1.25rem 1rem auto; opacity: .45 }
+.speaking > .icon { opacity: 1; animation: speak 1s infinite alternate }
+@keyframes speak { to { opacity: .4 } }
+@media (prefers-reduced-motion: reduce) { .speaking > .icon { animation: none } }
+.syllables { display: flex; flex-wrap: wrap; gap: .5rem .55rem }
+.syllable { display: inline-flex; flex-direction: column; align-items: center }
+.syllables .han, .meaning .han { font-size: var(--size) }
+.reading { font-weight: 500 }
+.meaning { display: flex; flex-direction: column; gap: .75rem }
+.english { font-size: 1.4rem; line-height: 1.35 }
+.meaning .han { font-size: min(var(--size), 3rem) }
+.pinyin { font-size: 1.15rem }
+.note { font-size: .9rem; padding-inline-end: 2.5rem }
+.reveal { height: 9rem; border-radius: 2.25rem; background: var(--mando-panel); color: var(--mando-ink); text-align: center; font-size: 1.25rem }
+.grades { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; height: 9rem }
+.grades button { border-radius: 2.25rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem }
+
+.controls { display: flex; align-items: center; justify-content: center; gap: 1.25rem; padding: .25rem }
+.controls .round { width: 4.5rem; height: 4.5rem; margin: 0 }
+.controls .large { width: 5.5rem; height: 5.5rem }
+.tonal, .tonal:hover { background: var(--tick-panel); color: var(--tick-ink) }
+.chips { display: flex; gap: .4rem }
+.chip { flex: 1; height: 3rem; border-radius: 1rem; background: var(--highest); color: var(--soft); text-align: center; font-weight: 500 }
+.on.chip, .on.option { background: var(--mando); color: var(--on-accent) }
+
+dialog { width: 100%; max-width: 34rem; max-height: 60dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: 1.75rem 1.75rem 0 0; background: var(--raised); color: var(--ink) }
+dialog::backdrop { background: #0006 }
+.words { padding: 1rem 1rem 1.5rem; display: grid; gap: .25rem }
+.word { padding: .6rem 1rem; border-radius: 1.25rem }
+.word .han { font-size: 1.5rem; margin-inline-end: .75rem }
+.word.chosen { background: var(--mando-panel); color: var(--mando-ink) }
+.word.chosen .soft { color: inherit }
+
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem }
+.tile { background: var(--raised); border-radius: 1.5rem; padding: 1rem; display: flex; flex-direction: column; gap: .25rem }
+.value { font-size: 1.75rem; line-height: 1.25 }
+.graph { position: relative; height: 7.5rem; margin-top: .75rem; border-bottom: 1px solid; touch-action: pan-y }
+.graph svg { width: 100%; height: 100%; display: block }
+.graph i { position: absolute; width: .6rem; height: .6rem; border-radius: 50%; background: currentColor; transform: translate(-50%, -50%) }
+.bars { display: flex; height: 7.5rem; border-bottom: 1px solid var(--line); margin-top: .5rem }
+.bars > div { flex: 1; display: flex; align-items: end; justify-content: center }
+.bars > div > div { width: 1rem; max-width: 70%; background: var(--mando); opacity: .5; border-radius: .25rem .25rem 0 0 }
+.bars > div:last-child > div, .bars > div:hover > div { opacity: 1 }
+
+.setting { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-height: 3rem; width: 100% }
+.options { display: flex; flex-wrap: wrap; gap: .3rem }
+.option { padding: .45rem .85rem; border-radius: 1rem; background: var(--highest); font-size: .95rem }
+.swatch { width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 3px solid var(--raised); outline: 2px solid transparent }
+.swatch.on { outline-color: var(--ink) }
+.switch { width: 3.2rem; height: 1.9rem; border-radius: 1rem; background: var(--highest); box-shadow: inset 0 0 0 2px var(--line); position: relative; flex: none }
+.switch::after { content: ""; position: absolute; inset: .45rem auto auto .5rem; width: 1rem; height: 1rem; border-radius: 50%; background: var(--soft) }
+[aria-checked=true] .switch { background: var(--mando); box-shadow: none }
+[aria-checked=true] .switch::after { background: var(--on-accent); inset: .3rem .3rem auto auto; width: 1.3rem; height: 1.3rem }

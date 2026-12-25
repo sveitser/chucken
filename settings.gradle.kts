@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "canto"
-include(":app", ":shared")
+include(":app", ":shared", ":web")

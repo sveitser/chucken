@@ -114,7 +114,7 @@ private fun Growth(points: List<Pair<Long, Int>>) {
     val ink = LocalContentColor.current
     val panel = MaterialTheme.colorScheme.tertiaryContainer
     val (first, last) = points.first().first to points.last().first
-    val described = strings.growth(points.first().second, strings.day(LocalDate.ofEpochDay(first)), points.last().second)
+    val described = strings.growth(points.first().second, date(first), points.last().second)
     Canvas(
         Modifier.fillMaxWidth().padding(top = 16.dp).height(120.dp)
             .semantics { contentDescription = described }
@@ -156,10 +156,10 @@ private fun Growth(points: List<Pair<Long, Int>>) {
     }
     Row(Modifier.fillMaxWidth().clearAndSetSemantics {}, Arrangement.SpaceBetween) {
         val style = MaterialTheme.typography.labelMedium
-        Text(strings.day(LocalDate.ofEpochDay(first)), style = style)
+        Text(date(first), style = style)
         if (chosen != points.lastIndex) {
             val (day, words) = points[chosen]
-            Text("${strings.day(LocalDate.ofEpochDay(day))}: $words ${strings.words(words)}", style = MaterialTheme.typography.labelLarge)
+            Text("${date(day)}: $words ${strings.words(words)}", style = MaterialTheme.typography.labelLarge)
         }
         Text(strings.today, style = style)
     }
@@ -224,8 +224,11 @@ private fun Days(days: List<DayStats>) {
 }
 
 @Composable
+private fun date(day: Long) = LocalDate.ofEpochDay(day).let { strings.day(it.monthValue, it.dayOfMonth) }
+
+@Composable
 private fun name(day: DayStats, days: List<DayStats>) =
-    if (day == days.last()) strings.today else strings.day(LocalDate.ofEpochDay(day.day))
+    if (day == days.last()) strings.today else date(day.day)
 
 @Composable
 internal fun duration(millis: Long) = strings.duration((millis / 60_000.0).roundToInt(), millis > 0)

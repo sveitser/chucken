@@ -54,6 +54,7 @@
               sdk
               jdk
               python
+              pkgs.nodejs # For the web app.
               (pkgs.gradle_9.override { java = jdk; })
             ]
             ++ pkgs.lib.optional pkgs.stdenv.hostPlatform.isDarwin pkgs.xcodegen;

@@ -16,6 +16,13 @@ class BackupTest {
     fun comesBackTheSame() = assertEquals(backup, Backup.parse(backup.toJson()))
 
     @Test
+    fun speedComesBackAlsoFromABrowser() {
+        for (speed in listOf(0.6f, 0.8f, 1f)) assertEquals(speed, Stored.parse(Stored().with(Settings(speed = speed)).toJson()).settings.speed)
+        // What a browser writes for 1.
+        assertEquals(1f, Stored.parse("""[{"name": "speed", "type": "int", "value": "1"}]""").settings.speed)
+    }
+
+    @Test
     fun refusesAnythingElse() {
         val json = backup.toJson()
         val bad = listOf("", "hello", "{}", json.dropLast(200), json.replace("\"canto\"", "\"other\""), json.replace("\"version\":1", "\"version\":9"), json.replace("Cantonese", "Klingon"))

@@ -1,0 +1,34 @@
+# Publishes the web app to https://sveitser.github.io/chucken whenever something in it changes.
+name: Web
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [web/**, shared/**, app/src/main/assets/**, gradle/**, "*.gradle.kts", gradle.properties, kotlin-js-store/**, .github/workflows/web.yml]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency: web
+
+jobs:
+  publish:
+    # Comes with JDK 21, Gradle, Node and the Android SDK.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: JAVA_HOME=$JAVA_HOME_21_X64 gradle :shared:jsNodeTest :web:jsBrowserDistribution
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: web/build/dist/js/productionExecutable
+      - id: publish
+        uses: actions/deploy-pages@v5

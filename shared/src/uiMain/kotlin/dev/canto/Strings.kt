@@ -1,10 +1,5 @@
 package dev.canto
 
-import java.time.ZonedDateTime
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-
 val Interface.strings: Strings
     get() = when (this) {
         Interface.English -> EnglishStrings
@@ -109,7 +104,7 @@ interface Strings {
     val noneInstalled: String
     val loading: String
     fun voiceOf(lang: Lang): String
-    fun voiceNumber(voice: VoiceOption): String
+    fun voiceNumber(number: Int, taiwan: Boolean): String
     val notDownloaded: String
     val needsInternet: String
     val onPhone: String
@@ -123,7 +118,8 @@ interface Strings {
     val chooseBackup: String
     val backupFailed: String
     val saving: String
-    fun saved(at: ZonedDateTime): String
+    /** At a day and a time like 09:05. */
+    fun saved(month: Int, day: Int, time: String): String
     val stop: String
     val restore: String
     val googleBackup: String
@@ -158,7 +154,7 @@ interface Strings {
     val growthLater: String
     val answersADay: String
     fun answers(count: Int): String
-    fun day(day: LocalDate): String
+    fun day(month: Int, day: Int): String
     val today: String
     fun duration(minutes: Int, any: Boolean): String
 
@@ -185,7 +181,9 @@ interface Strings {
 }
 
 private object EnglishStrings : Strings {
-    private fun count(n: Int, one: String, many: String = one + "s") = if (n == 1) "1 $one" else "%,d $many".format(Locale.ENGLISH, n)
+    /** 1,000 */
+    private fun grouped(n: Int) = "$n".reversed().chunked(3).joinToString(",").reversed()
+    private fun count(n: Int, one: String, many: String = one + "s") = if (n == 1) "1 $one" else "${grouped(n)} $many"
 
     override fun lang(lang: Lang) = lang.name
     override val english = "English"
@@ -276,7 +274,7 @@ private object EnglishStrings : Strings {
     override val noneInstalled = "None installed"
     override val loading = "Loading"
     override fun voiceOf(lang: Lang) = "${lang.name} voice"
-    override fun voiceNumber(voice: VoiceOption) = "Voice ${voice.number}${if (voice.taiwan) " (Taiwan)" else ""}"
+    override fun voiceNumber(number: Int, taiwan: Boolean) = "Voice $number${if (taiwan) " (Taiwan)" else ""}"
     override val notDownloaded = "Not downloaded"
     override val needsInternet = "Needs internet"
     override val onPhone = "On phone"
@@ -289,7 +287,7 @@ private object EnglishStrings : Strings {
     override val chooseBackup = "Choose a place once, like Google Drive. It is updated whenever you leave the app."
     override val backupFailed = "Could not save. Tap to choose a file again."
     override val saving = "Saving"
-    override fun saved(at: ZonedDateTime) = "Saved ${DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.ENGLISH).format(at)}"
+    override fun saved(month: Int, day: Int, time: String) = "Saved ${day(month, day)}, $time"
     override val stop = "Stop"
     override val restore = "Restore from a file"
     override val googleBackup = "Android also saves your progress to your Google account about once a day, if backup is on in the phone's settings."
@@ -302,7 +300,7 @@ private object EnglishStrings : Strings {
     override val ok = "OK"
 
     override val studied = "Cards studied"
-    override fun ofCards(count: Int) = "of %,d".format(Locale.ENGLISH, count)
+    override fun ofCards(count: Int) = "of ${grouped(count)}"
     override val time = "Time studied"
     override fun timeToday(time: String) = "$time today"
     override val streak = "Streak"
@@ -322,7 +320,7 @@ private object EnglishStrings : Strings {
     override val growthLater = "Once you have studied on two days, a graph shows how it grows."
     override val answersADay = "Answers a day"
     override fun answers(count: Int) = count(count, "answer")
-    override fun day(day: LocalDate): String = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH).format(day)
+    override fun day(month: Int, day: Int) = "$day ${"JanFebMarAprMayJunJulAugSepOctNovDec".substring(month * 3 - 3, month * 3)}"
     override val today = "Today"
     override fun duration(minutes: Int, any: Boolean) = when {
         minutes == 0 -> if (any) "under 1 min" else "0 min"
@@ -441,7 +439,7 @@ private object SimplifiedStrings : Strings {
     override val noneInstalled = "未安装"
     override val loading = "加载中"
     override fun voiceOf(lang: Lang) = "${lang(lang)}语音"
-    override fun voiceNumber(voice: VoiceOption) = "语音 ${voice.number}${if (voice.taiwan) "（台湾）" else ""}"
+    override fun voiceNumber(number: Int, taiwan: Boolean) = "语音 $number${if (taiwan) "（台湾）" else ""}"
     override val notDownloaded = "未下载"
     override val needsInternet = "需要联网"
     override val onPhone = "已在手机上"
@@ -454,7 +452,7 @@ private object SimplifiedStrings : Strings {
     override val chooseBackup = "只需选一次位置，例如 Google 云端硬盘。每次离开应用时都会更新。"
     override val backupFailed = "保存失败。点按重新选择文件。"
     override val saving = "正在保存"
-    override fun saved(at: ZonedDateTime) = "已保存：${DateTimeFormatter.ofPattern("M月d日 HH:mm").format(at)}"
+    override fun saved(month: Int, day: Int, time: String) = "已保存：${day(month, day)} $time"
     override val stop = "停止"
     override val restore = "从文件恢复"
     override val googleBackup = "如果手机设置里开启了备份，Android 也会大约每天一次把学习进度保存到你的 Google 账号。"
@@ -487,7 +485,7 @@ private object SimplifiedStrings : Strings {
     override val growthLater = "学习满两天后，这里会显示增长的图表。"
     override val answersADay = "每天作答"
     override fun answers(count: Int) = "$count 次"
-    override fun day(day: LocalDate) = "${day.monthValue}月${day.dayOfMonth}日"
+    override fun day(month: Int, day: Int) = "${month}月${day}日"
     override val today = "今天"
     override fun duration(minutes: Int, any: Boolean) = when {
         minutes == 0 -> if (any) "不到 1 分钟" else "0 分钟"
@@ -606,7 +604,7 @@ private object TraditionalStrings : Strings {
     override val noneInstalled = "未安裝"
     override val loading = "載入中"
     override fun voiceOf(lang: Lang) = "${lang(lang)}語音"
-    override fun voiceNumber(voice: VoiceOption) = "語音 ${voice.number}${if (voice.taiwan) "（台灣）" else ""}"
+    override fun voiceNumber(number: Int, taiwan: Boolean) = "語音 $number${if (taiwan) "（台灣）" else ""}"
     override val notDownloaded = "未下載"
     override val needsInternet = "需要連線"
     override val onPhone = "已在手機上"
@@ -619,7 +617,7 @@ private object TraditionalStrings : Strings {
     override val chooseBackup = "只需選一次位置，例如 Google 雲端硬碟。每次離開應用程式時都會更新。"
     override val backupFailed = "儲存失敗。點按重新選擇檔案。"
     override val saving = "正在儲存"
-    override fun saved(at: ZonedDateTime) = "已儲存：${DateTimeFormatter.ofPattern("M月d日 HH:mm").format(at)}"
+    override fun saved(month: Int, day: Int, time: String) = "已儲存：${day(month, day)} $time"
     override val stop = "停止"
     override val restore = "從檔案還原"
     override val googleBackup = "如果手機設定裏開啟了備份，Android 也會大約每天一次把學習進度儲存到你的 Google 帳戶。"
@@ -652,7 +650,7 @@ private object TraditionalStrings : Strings {
     override val growthLater = "學習滿兩天後，這裡會顯示增長的圖表。"
     override val answersADay = "每天作答"
     override fun answers(count: Int) = "$count 次"
-    override fun day(day: LocalDate) = "${day.monthValue}月${day.dayOfMonth}日"
+    override fun day(month: Int, day: Int) = "${month}月${day}日"
     override val today = "今天"
     override fun duration(minutes: Int, any: Boolean) = when {
         minutes == 0 -> if (any) "不到 1 分鐘" else "0 分鐘"

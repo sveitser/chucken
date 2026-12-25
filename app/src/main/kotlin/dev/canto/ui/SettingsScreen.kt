@@ -203,7 +203,7 @@ private fun VoicePicker(lang: Lang, settings: Settings, speech: SpeechState, onV
     val options = speech.voices[lang].orEmpty()
     val current = Speaker.pick(options, settings.voice(lang))
     val status = when {
-        current != null -> strings.voiceNumber(current)
+        current != null -> strings.voiceNumber(current.number, current.taiwan)
         speech.ready -> strings.noneInstalled
         else -> strings.loading
     }
@@ -214,7 +214,7 @@ private fun VoicePicker(lang: Lang, settings: Settings, speech: SpeechState, onV
                 voice.network -> strings.needsInternet
                 else -> strings.onPhone
             }
-            RadioRow(strings.voiceNumber(voice), where, voice == current, lang) {
+            RadioRow(strings.voiceNumber(voice.number, voice.taiwan), where, voice == current, lang) {
                 if (voice.installed) onVoice(lang, voice) else openSpeechSettings(context)
             }
         }

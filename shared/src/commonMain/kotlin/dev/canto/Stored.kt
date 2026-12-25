@@ -31,7 +31,7 @@ data class Stored(val values: Map<String, Any> = emptyMap()) {
                 theme = enum("theme", default.theme),
                 colors = enum("colors", default.colors),
                 autoSpeak = values["autoSpeak"] as? Boolean ?: default.autoSpeak,
-                speed = values["speed"] as? Float ?: default.speed,
+                speed = (values["speed"] as? Number)?.toFloat() ?: default.speed,
                 recordings = values["recordings"] as? Boolean ?: default.recordings,
                 roadPlays = strings("roadPlays").let { names -> Lang.entries.filter { it.name in names }.toSet() }.ifEmpty { default.roadPlays },
                 // Up to 1.10 there was only a choice of which comes first.
@@ -110,7 +110,8 @@ internal class Item(val name: String, val type: String, val value: JsonElement)
 internal fun Map<String, Any>.toItems() = entries.sortedBy { it.key }.map { (name, value) ->
     val type = when (value) {
         is Boolean -> "boolean"
-        is Int -> "int"
+        // In a browser every number is both an Int and a Float.
+        is Int -> if (value.toDouble() % 1 == 0.0) "int" else "float"
         is Float -> "float"
         is String -> "string"
         is Set<*> -> "set"

@@ -11,6 +11,8 @@ Chicken + duck, after 雞同鴨講, "a chicken talking to a duck".
   <img src="design/screens/stats-dark.png" width="24%" alt="Statistics in the dark, with the estimated vocabulary">
 </p>
 
+**[Try it in the browser](https://sveitser.github.io/chucken/)**, also on an iPhone. Your progress stays in that browser.
+
 - Spaced repetition, from easy to hard, and your own cards
 - Real recordings, downloaded in the app
 - Characters coloured by tone, and a dictionary one tap away
@@ -35,10 +37,11 @@ and a bundle identifier of your own. A free Apple account will do, but then the 
 ```sh
 nix develop
 gradle installDebug
-gradle testDebugUnitTest :shared:jvmTest
+gradle :web:jsBrowserDevelopmentRun   # the web app
+gradle testDebugUnitTest :shared:jvmTest :shared:jsNodeTest
 ```
 
-`app` is Android, `ios` is iOS, `shared` is what both use, and [tools](tools/README.md) makes the deck.
+`app` is Android, `ios` is iOS, `web` is the web app, `shared` is what they all use, and [tools](tools/README.md) makes the deck.
 
 ## Licence and credits
 

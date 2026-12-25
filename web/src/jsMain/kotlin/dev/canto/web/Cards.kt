@@ -1,0 +1,169 @@
+package dev.canto.web
+
+import dev.canto.Card
+import dev.canto.Lang
+import dev.canto.Romanization
+import dev.canto.Session
+import kotlinx.browser.document
+import kotlinx.browser.window
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
+import org.w3c.dom.HTMLElement
+
+fun Model.bar(title: Any?, vararg actions: Any?) = node(
+    "header", "", button("round", "back", Icon.Back(), label = strings.back) { go("") }, title, *actions,
+)
+
+fun Model.studyPage(): HTMLElement {
+    val session = session
+    val card = session.current
+    val left = session.queue.size
+    val undo = button("round", "undo", Icon.Undo(), label = strings.undo, setUp = { if (!canUndo) setAttribute("disabled", "") }) { undo() }
+    if (card == null) return div(
+        "screen", bar(span("grow"), undo),
+        div("panel tick grow", div("display", strings.done), div("", strings.reviewed(session.done) + next(session)?.let(strings::nextReview).orEmpty())),
+        if (moreNew) button("wide primary", "more", strings.learnMore(Model.MORE)) { learnMore(); startStudy() } else null,
+        button("wide", "stats", strings.seeStats) { go("stats") },
+    )
+    val progress = div("progress", div { style.width = "${100.0 * session.done / (session.done + left)}%" })
+    return div(
+        "screen", bar(progress, span("soft", strings.leftToday(left)), undo),
+        panels(card, session.front, revealed, onLookUp = { lookUp(card, it) }) { play(card, it) },
+        if (revealed) {
+            val days = (session.grade(true).run { dueDay - lastDay }).toInt()
+            div(
+                "grades",
+                button("cross", "cross", Icon.Cross(48), span("", strings.soon), label = strings.cross) { grade(false) },
+                button("tick", "tick", Icon.Tick(48), span("", strings.inDays(days)), label = strings.tick) { grade(true) },
+            )
+        } else button("reveal", "reveal", if (session.front == Lang.Cantonese) strings.showMeaning else strings.showCantonese) { reveal() },
+    )
+}
+
+/** In how many days there is something to review again. */
+private fun next(session: Session) = session.reviews.values.map { it.dueDay }.filter { it > session.day }.minOrNull()?.let { (it - session.day).toInt() }
+
+/** The front of [card], and below it the answer once that shows. */
+fun Model.panels(card: Card, front: Lang, revealed: Boolean, onLookUp: ((Int) -> Unit)?, onPlay: (Lang) -> Unit): HTMLElement {
+    fun panel(side: Lang, small: Boolean): HTMLElement {
+        val speaks = settings.speaks(side) && sound.canSay(side, card, settings)
+        val content = if (side == Lang.Cantonese) cantonese(card, small, onLookUp.takeIf { revealed }) else meaning(card, small)
+        val note = card.note(settings).takeIf { side != front && it.isNotEmpty() }?.let { div("note", it) }
+        return div("panel ${if (side == Lang.Cantonese) "canto" else "mando"}${if (small) "" else " grow"}", content, note, if (speaks) Icon.Speak(28) else null) {
+            setAttribute("data-side", side.name)
+            if (speaks) {
+                classList.add("speaks")
+                setAttribute("role", "button")
+                setAttribute("aria-label", strings.playLang(side))
+                tabIndex = 0
+                onclick = { onPlay(side) }
+            }
+        }
+    }
+    val answer = if (front == Lang.Cantonese) Lang.Mandarin else Lang.Cantonese
+    return div("cards", panel(front, small = revealed), if (revealed) panel(answer, small = false) else null)
+}
+
+/** Every character with its reading below it. */
+private fun Model.cantonese(card: Card, small: Boolean, onLookUp: ((Int) -> Unit)?): HTMLElement {
+    val syllables = Romanization.align(card.cantonese, card.jyutping, settings.yale)
+        ?: return div("", div("han", card.cantonese), div("", Romanization.show(card.jyutping, settings.yale)))
+    val tones = Romanization.tones(card.cantonese, card.jyutping)
+    return div("syllables", syllables.mapIndexed { i, syllable ->
+        span("syllable", span("han t${tones?.get(i) ?: ""}", syllable.text), span("reading", syllable.reading)) {
+            // Letters are not in the dictionary. Tapping those plays the card.
+            if (onLookUp != null && syllable.reading.isNotEmpty()) onclick = {
+                it.stopPropagation()
+                onLookUp(i)
+            }
+        }
+    }) { lang = "zh-HK"; size(syllables.size, small) }
+}
+
+private fun Model.meaning(card: Card, small: Boolean): HTMLElement {
+    val mandarin = card.mandarin(settings)
+    return div(
+        "meaning",
+        card.english(settings).takeIf { it.isNotEmpty() }?.let { div("english", it) },
+        if (mandarin.isEmpty()) null else div("han", toned(mandarin, Romanization.mandarinTones(mandarin, card.pinyin)) { if (it == 3) 6 else it }) {
+            lang = if (settings.traditionalMandarin) "zh-TW" else "zh-CN"
+        },
+        if (mandarin.isEmpty()) null else div("pinyin", card.pinyin),
+    ) { size(maxOf(mandarin.length, card.english(settings).length / 3), small) }
+}
+
+/** [text] with its characters in the colours of their [tones]. Mandarin's tones look like the Cantonese ones of the same melody. */
+private fun toned(text: String, tones: List<Int?>?, color: (Int) -> Int = { it }): List<Any> {
+    var at = 0
+    return buildList {
+        for ((place, tone) in Romanization.tokens(text).zip(tones.orEmpty())) {
+            add(text.substring(at, place.first))
+            add(span(tone?.let { "t${color(it)}" }.orEmpty(), text.substring(place)))
+            at = place.last + 1
+        }
+        add(text.substring(at))
+    }
+}
+
+/** Short sentences get larger characters. */
+private fun HTMLElement.size(count: Int, small: Boolean) {
+    val rem = when { count <= 4 -> 4.5; count <= 9 -> 3.4; count <= 16 -> 2.7; count <= 25 -> 2.2; else -> 1.8 }
+    style.setProperty("--size", "${if (small) maxOf(1.7, rem * 0.7) else rem}rem")
+}
+
+/** The words of [card] with their meanings, opened at the one that syllable [at] belongs to. */
+private fun Model.lookUp(card: Card, at: Int) {
+    val list = div("words", div("soft", strings.loading))
+    val sheet = node("dialog", "", list) { onclick = { if (it.target == this) asDynamic().close() } }
+    sheet.addEventListener("close", { sheet.remove() })
+    document.body!!.appendChild(sheet)
+    sheet.asDynamic().showModal()
+    MainScope().launch {
+        val words = try {
+            words(card)
+        } catch (e: Throwable) {
+            console.warn("No dictionary: ${e.message}")
+            sheet.asDynamic().close()
+            return@launch
+        }
+        val rows = words.map { word ->
+            div(
+                if (at in word.from..<word.to) "word chosen" else "word",
+                div("", span("han", toned(word.text, Romanization.tones(word.text, word.reading))) { lang = "zh-HK" }, span("soft", Romanization.show(word.reading, settings.yale))),
+                div("", word.meanings.joinToString("; ").ifEmpty { strings.notInDictionary }),
+            )
+        }
+        list.replaceChildren(*rows.toTypedArray())
+        rows.find { it.classList.contains("chosen") }?.scrollIntoView(js("({ block: 'center' })"))
+    }
+}
+
+private fun HTMLElement.replaceChildren(vararg children: HTMLElement) {
+    innerHTML = ""
+    children.forEach(::appendChild)
+}
+
+/** Hands-free: the card being played, big buttons, and what to play. */
+fun Model.roadPage(): HTMLElement {
+    val state = road.state.value
+    val order = settings.roadOrder.filter(settings::speaks)
+    return div(
+        "screen", bar(node("h1", "", strings.road)),
+        state.card?.let { card -> panels(card, settings.road.first().side, true, null) { road.play() } } ?: div("grow"),
+        if (state.silent) div("error", strings.silent) else null,
+        div(
+            "controls",
+            button("round tonal", "previous", Icon.Previous(32), label = strings.previous) { road.previous() },
+            if (state.playing) button("round large primary", "play", Icon.Pause(44), label = strings.pause) { road.pause(); sound.stop() }
+            else button("round large primary", "play", Icon.Play(44), label = strings.play) { road.play() },
+            button("round tonal", "next", Icon.Skip(32), label = strings.next) { road.next() },
+        ),
+        div("chips", order.map { lang ->
+            val plays = lang in settings.road
+            button(if (plays) "chip on" else "chip", "road-$lang", strings.lang(lang), setUp = { setAttribute("aria-pressed", "$plays") }) {
+                // One that is ticked plays after the others.
+                change { old -> old.toggleRoad(lang).let { if (plays) it else it.orderRoad(order - lang + lang) } }
+            }
+        }),
+    )
+}

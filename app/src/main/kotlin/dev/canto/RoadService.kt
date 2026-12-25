@@ -84,7 +84,8 @@ class RoadService : Service() {
         startForeground(NOTIFICATION, notification(road.state.value), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
 
     private fun show(state: RoadState) {
-        if (state.card == null) {
+        val card = state.card
+        if (card == null) {
             over = true
             return stopSelf()
         }
@@ -104,8 +105,8 @@ class RoadService : Service() {
         }
         session.setMetadata(
             MediaMetadata.Builder()
-                .putString(MediaMetadata.METADATA_KEY_TITLE, state.card.cantonese)
-                .putString(MediaMetadata.METADATA_KEY_ARTIST, state.card.english)
+                .putString(MediaMetadata.METADATA_KEY_TITLE, card.cantonese)
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, card.english)
                 .build()
         )
         session.setPlaybackState(

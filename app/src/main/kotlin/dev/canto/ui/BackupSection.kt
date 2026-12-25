@@ -62,7 +62,7 @@ fun BackupSection(
                         file == null -> strings.chooseBackup
                         failed -> strings.backupFailed
                         file.savedAt == 0L -> strings.saving
-                        else -> strings.saved(Instant.ofEpochMilli(file.savedAt).atZone(ZoneId.systemDefault()))
+                        else -> Instant.ofEpochMilli(file.savedAt).atZone(ZoneId.systemDefault()).let { strings.saved(it.monthValue, it.dayOfMonth, "%02d:%02d".format(it.hour, it.minute)) }
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,

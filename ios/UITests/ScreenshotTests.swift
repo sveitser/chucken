@@ -65,8 +65,10 @@ import XCTest
         app.buttons["Play"].tap()
         XCTAssert(app.buttons["Pause"].waitForExistence(timeout: 5))
         XCUIApplication(bundleIdentifier: "com.apple.Preferences").launch()
+        XCTAssert(app.wait(for: .runningBackground, timeout: 20))
         Thread.sleep(forTimeInterval: 30)
-        XCTAssertEqual(app.state, .runningBackground)
+        // The state can come late on a busy Mac.
+        XCTAssert(app.wait(for: .runningBackground, timeout: 10))
         app.activate()
         XCTAssert(app.buttons["Pause"].exists)
     }

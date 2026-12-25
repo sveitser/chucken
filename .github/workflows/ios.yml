@@ -39,6 +39,7 @@ jobs:
             -derivedDataPath ios/build/derived -resultBundlePath ios/build/result.xcresult \
             | tee ios/build/xcodebuild.log | xcbeautify --renderer github-actions
       - name: Start it the way the README says
+        if: ${{ !cancelled() }}
         run: |
           ios/simulator.sh
           sleep 5

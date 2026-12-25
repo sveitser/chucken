@@ -29,8 +29,8 @@ struct Look {
         ].map { Color(light: $0.0, dark: $0.1) }
     )
 
-    /// By the name of the theme, shared with Android.
-    private static let published: [String: Look] = Dictionary(uniqueKeysWithValues: ColorTheme.entries.compactMap { theme in
+    /// By the name of the theme, shared with Android. Just `Dictionary` would be the one of Cantonese words.
+    private static let published = Swift.Dictionary(uniqueKeysWithValues: ColorTheme.entries.compactMap { theme -> (String, Look)? in
         guard let light = theme.accents(dark: false), let dark = theme.accents(dark: true) else { return nil }
         func color(_ part: (Accents) -> Int64) -> Color { Color(light: part(light), dark: part(dark)) }
         return (theme.name, Look(

@@ -51,10 +51,15 @@ data class Stats(
     val ticks: Int,
     /** The last two weeks, oldest first, today last. */
     val days: List<DayStats>,
+    /** Day and [words] since the first answer, today last. Long times are thinned out. */
+    val growth: List<Pair<Long, Int>> = emptyList(),
 ) {
     companion object {
         private const val SOLID_DAYS = 21.0
         const val DAYS = 14
+
+        /** The most points on the graph of [growth]. */
+        private const val POINTS = 60
 
         /** Longer than this on one card is time away from it. */
         const val LONGEST_LOOK = 60_000L
@@ -65,13 +70,9 @@ data class Stats(
             val current = reviews.filter { it.cardKey in keys }
             // A card learned in both directions counts once, at its better one.
             val recall = current.groupBy { it.cardKey }.mapValues { (_, both) -> both.maxOf { recall(it, today) } }
-            val known = HashMap<String, Double>()
-            for (card in cards) {
-                val chance = recall[card.key] ?: continue
-                // A word on its own card counts even if the corpus never uses it.
-                val words = frequency.words(card.cantonese).ifEmpty { setOf(card.cantonese) }
-                for (word in words) known.merge(word, chance, ::maxOf)
-            }
+            // A word on its own card counts even if the corpus never uses it.
+            val words = cards.filter { it.key in recall }.associate { it.key to frequency.words(it.cantonese).ifEmpty { setOf(it.cantonese) } }
+            val known = known(recall, words)
             val kept = answers.filter { !it.undone }
             // Time on an answer taken back was still spent.
             val millis = answers.groupBy { it.day }.mapValues { (_, all) -> all.sumOf { minOf(it.totalMillis, LONGEST_LOOK) } }
@@ -79,8 +80,9 @@ data class Stats(
             val active = counts.keys + reviews.flatMap { listOf(it.introducedDay, it.lastDay) }
             // Not having studied yet today does not break a streak.
             val last = if (today in active) today else today - 1
+            val count = known.values.sum().toInt()
             return Stats(
-                words = known.values.sum().toInt(),
+                words = count,
                 speech = known.entries.sumOf { (word, chance) -> frequency.share(word) * chance },
                 studied = recall.size,
                 cards = cards.size,
@@ -91,7 +93,32 @@ data class Stats(
                 reviews = kept.size,
                 ticks = kept.count { it.knew },
                 days = (today - DAYS + 1..today).map { DayStats(it, counts[it] ?: 0, millis[it] ?: 0) },
+                growth = growth(kept.filter { it.cardKey in words }, words, today) + (today to count),
             )
+        }
+
+        /** Every word with the chance that it is known, which is that of the best card it is on. */
+        private fun known(recall: Map<String, Double>, words: Map<String, Set<String>>): Map<String, Double> {
+            val known = HashMap<String, Double>()
+            for ((card, chance) in recall) words[card]?.forEach { known.merge(it, chance, ::maxOf) }
+            return known
+        }
+
+        /** The vocabulary before today, by grading the cards again as the log says. */
+        private fun growth(answers: List<Answer>, words: Map<String, Set<String>>, today: Long): List<Pair<Long, Int>> {
+            val byDay = answers.filter { it.day < today }.sortedBy { it.at }.groupBy { it.day }
+            val first = byDay.keys.minOrNull() ?: return emptyList()
+            val step = (today - first + POINTS - 1) / POINTS
+            val memories = HashMap<Pair<String, Lang>, Review>()
+            return (first..<today).mapNotNull { day ->
+                for (a in byDay[day].orEmpty()) {
+                    memories.compute(a.cardKey to a.front) { _, old -> Session.grade(a.cardKey, a.front, old, day, a.knew) }
+                }
+                // Counted back from today, so that the steps are even.
+                if ((today - day) % step != 0L) return@mapNotNull null
+                val recall = memories.values.groupBy { it.cardKey }.mapValues { (_, both) -> both.maxOf { recall(it, day) } }
+                day to known(recall, words).values.sum().toInt()
+            }
         }
 
         /** Zero for a card just missed: it comes back the same day. */

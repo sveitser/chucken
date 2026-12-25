@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.first
 class CantoApp : Application() {
     val database by lazy { CantoDatabase.open(this) }
 
+    val recordings by lazy { Recordings.open(this, scope) }
+
     val road by lazy {
         val speaker = Speaker(this)
         val store = SettingsStore(this)
@@ -17,7 +19,7 @@ class CantoApp : Application() {
             MainScope(), { store.settings.first() },
             { card, lang, settings ->
                 speaker.start(settings.engine)
-                speaker.say(card.spoken(lang), lang, settings, card.recording.takeIf { lang == Lang.Cantonese })
+                speaker.say(card.spoken(lang), lang, settings, if (lang == Lang.Cantonese) recordings.file(card) else null)
             },
             speaker::shutdown,
         )

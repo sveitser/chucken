@@ -1,0 +1,51 @@
+package dev.canto
+
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.util.zip.Deflater
+import java.util.zip.DeflaterOutputStream
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+/** A frame as the dataset has them, at 64 kbps, with [gain] in its side information and [mark] in its sound. */
+fun frame(mark: Int, gain: Int = 150) = ByteArray(192).also {
+    it[0] = 0xFF.toByte(); it[1] = 0xF3.toByte(); it[2] = 0x84.toByte(); it[3] = 0xC4.toByte()
+    it[7] = (4 or (gain shr 6)).toByte(); it[8] = (gain shl 2 or 3).toByte()
+    it[191] = mark.toByte()
+}
+
+fun mp3(frames: Int) = (listOf(frame(0).also { "Xing".toByteArray().copyInto(it, 13) }) + (0..<frames).map(::frame)).reduce(ByteArray::plus)
+
+fun deflate(data: ByteArray): ByteArray =
+    ByteArrayOutputStream().also { out -> DeflaterOutputStream(out, Deflater(9, true)).use { it.write(data) } }.toByteArray()
+
+class ClipTest {
+    private fun clip(first: Int, last: Int, steps: Int = 0) = Clip("y1", "a.zip", 0, 1, first, last, steps)
+
+    @Test
+    fun keepsOnlyTheChosenFrames() {
+        val cut = clip(2, 5).unpack(deflate(mp3(9)))
+        assertArrayEquals(frame(2) + frame(3) + frame(4), cut)
+    }
+
+    @Test
+    fun changesOnlyTheVolume() {
+        assertArrayEquals(frame(1, 154), clip(1, 2, 4).unpack(deflate(mp3(3))))
+        assertArrayEquals(frame(1, 141), clip(1, 2, -9).unpack(deflate(mp3(3))))
+        val loud = frame(1, 254).also { Mp3.louder(it, 9) }
+        assertArrayEquals(frame(1, 255), loud)
+        assertArrayEquals(frame(1, 0), frame(1, 0).also { Mp3.louder(it, 9) })
+    }
+
+    @Test
+    fun refusesWhatItCannotCut() {
+        assertThrows(IOException::class.java) { clip(2, 12).unpack(deflate(mp3(9))) }
+        assertThrows(IOException::class.java) { clip(0, 1).unpack(deflate(ByteArray(500))) }
+        assertThrows(IOException::class.java) { clip(0, 1).unpack(byteArrayOf(1, 2, 3)) }
+    }
+
+    @Test
+    fun aNewCutIsANewFile() = assertEquals(3, listOf(clip(1, 2), clip(1, 3), clip(1, 2, 1), clip(1, 2)).map { it.file }.toSet().size)
+}

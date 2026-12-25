@@ -23,22 +23,22 @@ import dev.canto.Romanization
 import dev.canto.Settings
 import kotlinx.coroutines.launch
 
-/** Plays when tapped; held down, offers each of [texts] to copy. Android itself confirms the copy. */
+/** Plays when tapped, unless it has no voice; held down, offers each of [texts] to copy. Android itself confirms the copy. */
 @Composable
-fun PlayOrCopy(playLabel: String, onPlay: () -> Unit, texts: List<String>, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+fun PlayOrCopy(playLabel: String, onPlay: (() -> Unit)?, texts: List<String>, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     var open by remember { mutableStateOf(false) }
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     Box(
         modifier.combinedClickable(
-            onClickLabel = playLabel, role = Role.Button, onLongClickLabel = "Copy text", onLongClick = { open = true }, onClick = onPlay,
+            onClickLabel = playLabel.takeIf { onPlay != null }, role = Role.Button, onLongClickLabel = strings.copy, onLongClick = { open = true }, onClick = onPlay ?: {},
         )
     ) {
         content()
         DropdownMenu(open, { open = false }) {
             texts.forEach { text ->
                 DropdownMenuItem(
-                    text = { Text("Copy  $text") },
+                    text = { Text(strings.copyText(text)) },
                     onClick = {
                         open = false
                         scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Canto", text))) }
@@ -51,5 +51,5 @@ fun PlayOrCopy(playLabel: String, onPlay: () -> Unit, texts: List<String>, modif
 
 fun Card.texts(lang: Lang, settings: Settings): List<String> = when (lang) {
     Lang.Cantonese -> listOf(cantonese, Romanization.show(jyutping, settings.yale))
-    Lang.Mandarin -> listOf(if (settings.traditionalMandarin && traditional.isNotBlank()) traditional else simplified, pinyin, english)
+    Lang.Mandarin -> mandarin(settings).let { listOf(it, if (it.isEmpty()) "" else pinyin, english(settings)) }
 }.filter { it.isNotBlank() }

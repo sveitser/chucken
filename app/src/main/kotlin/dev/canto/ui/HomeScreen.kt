@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -19,17 +20,30 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import dev.canto.CantoViewModel
+import dev.canto.RecordingsState
 import dev.canto.Session
 import dev.canto.Stats
 import dev.canto.StudyState
 
 /** What is left today and what is done today, each a button to more of it. */
 @Composable
-fun HomeScreen(study: StudyState, stats: Stats?, onStudy: () -> Unit, onMore: () -> Unit, onRoad: () -> Unit, onStats: () -> Unit, onSettings: () -> Unit) {
+fun HomeScreen(
+    study: StudyState,
+    stats: Stats?,
+    /** Null when they are not wanted. */
+    recordings: RecordingsState?,
+    onDownload: () -> Unit,
+    onStudy: () -> Unit,
+    onMore: () -> Unit,
+    onRoad: () -> Unit,
+    onStats: () -> Unit,
+    onSettings: () -> Unit,
+) {
     Scaffold(topBar = {
-        TopAppBar(title = { Text("Canto") }, actions = { IconButton(onSettings) { Icon(Icons.Tune, "Settings") } })
+        TopAppBar(title = { Text("Canto") }, actions = { IconButton(onSettings) { Icon(Icons.Tune, strings.settings) } })
     }) { insets ->
         val session = study.session ?: return@Scaffold
         Column(
@@ -39,40 +53,68 @@ fun HomeScreen(study: StudyState, stats: Stats?, onStudy: () -> Unit, onMore: ()
             val scheme = MaterialTheme.colorScheme
             val left = session.queue.size
             when {
-                left > 0 -> BigButton("Study", scheme.tertiaryContainer, onStudy, Modifier.weight(1.5f)) {
-                    Figure("$left", "left today")
+                left > 0 -> BigButton(strings.study, scheme.tertiaryContainer, onStudy, Modifier.weight(1.5f)) {
+                    Figure("$left", strings.left)
                     Text(makeup(session), style = MaterialTheme.typography.bodyLarge)
                 }
-                study.moreNew -> BigButton("Learn ${CantoViewModel.MORE} more", scheme.secondaryContainer, onMore, Modifier.weight(1.5f)) {
-                    Text("Done for today", style = MaterialTheme.typography.displayMedium)
+                study.moreNew -> BigButton(strings.learnMore(CantoViewModel.MORE), scheme.secondaryContainer, onMore, Modifier.weight(1.5f)) {
+                    Text(strings.done, style = MaterialTheme.typography.displayMedium)
                 }
                 else -> BigButton(null, scheme.secondaryContainer, {}, Modifier.weight(1.5f)) {
-                    Text("Done for today", style = MaterialTheme.typography.displayMedium)
+                    Text(strings.done, style = MaterialTheme.typography.displayMedium)
+                }
+            }
+            if (recordings != null && recordings.missing > 0) {
+                Surface(onDownload, Modifier.fillMaxWidth(), enabled = !recordings.busy, shape = RoundedCornerShape(28.dp), color = scheme.surfaceContainerHighest) {
+                    Row(Modifier.padding(horizontal = 24.dp, vertical = 12.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+                        Icon(Icons.Download, null)
+                        RecordingsStatus(recordings, MaterialTheme.typography.titleLarge)
+                    }
                 }
             }
             Surface(onRoad, Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = scheme.surfaceContainerHighest) {
                 Row(Modifier.padding(horizontal = 24.dp, vertical = 16.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
                     Icon(Icons.Road, null)
-                    Text("On the road", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                    Text(strings.road, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                     Icon(Icons.Next, null)
                 }
             }
-            BigButton("Stats", scheme.primaryContainer, onStats, Modifier.weight(1f)) {
+            BigButton(strings.stats, scheme.primaryContainer, onStats, Modifier.weight(1f)) {
                 // Kept empty rather than showing a zero that is about to change.
                 if (stats != null) {
                     val today = stats.days.last()
-                    Figure("${today.reviews}", if (today.reviews == 1) "answer today" else "answers today")
-                    Text("${duration(today.millis)}, ${stats.streak}-day streak", style = MaterialTheme.typography.bodyLarge)
+                    Figure("${today.reviews}", strings.answersToday(today.reviews))
+                    Text(strings.today(duration(today.millis), stats.streak), style = MaterialTheme.typography.bodyLarge)
                 }
             }
         }
     }
 }
 
+/** What the download button says. */
+@Composable
+internal fun RecordingsStatus(state: RecordingsState, title: TextStyle, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(strings.getRecordings, style = title)
+        Text(
+            when {
+                state.busy -> strings.downloading(state.have.size, state.all)
+                state.failed -> strings.downloadFailed
+                else -> strings.recordingsSize(state.missing, state.missingMegabytes)
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (state.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (state.busy) {
+            LinearProgressIndicator({ state.have.size.toFloat() / state.all }, Modifier.fillMaxWidth().padding(top = 6.dp), trackColor = MaterialTheme.colorScheme.outlineVariant, drawStopIndicator = {})
+        }
+    }
+}
+
+@Composable
 private fun makeup(session: Session): String {
     val fresh = session.queue.count { it.key !in session.reviews }
-    val review = session.queue.size - fresh
-    return listOfNotNull("$review to review".takeIf { review > 0 }, "$fresh new".takeIf { fresh > 0 }).joinToString(", ")
+    return strings.makeup(session.queue.size - fresh, fresh)
 }
 
 @Composable

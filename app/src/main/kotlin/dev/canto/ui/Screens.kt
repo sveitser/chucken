@@ -45,9 +45,12 @@ fun Screens(model: CantoViewModel, settings: Settings) {
                 val stats by model.stats.collectAsStateWithLifecycle()
                 // Also after a new day, an undo or a restored backup.
                 LaunchedEffect(study.session) { model.refreshStats() }
+                val recordings by model.recordings.state.collectAsStateWithLifecycle()
                 HomeScreen(
                     study = study,
                     stats = stats,
+                    recordings = recordings.takeIf { settings.recordings },
+                    onDownload = model.recordings::download,
                     onStudy = { model.startStudy(); open(StudyRoute) },
                     onMore = { model.learnMore(); open(StudyRoute) },
                     onRoad = { model.startRoad(); open(RoadRoute) },
@@ -59,10 +62,12 @@ fun Screens(model: CantoViewModel, settings: Settings) {
                 val study by model.study.collectAsStateWithLifecycle()
                 val problems by model.problems.collectAsStateWithLifecycle()
                 val speech by model.speech.collectAsStateWithLifecycle()
+                val recordings by model.recordings.state.collectAsStateWithLifecycle()
                 StudyScreen(
                     study = study,
                     speech = speech,
                     settings = settings,
+                    recorded = study.session?.current?.key in recordings.have,
                     onReveal = model::reveal,
                     onGrade = model::grade,
                     onUndo = model::undo,
@@ -80,10 +85,12 @@ fun Screens(model: CantoViewModel, settings: Settings) {
             entry<RoadRoute> {
                 val state by model.road.state.collectAsStateWithLifecycle()
                 val speech by model.speech.collectAsStateWithLifecycle()
+                val recordings by model.recordings.state.collectAsStateWithLifecycle()
                 RoadScreen(
                     state = state,
                     speech = speech,
                     settings = settings,
+                    recorded = state.card?.key in recordings.have,
                     // It ends by itself after a long pause.
                     onPlay = { if (state.card == null) model.startRoad() else model.road.play() },
                     onPause = model.road::pause,
@@ -97,9 +104,12 @@ fun Screens(model: CantoViewModel, settings: Settings) {
                 val context = LocalContext.current
                 val problems by model.problems.collectAsStateWithLifecycle()
                 val speech by model.speech.collectAsStateWithLifecycle()
+                val recordings by model.recordings.state.collectAsStateWithLifecycle()
                 SettingsScreen(
                     settings = settings,
                     speech = speech,
+                    recordings = recordings,
+                    onDownload = model.recordings::download,
                     onChange = model::update,
                     onVoice = model::chooseVoice,
                     onCards = { open(CardsRoute) },

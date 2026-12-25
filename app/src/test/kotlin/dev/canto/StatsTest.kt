@@ -70,4 +70,25 @@ class StatsTest {
         assertEquals(listOf(8, 4), listOf(undone.reviews, undone.streak))
         assertEquals(140_000L, undone.millis)
     }
+
+    @Test
+    fun growthRepeatsTheLog() {
+        var id = 0L
+        fun answer(day: Long, text: String, knew: Boolean = true, undone: Boolean = false) =
+            Answer(++id, id, day, card(text).key, Lang.Cantonese, knew, 0, 1_000, 0, undone)
+        val log = listOf(answer(97, "我"), answer(98, "我都係", undone = true), answer(98, "我都係"), answer(99, "我都係", knew = false), answer(100, "我都係"))
+        var review: Review? = null
+        for (a in log.filter { !it.undone && it.cardKey == card("我都係").key }) review = Session.grade(a.cardKey, a.front, review, a.day, a.knew)
+        val stats = stats(listOf(review!!, Session.grade(card("我").key, Lang.Cantonese, null, 97, true)), log)
+        assertEquals(listOf(97L, 98L, 99L, 100L), stats.growth.map { it.first })
+        // Three words on the 98th, and the sentence missed on the 99th. The rest rounds down, as 我 is a little forgotten.
+        assertEquals(listOf(1, 3, 0, stats.words), stats.growth.map { it.second })
+        assertTrue(stats.words in 2..3)
+
+        assertEquals(listOf(100L to 0), stats().growth)
+        val year = stats(listOf(review), log, today = 500).growth
+        assertTrue("${year.size}", year.size in 50..61)
+        assertEquals(500L, year.last().first)
+        assertTrue(year[5].second >= year[40].second)
+    }
 }

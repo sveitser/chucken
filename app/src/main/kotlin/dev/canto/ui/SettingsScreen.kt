@@ -42,7 +42,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import dev.canto.CardFont
+import dev.canto.Interface
 import dev.canto.Lang
+import dev.canto.RecordingsState
 import dev.canto.Settings
 import dev.canto.Speaker
 import dev.canto.SpeechState
@@ -53,6 +55,8 @@ import dev.canto.VoiceOption
 fun SettingsScreen(
     settings: Settings,
     speech: SpeechState,
+    recordings: RecordingsState,
+    onDownload: () -> Unit,
     onChange: ((Settings) -> Settings) -> Unit,
     onVoice: (Lang, VoiceOption) -> Unit,
     onCards: () -> Unit,
@@ -64,61 +68,88 @@ fun SettingsScreen(
 ) {
     Scaffold(topBar = {
         TopAppBar(
-            title = { Text("Settings") },
-            navigationIcon = { IconButton(onBack) { Icon(Icons.Back, "Back") } },
+            title = { Text(strings.settings) },
+            navigationIcon = { IconButton(onBack) { Icon(Icons.Back, strings.back) } },
         )
     }) { insets ->
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(insets).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Group("Voice") {
-                SwitchRow("Recorded Cantonese", settings.recordings) { v -> onChange { it.copy(recordings = v) } }
+            Group(strings.voice) {
+                SwitchRow(strings.recorded, settings.recordings) { v -> onChange { it.copy(recordings = v) } }
+                if (settings.recordings) {
+                    if (recordings.missing > 0) {
+                        Row(
+                            Modifier.fillMaxWidth().clickable(!recordings.busy, onClick = onDownload).heightIn(min = 60.dp),
+                            Arrangement.spacedBy(16.dp),
+                            Alignment.CenterVertically,
+                        ) {
+                            RecordingsStatus(recordings, MaterialTheme.typography.bodyLarge, Modifier.weight(1f).padding(vertical = 8.dp))
+                            Icon(Icons.Download, null)
+                        }
+                    } else {
+                        Text(
+                            strings.recordings(recordings.have.size), Modifier.padding(bottom = 12.dp),
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
                 if (speech.engines.size > 1) {
-                    Expandable("Speech engine", speech.engines.find { it.name == settings.engine }?.label ?: "Phone default") {
+                    Expandable(strings.engine, speech.engines.find { it.name == settings.engine }?.label ?: strings.phoneDefault) {
                         (listOf(null) + speech.engines).forEach { engine ->
-                            RadioRow(engine?.label ?: "Phone default", null, settings.engine == engine?.name) {
+                            RadioRow(engine?.label ?: strings.phoneDefault, null, settings.engine == engine?.name) {
                                 onChange { it.copy(engine = engine?.name) }
                             }
                         }
                     }
                 }
                 Lang.entries.forEach { lang -> VoicePicker(lang, settings, speech, onVoice) }
-                Choice("Speed", listOf(0.6f, 0.8f, 1f), settings.speed, { if (it == 1f) "1×" else "$it×" }) { v -> onChange { it.copy(speed = v) } }
-                SwitchRow("Speak automatically", settings.autoSpeak) { v -> onChange { it.copy(autoSpeak = v) } }
+                Choice(strings.speed, listOf(0.6f, 0.8f, 1f), settings.speed, { if (it == 1f) "1×" else "$it×" }) { v -> onChange { it.copy(speed = v) } }
+                SwitchRow(strings.autoSpeak, settings.autoSpeak) { v -> onChange { it.copy(autoSpeak = v) } }
             }
-            Group("Learning") {
-                Choice("New cards a day", listOf(5, 10, 20), settings.newPerDay, Int::toString) { v -> onChange { it.copy(newPerDay = v) } }
-                LinkRow("All cards, and your own", onCards)
+            Group(strings.learning) {
+                Choice(strings.newPerDay, listOf(5, 10, 20), settings.newPerDay, Int::toString) { v -> onChange { it.copy(newPerDay = v) } }
+                LinkRow(strings.allCards, onCards)
             }
-            Group("Card") {
-                Choice("Front of card", Lang.entries, settings.front, Lang::name) { v -> onChange { it.copy(front = v) } }
-                Choice("Romanization", listOf(false, true), settings.yale, { if (it) "Yale" else "Jyutping" }) { v -> onChange { it.copy(yale = v) } }
+            Group(strings.card) {
+                val name = strings::lang
+                val english = strings.english
+                Choice(strings.front, Lang.entries, settings.front, { if (it == Lang.Mandarin && !settings.mandarin) english else name(it) }) { v -> onChange { it.copy(front = v) } }
+                // One of them always stays on.
+                Options(strings.meaning, listOf(false, true), { if (it) settings.mandarin else settings.english }, { if (it) name(Lang.Mandarin) else english }) { mandarin ->
+                    onChange {
+                        val new = if (mandarin) it.copy(mandarin = !it.mandarin) else it.copy(english = !it.english)
+                        if (new.english || new.mandarin) new else it
+                    }
+                }
+                Choice(strings.romanization, listOf(false, true), settings.yale, { if (it) "Yale" else "Jyutping" }) { v -> onChange { it.copy(yale = v) } }
                 Choice(
-                    "Character font", CardFont.entries, settings.font,
+                    strings.font, CardFont.entries, settings.font,
                     label = { when (it) { CardFont.Sans -> "黑體"; CardFont.Serif -> "宋體"; CardFont.Kai -> "楷體" } },
                     style = { hanStyle(it, HONG_KONG) },
                 ) { v -> onChange { it.copy(font = v) } }
-                Choice("Mandarin script", listOf(false, true), settings.traditionalMandarin, { if (it) "繁體" else "简体" }) { v ->
+                Choice(strings.script, listOf(false, true), settings.traditionalMandarin, { if (it) "繁體" else "简体" }) { v ->
                     onChange { it.copy(traditionalMandarin = v) }
                 }
             }
             backup()
-            Group("Reported problems") {
+            Group(strings.problems) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        when (problems) { 0 -> "None. Tap the flag on a card."; 1 -> "1 card"; else -> "$problems cards" },
+                        strings.problems(problems),
                         Modifier.weight(1f),
                         style = MaterialTheme.typography.bodyLarge,
                     )
                     if (problems > 0) {
-                        TextButton(onClearProblems) { Text("Clear") }
-                        TextButton(onShareProblems) { Text("Export") }
+                        TextButton(onClearProblems) { Text(strings.clear) }
+                        TextButton(onShareProblems) { Text(strings.export) }
                     }
                 }
             }
-            Group("Appearance") {
-                Choice("Theme", ThemeMode.entries, settings.theme, ThemeMode::name) { v -> onChange { it.copy(theme = v) } }
+            Group(strings.appearance) {
+                Choice(strings.language, Interface.entries, settings.language, Interface::label) { v -> onChange { it.copy(language = v) } }
+                Choice(strings.theme, ThemeMode.entries, settings.theme, strings::theme) { v -> onChange { it.copy(theme = v) } }
             }
         }
     }
@@ -130,22 +161,22 @@ private fun VoicePicker(lang: Lang, settings: Settings, speech: SpeechState, onV
     val options = speech.voices[lang].orEmpty()
     val current = Speaker.pick(options, settings.voice(lang))
     val status = when {
-        current != null -> current.label
-        speech.ready -> "None installed"
-        else -> "Loading"
+        current != null -> strings.voiceNumber(current)
+        speech.ready -> strings.noneInstalled
+        else -> strings.loading
     }
-    Expandable("${lang.name} voice", status) {
+    Expandable(strings.voiceOf(lang), status) {
         options.forEach { voice ->
             val where = when {
-                !voice.installed -> "Not downloaded"
-                voice.network -> "Needs internet"
-                else -> "On phone"
+                !voice.installed -> strings.notDownloaded
+                voice.network -> strings.needsInternet
+                else -> strings.onPhone
             }
-            RadioRow(voice.label, where, voice == current, lang) {
+            RadioRow(strings.voiceNumber(voice), where, voice == current, lang) {
                 if (voice.installed) onVoice(lang, voice) else openSpeechSettings(context)
             }
         }
-        TextButton({ openSpeechSettings(context) }) { Text("Get more voices") }
+        TextButton({ openSpeechSettings(context) }) { Text(strings.moreVoices) }
     }
 }
 
@@ -169,7 +200,7 @@ private fun Expandable(title: String, status: String, content: @Composable () ->
     var open by rememberSaveable(title) { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth()
-            .clickable(onClickLabel = if (open) "Collapse" else "Expand") { open = !open }
+            .clickable(onClickLabel = if (open) strings.collapse else strings.expand) { open = !open }
             .heightIn(min = 60.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

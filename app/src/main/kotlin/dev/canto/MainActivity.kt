@@ -37,7 +37,7 @@ class MainActivity : ComponentActivity() {
                 val style = SystemBarStyle.auto(clear, clear) { dark }
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
-            CantoTheme(dark) { Screens(model, loaded) }
+            CantoTheme(dark, loaded.language) { Screens(model, loaded) }
         }
     }
 

@@ -64,14 +64,14 @@ fun CardsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Cards") },
-                navigationIcon = { IconButton(onBack) { Icon(Icons.Back, "Back") } },
+                title = { Text(strings.cards) },
+                navigationIcon = { IconButton(onBack) { Icon(Icons.Back, strings.back) } },
             )
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                text = { Text("Add card") },
-                icon = { Icon(Icons.Add, "Add card") },
+                text = { Text(strings.addCard) },
+                icon = { Icon(Icons.Add, strings.addCard) },
                 onClick = { onEdit(0) },
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                 elevation = FloatingActionButtonDefaults.loweredElevation(),
@@ -82,11 +82,11 @@ fun CardsScreen(
             OutlinedTextField(
                 query, { query = it },
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                label = { Text("Search ${cards.size} cards") },
+                label = { Text(strings.search(cards.size)) },
                 singleLine = true,
                 shape = RoundedCornerShape(28.dp),
             )
-            if (shown.isEmpty()) Text("No card matches.", Modifier.padding(32.dp))
+            if (shown.isEmpty()) Text(strings.noMatch, Modifier.padding(32.dp))
             LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp)) {
                 items(shown, key = { it.key }) { card ->
                     CardRow(card, settings, { onSpeak(card, Lang.Cantonese) }, ownKeys[card.key]?.let { id -> { onEdit(id) } }, if (card.key in removed) ({ onPutBack(card) }) else null)
@@ -105,7 +105,7 @@ internal fun Card.matches(query: String): Boolean {
 
 @Composable
 private fun CardRow(card: Card, settings: Settings, onSpeak: () -> Unit, onEdit: (() -> Unit)?, onPutBack: (() -> Unit)?) {
-    PlayOrCopy("Play Cantonese", onSpeak, card.texts(Lang.Cantonese, settings) + card.texts(Lang.Mandarin, settings)) { Row(
+    PlayOrCopy(strings.playLang(Lang.Cantonese), onSpeak, card.texts(Lang.Cantonese, settings) + card.texts(Lang.Mandarin, settings)) { Row(
         Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -119,15 +119,14 @@ private fun CardRow(card: Card, settings: Settings, onSpeak: () -> Unit, onEdit:
                     color = MaterialTheme.colorScheme.tertiary,
                 )
             }
-            val mandarin = if (settings.traditionalMandarin && card.traditional.isNotBlank()) card.traditional else card.simplified
             Text(
-                "${card.english} · $mandarin",
+                listOf(card.english(settings), card.mandarin(settings)).filter { it.isNotEmpty() }.joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (onPutBack != null) TextButton(onPutBack) { Text("Put back") }
-        if (onEdit != null) IconButton(onEdit) { Icon(Icons.Edit, "Edit") }
+        if (onPutBack != null) TextButton(onPutBack) { Text(strings.putBack) }
+        if (onEdit != null) IconButton(onEdit) { Icon(Icons.Edit, strings.edit) }
     } }
 }
 
@@ -141,19 +140,19 @@ fun EditScreen(card: UserCard, onSave: (UserCard) -> Unit, onDelete: (UserCard) 
     var deleting by rememberSaveable { mutableStateOf(false) }
     Scaffold(topBar = {
         TopAppBar(
-            title = { Text(if (card.id == 0L) "New card" else "Edit card") },
-            navigationIcon = { IconButton(onBack) { Icon(Icons.Back, "Back") } },
+            title = { Text(if (card.id == 0L) strings.newCard else strings.editCard) },
+            navigationIcon = { IconButton(onBack) { Icon(Icons.Back, strings.back) } },
         )
     }) { insets ->
         Column(
             Modifier.fillMaxSize().padding(insets).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Field("English", english, KeyboardOptions(KeyboardCapitalization.Sentences)) { english = it }
-            Field("Mandarin (simplified)", mandarin, KeyboardOptions(hintLocales = LocaleList(MAINLAND))) { mandarin = it }
-            Field("Pinyin", pinyin, hint = "Leave empty to fill it in for you") { pinyin = it }
-            Field("Cantonese", cantonese, KeyboardOptions(hintLocales = LocaleList(HONG_KONG))) { cantonese = it }
-            Field("Jyutping", jyutping, hint = "One syllable per character, like nei5 hou2") { jyutping = it }
+            Field(strings.english, english, KeyboardOptions(KeyboardCapitalization.Sentences)) { english = it }
+            Field(strings.mandarinField, mandarin, KeyboardOptions(hintLocales = LocaleList(MAINLAND))) { mandarin = it }
+            Field(strings.pinyin, pinyin, hint = strings.pinyinHint) { pinyin = it }
+            Field(strings.lang(Lang.Cantonese), cantonese, KeyboardOptions(hintLocales = LocaleList(HONG_KONG))) { cantonese = it }
+            Field(strings.jyutping, jyutping, hint = strings.jyutpingHint) { jyutping = it }
             Button(
                 onClick = {
                     val zh = mandarin.trim()
@@ -170,10 +169,10 @@ fun EditScreen(card: UserCard, onSave: (UserCard) -> Unit, onDelete: (UserCard) 
                 },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 enabled = cantonese.isNotBlank() && (english.isNotBlank() || mandarin.isNotBlank()),
-            ) { Text("Save card", style = MaterialTheme.typography.titleMedium) }
+            ) { Text(strings.save, style = MaterialTheme.typography.titleMedium) }
             if (card.id != 0L) {
                 TextButton({ deleting = true }, Modifier.fillMaxWidth()) {
-                    Text("Delete card", color = MaterialTheme.colorScheme.error)
+                    Text(strings.delete, color = MaterialTheme.colorScheme.error)
                 }
             }
         }
@@ -181,10 +180,10 @@ fun EditScreen(card: UserCard, onSave: (UserCard) -> Unit, onDelete: (UserCard) 
     if (deleting) {
         AlertDialog(
             onDismissRequest = { deleting = false },
-            title = { Text("Delete this card?") },
-            text = { Text("Its review history goes too.") },
-            confirmButton = { TextButton({ deleting = false; onDelete(card) }) { Text("Delete") } },
-            dismissButton = { TextButton({ deleting = false }) { Text("Keep") } },
+            title = { Text(strings.deleteTitle) },
+            text = { Text(strings.deleteText) },
+            confirmButton = { TextButton({ deleting = false; onDelete(card) }) { Text(strings.deleteYes) } },
+            dismissButton = { TextButton({ deleting = false }) { Text(strings.deleteNo) } },
         )
     }
 }

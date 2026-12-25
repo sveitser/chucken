@@ -11,16 +11,19 @@ import requests
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SET = "Scicom-intl/YouTube-Cantonese-Emilia"
-FILES = f"https://huggingface.co/datasets/{SET}/resolve/main/"
+# Pinned, as sources.tsv points into these files.
+REVISION = "085f1b282aa046b904851bf02c7c95d0e7a8d6d2"
+FILES = f"https://huggingface.co/datasets/{SET}/resolve/{REVISION}/"
 SECONDS = (3, 8)
 
 
 def ranged(session, path, first, last):
-    for attempt in range(5):
+    for attempt in range(8):
         r = session.get(FILES + path, headers={"Range": f"bytes={first}-{last}"}, timeout=120)
         if r.status_code == 206:
             return r.content
-        time.sleep(3 * (attempt + 1))
+        # 429 means too many requests, and the server says how long to wait.
+        time.sleep(min(60, float(r.headers.get("Retry-After") or 3 * (attempt + 1))))
     raise IOError(f"{path}: {r.status_code}")
 
 
@@ -51,7 +54,7 @@ class Remote(io.RawIOBase):
 
 
 def tree():
-    return [f for f in requests.get(f"https://huggingface.co/api/datasets/{SET}/tree/main?recursive=true&limit=1000", timeout=60).json() if f["type"] == "file"]
+    return [f for f in requests.get(f"https://huggingface.co/api/datasets/{SET}/tree/{REVISION}?recursive=true&limit=1000", timeout=60).json() if f["type"] == "file"]
 
 
 def tables(clips):
@@ -66,37 +69,58 @@ def tables(clips):
             yield local
 
 
-def download(clips, want):
-    """Saves the clips named in want, and yields the ones that worked."""
-    def locate(f):
+def locate(clips, names):
+    """Where the clips sit: name, zip, start, compressed size, method. The start is that of the clip's header in the zip.
+
+    Going through the zips takes minutes and thousands of requests, so <clips>/where.json keeps what was found."""
+    kept = f"{clips}/where.json"
+    known = {w[0]: w for w in json.load(open(kept))} if os.path.exists(kept) else {}
+    if any(n not in known for n in names):
+        known.update((w[0], w) for w in search(names))
+        with open(kept, "w") as f:
+            json.dump(list(known.values()), f)
+    return [known[n] for n in names if n in known]
+
+
+def search(names):
+    def look(f):
         try:
             z = zipfile.ZipFile(io.BufferedReader(Remote(f["path"], f["size"]), 1 << 20))
         except Exception as e:
             print(f["path"], e, file=sys.stderr)
             return []
-        return [(f["path"], i.filename, i.header_offset, i.compress_size, i.compress_type) for i in z.infolist() if i.filename in want]
+        return [(i.filename, f["path"], i.header_offset, i.compress_size, i.compress_type) for i in z.infolist() if i.filename in names]
 
+    zips = [f for f in tree() if f["path"].endswith(".zip") and f["path"].startswith("output-audio-") and "trim" not in f["path"]]
+    with concurrent.futures.ThreadPoolExecutor(6) as e:
+        return [w for ws in e.map(look, zips) for w in ws]
+
+
+def data_start(path, offset):
+    """Skips a clip's header, which repeats the name and may have an extra field, both of unknown length until read."""
+    head = ranged(requests.Session(), path, offset, offset + 29)
+    return offset + 30 + sum(struct.unpack("<HH", head[26:30]))
+
+
+def download(clips, want):
+    """Saves the clips named in want, and yields the ones that worked."""
     def fetch(where):
-        path, name, offset, size, method = where
+        name, path, offset, size, method = where
         target = f"{clips}/{name.rsplit('/', 1)[1]}"
         if os.path.exists(target):
             return name
-        # The local header repeats the name and may have an extra field, both of unknown length until read.
         try:
-            raw = ranged(requests.Session(), path, offset, offset + size + 1100)
+            start = data_start(path, offset)
+            data = ranged(requests.Session(), path, start, start + size - 1)
         except IOError as e:
             print(name, e, file=sys.stderr)
             return None
-        name_length, extra = struct.unpack("<HH", raw[26:30])
-        data = raw[30 + name_length + extra :][:size]
         with open(target, "wb") as out:
             out.write(zlib.decompress(data, -15) if method == 8 else data)
         return name
 
-    zips = [f for f in tree() if f["path"].endswith(".zip") and f["path"].startswith("output-audio-") and "trim" not in f["path"]]
-    with concurrent.futures.ThreadPoolExecutor(6) as e:
-        found = [w for ws in e.map(locate, zips) for w in ws]
-        yield from filter(None, e.map(fetch, found))
+    with concurrent.futures.ThreadPoolExecutor(12) as e:
+        yield from filter(None, e.map(fetch, locate(clips, want)))
 
 
 def main():

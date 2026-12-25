@@ -14,9 +14,19 @@ data class Card(
     val cantonese: String,
     val jyutping: String,
     val note: String = "",
-    /** Asset with somebody saying the Cantonese. Cards you add have none. */
-    val recording: String? = null,
 ) {
+    /** The Mandarin in the chosen characters, or nothing if it is not wanted. A card without English shows it anyway. */
+    fun mandarin(settings: Settings) = when {
+        !settings.mandarin && english.isNotBlank() -> ""
+        settings.traditionalMandarin && traditional.isNotBlank() -> traditional
+        else -> simplified
+    }
+
+    fun english(settings: Settings) = if (settings.english || simplified.isBlank()) english else ""
+
+    /** The notes are in English. */
+    fun note(settings: Settings) = if (settings.english) note else ""
+
     /** What a phone's voice should say. */
     fun spoken(lang: Lang) = if (lang == Lang.Cantonese) Romanization.spoken(cantonese, jyutping) else simplified
 }
@@ -24,7 +34,6 @@ data class Card(
 /** The built-in deck: sentences overheard in Hong Kong videos, one per line, in teaching order. */
 object Deck {
     const val ASSET = "deck.tsv"
-    const val VOICE = "voice/people"
 
     fun load(context: Context): List<Card> =
         context.assets.open(ASSET).bufferedReader().useLines { parse(it) }
@@ -40,7 +49,6 @@ object Deck {
             cantonese = f[5],
             jyutping = f[6],
             note = f[7],
-            recording = "$VOICE/${f[0]}.ogg",
         )
     }.toList()
 }

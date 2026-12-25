@@ -1,13 +1,16 @@
-"""cut.py <clips> <asr> <out>: cut each clip to the words on its card, save it as <out>/<clip>.wav, then listen again and compare.
+"""cut.py <clips> <asr> <out>: cut each clip to the words on its card, save it as <out>/<clip>.mp3, then listen again and compare.
 
-Needs sherpa-onnx, ToJyutping, opencc, numpy, soundfile and ffmpeg."""
+Where it cut and how much louder it made each clip goes to <out>/report.json, for build.py.
+
+Needs sherpa-onnx, ToJyutping, opencc, numpy and ffmpeg."""
 import concurrent.futures, difflib, json, os, re, subprocess, sys
 
 import numpy as np
 import opencc
 import sherpa_onnx
-import soundfile as sf
 import ToJyutping
+
+import mp3
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RATE = 48000
@@ -47,6 +50,13 @@ def hear(rec, audio):
     return words, times
 
 
+def level_steps(path):
+    """Steps of 1.5 dB that bring a clip to -17 LUFS, or as near as its peaks allow."""
+    said = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-i", path, "-af", "loudnorm=print_format=json", "-f", "null", "-"], capture_output=True, text=True, timeout=30).stderr
+    found = json.loads(said[said.rindex("{") :])
+    return round(min(-17 - float(found["input_i"]), -1.5 - float(found["input_tp"])) / 1.505)
+
+
 def quietest(level, a, b):
     a, b = int(max(a, 0) * 100), int(max(b, 0) * 100)
     a = min(a, len(level) - 1)
@@ -74,16 +84,22 @@ def cut(rec, clip, text):
     # Leave some silence, or soft first consonants go with it.
     sound = np.flatnonzero(level[int(start * 100) : int(end * 100)] > 10 ** (-55 / 20)) / 100
     start, end = max(start, start + sound[0] - 0.15), min(end, start + sound[-1] + 0.2)
-    out = audio[int(start * RATE) : int(end * RATE)].copy()
-    fade = RATE // 80
-    out[:fade] *= np.linspace(0, 1, fade)
-    out[-fade:] *= np.linspace(1, 0, fade)
-    sf.write(f"{OUT}/{clip}.wav", out, RATE)
+    data = open(f"{CLIPS}/{clip}.mp3", "rb").read()
+    # A frame needs the one before it to decode, so take one more on each side.
+    per_second = mp3.HERTZ / mp3.SAMPLES
+    count = len(mp3.frames(data))
+    first, last = max(0, int(start * per_second) - 1), min(count, int(end * per_second) + 3)
+    path = f"{OUT}/{clip}.mp3"
+    for steps in (0, None):
+        steps = level_steps(path) if steps is None else steps
+        with open(path, "wb") as f:
+            f.write(mp3.cut(data, first, last, steps))
+    out = load(path)
     again, _ = hear(rec, out)
     got = [units(x)[0] for x in again]
     ratio = difflib.SequenceMatcher(None, got, want, autojunk=False).ratio()
     return dict(clip=clip, ratio=round(ratio, 2), ends=got[:1] == want[:1] and got[-1:] == want[-1:],
-                edges=edges, seconds=round(len(out) / RATE, 1), of=round(len(audio) / RATE, 1), card=text, heard="".join(again))
+                edges=edges, first=first, last=last, steps=steps, seconds=round(len(out) / RATE, 1), of=round(len(audio) / RATE, 1), card=text, heard="".join(again))
 
 
 def main():

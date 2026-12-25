@@ -20,20 +20,7 @@ data class Session(
     val current: Card? get() = queue.firstOrNull()
 
     /** What grading the current card would store. */
-    fun grade(knew: Boolean): Review {
-        val key = queue.first().key
-        val old = reviews[key]
-        val memory = Fsrs.review(old?.memory, day - (old?.lastDay ?: day), knew)
-        return Review(
-            cardKey = key,
-            front = front,
-            stability = memory.stability,
-            difficulty = memory.difficulty,
-            lastDay = day,
-            dueDay = if (knew) day + Fsrs.intervalDays(memory) else day,
-            introducedDay = old?.introducedDay ?: day,
-        )
-    }
+    fun grade(knew: Boolean): Review = queue.first().key.let { grade(it, front, reviews[it], day, knew) }
 
     fun after(review: Review, knew: Boolean): Session {
         val rest = queue.drop(1)
@@ -51,6 +38,20 @@ data class Session(
     fun removed(): Session = copy(queue = queue.drop(1))
 
     companion object {
+        /** The state of a card after an answer on [day], given the one before it. */
+        fun grade(key: String, front: Lang, old: Review?, day: Long, knew: Boolean): Review {
+            val memory = Fsrs.review(old?.memory, day - (old?.lastDay ?: day), knew)
+            return Review(
+                cardKey = key,
+                front = front,
+                stability = memory.stability,
+                difficulty = memory.difficulty,
+                lastDay = day,
+                dueDay = if (knew) day + Fsrs.intervalDays(memory) else day,
+                introducedDay = old?.introducedDay ?: day,
+            )
+        }
+
         /** How many cards were new on [day]. */
         fun introduced(reviews: Collection<Review>, day: Long) = reviews.count { it.introducedDay == day }
 

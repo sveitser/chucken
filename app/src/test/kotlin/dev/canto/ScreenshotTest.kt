@@ -25,14 +25,14 @@ import org.robolectric.annotation.GraphicsMode
 class ScreenshotTest {
     private val deck = File("src/main/assets/${Deck.ASSET}").useLines { Deck.parse(it) }
     private val voices = listOf(
-        VoiceOption("a", "Voice 1", network = false, installed = true),
-        VoiceOption("b", "Voice 2", network = false, installed = true),
-        VoiceOption("c", "Voice 3", network = true, installed = true),
+        VoiceOption("a", 1, network = false, installed = true),
+        VoiceOption("b", 2, network = false, installed = true),
+        VoiceOption("c", 3, network = true, installed = true),
     )
     private val speech = SpeechState(ready = true, voices = Lang.entries.associateWith { voices })
 
-    private fun shoot(name: String, dark: Boolean = false, content: @Composable () -> Unit) =
-        captureRoboImage("build/screens/$name.png") { CantoTheme(dark, content) }
+    private fun shoot(name: String, dark: Boolean = false, language: Interface = Interface.English, content: @Composable () -> Unit) =
+        captureRoboImage("build/screens/$name.png") { CantoTheme(dark, language, content) }
 
     private fun card(id: String) = deck.single { it.key == "deck-$id" }
 
@@ -40,12 +40,12 @@ class ScreenshotTest {
     private val rain = Card("user-1", "It's raining", "下雨了", "下雨了", "xiàyǔ le", "落雨喇", "lok6 jyu5 laa3")
     private val umbrella = Card("user-2", "Umbrella", "伞", "傘", "sǎn", "遮", "ze1")
 
-    private fun study(name: String, card: Card?, revealed: Boolean, settings: Settings = Settings(), dark: Boolean = false, speech: SpeechState = this.speech) {
+    private fun study(name: String, card: Card?, revealed: Boolean, settings: Settings = Settings(), dark: Boolean = false, speech: SpeechState = this.speech, recorded: Boolean = true, language: Interface = Interface.English) {
         val queue = listOfNotNull(card) + if (card == null) emptyList() else deck.take(6)
         val session = Session(100, settings.front, queue, emptyMap(), done = 3)
         val problems = if (card != null && revealed) mapOf(card.key to Problem(Source.Person)) else emptyMap()
-        shoot(name, dark) {
-            StudyScreen(StudyState(session, revealed, canUndo = true, moreNew = true), speech, settings, {}, {}, {}, { _, _ -> }, problems, {}, { _, _ -> }, {}, {}, {}, {}, {})
+        shoot(name, dark, language) {
+            StudyScreen(StudyState(session, revealed, canUndo = true, moreNew = true), speech, settings, recorded, {}, {}, {}, { _, _ -> }, problems, {}, { _, _ -> }, {}, {}, {}, {}, {})
         }
     }
 
@@ -54,7 +54,7 @@ class ScreenshotTest {
     @Test fun frontDark() = study("front-dark", card("y4"), false, dark = true)
     @Test fun backDark() = study("back-dark", card("y4"), true, dark = true)
     @Test fun ownBack() = study("own-back", rain, true, dark = true)
-    @Test fun oneCharacter() = study("one-character", umbrella, false, Settings(recordings = false), speech = SpeechState(ready = true))
+    @Test fun oneCharacter() = study("one-character", umbrella, false, speech = SpeechState(ready = true), recorded = false)
     @Test fun oneCharacterBack() = study("one-character-back", umbrella, true)
     @Test fun mandarinFirst() = study("mandarin-first", card("y4"), true, Settings(front = Lang.Mandarin, font = CardFont.Kai, yale = true))
     @Test fun mandarinFirstFront() = study("mandarin-first-front", card("y31"), false, Settings(front = Lang.Mandarin, font = CardFont.Serif, traditionalMandarin = true), dark = true)
@@ -67,7 +67,7 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w448dp-h884dp-xhdpi") fun reported() = study("reported", card("y4"), true)
     @Test @Config(qualifiers = "w360dp-h690dp-xhdpi") fun small() = study("small", deck.maxBy { it.cantonese.length }, true)
     private fun road(name: String, card: Card, settings: Settings = Settings(), dark: Boolean = false, playing: Boolean = true) = shoot(name, dark) {
-        RoadScreen(RoadState(card, playing, settings.road.first().takeIf { playing }), speech, settings, {}, {}, {}, {}, {}, {})
+        RoadScreen(RoadState(card, playing, settings.road.first().takeIf { playing }), speech, settings, true, {}, {}, {}, {}, {}, {})
     }
     @Test fun road() = road("road", card("y4"))
     @Test fun roadDark() = road("road-dark", card("y19"), Settings(roadFirst = Lang.Mandarin), dark = true, playing = false)
@@ -80,22 +80,39 @@ class ScreenshotTest {
     @Config(fontScale = 1.5f, qualifiers = "w360dp-h700dp-xhdpi")
     fun cramped() = study("cramped", card("y4"), true)
 
-    @Test @Config(qualifiers = "w427dp-h1700dp-xxhdpi") fun settings() = shoot("settings") { SettingsScreen(Settings(), speech, {}, { _, _ -> }, {}, 3, {}, {}, {}, { BackupSection(BackupFile("", 1_798_000_000_000, false), {}, {}, { null }, {}) }) }
-    @Test fun settingsDark() = shoot("settings-dark", dark = true) { SettingsScreen(Settings(), speech, {}, { _, _ -> }, {}, 3, {}, {}, {}, { BackupSection(BackupFile("", 1_798_000_000_000, false), {}, {}, { null }, {}) }) }
+    @Test @Config(qualifiers = "w427dp-h1900dp-xxhdpi") fun settings() = settings("settings", Interface.English)
+    private fun settings(name: String, language: Interface, dark: Boolean = false) = shoot(name, dark, language) { SettingsScreen(Settings(), speech, if (dark) none else all, {}, {}, { _, _ -> }, {}, 3, {}, {}, {}, { BackupSection(BackupFile("", 1_798_000_000_000, false), {}, {}, { null }, {}) }) }
+    @Test fun settingsDark() = settings("settings-dark", Interface.English, dark = true)
     private val stats = Stats(
         words = 143, speech = 0.41, studied = 87, cards = 100, solid = 12, dueTomorrow = 9, streak = 6, millis = 4_320_000, reviews = 312, ticks = 281,
         days = listOf(0, 0, 12, 18, 0, 0, 0, 25, 31, 22, 40, 64, 58, 42).mapIndexed { i, n -> DayStats(20_798L + i, n, n * 14_000L) },
+        growth = listOf(0, 9, 21, 20, 34, 41, 40, 39, 55, 70, 68, 85, 97, 110, 128, 143).mapIndexed { i, n -> 20_796L + i to n },
     )
-    private fun home(name: String, left: Int, dark: Boolean = false) = shoot(name, dark) {
+    private val all = RecordingsState(deck.mapTo(HashSet()) { it.key }, deck.size)
+    private val none = RecordingsState(emptySet(), 100, 2_950_000)
+    private fun home(name: String, left: Int, dark: Boolean = false, recordings: RecordingsState = all, language: Interface = Interface.English) = shoot(name, dark, language) {
         val queue = deck.take(left)
         val known = queue.take(left / 2).associate { it.key to Review(it.key, Lang.Cantonese, 3.0, 5.0, 97, 100, 90) }
-        HomeScreen(StudyState(Session(100, Lang.Cantonese, queue, known), moreNew = true), stats, {}, {}, {}, {}, {})
+        HomeScreen(StudyState(Session(100, Lang.Cantonese, queue, known), moreNew = true), stats, recordings, {}, {}, {}, {}, {}, {})
     }
     @Test fun home() = home("home", 18)
     @Test fun homeDark() = home("home-dark", 18, dark = true)
     @Test fun homeDone() = home("home-done", 0)
     @Test fun homeDoneDark() = home("home-done-dark", 0, dark = true)
-    @Test @Config(fontScale = 1.5f, qualifiers = "w360dp-h700dp-xhdpi") fun homeCramped() = home("home-cramped", 18)
+    @Test @Config(fontScale = 1.5f, qualifiers = "w360dp-h700dp-xhdpi") fun homeCramped() = home("home-cramped", 18, recordings = none)
+    @Test fun homeDownload() = home("home-download", 18, recordings = none)
+    @Test fun homeDownloading() = home("home-downloading", 18, dark = true, recordings = none.copy(have = deck.take(40).mapTo(HashSet()) { it.key }, busy = true))
+    @Test fun homeSimplified() = home("home-simplified", 18, recordings = none.copy(failed = true), language = Interface.Simplified)
+    @Test fun homeTraditional() = home("home-traditional", 18, dark = true, language = Interface.Traditional)
+    @Test fun statsTraditional() = shoot("stats-traditional", language = Interface.Traditional) { StatsScreen(stats, {}) }
+    @Test fun studySimplified() = study("back-simplified", card("y81"), true, language = Interface.Simplified)
+    @Test fun doneTraditional() = study("done-traditional", null, false, language = Interface.Traditional)
+    @Test fun editSimplified() = shoot("edit-simplified", language = Interface.Simplified) { EditScreen(UserCard(id = 1, english = "Octopus", simplified = "章鱼"), {}, {}, {}) }
+    @Test @Config(qualifiers = "w427dp-h1900dp-xxhdpi") fun settingsSimplified() = settings("settings-simplified", Interface.Simplified)
+    @Test @Config(qualifiers = "w360dp-h1900dp-xxhdpi") fun settingsTraditional() = settings("settings-traditional", Interface.Traditional)
+    @Test fun englishOnly() = study("english-only", card("y5"), true, Settings(mandarin = false))
+    @Test fun mandarinOnly() = study("mandarin-only", card("y5"), true, Settings(english = false))
+    @Test fun englishFirst() = study("english-first", card("y4"), false, Settings(mandarin = false, front = Lang.Mandarin))
     @Test fun stats() = shoot("stats") { StatsScreen(stats, {}) }
     @Test fun statsDark() = shoot("stats-dark", dark = true) { StatsScreen(stats, {}) }
     @Test fun cards() = shoot("cards") { CardsScreen(deck.takeLast(12), emptyList(), setOf(deck.last().key), Settings(), { _, _ -> }, {}, {}, {}) }

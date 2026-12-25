@@ -22,7 +22,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36])
-class CardFitTest {
+abstract class CardFit {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -34,14 +34,15 @@ class CardFitTest {
         Card("user-4", "Octopus", "章鱼", "章魚", "zhāngyú", "八爪魚", "baat3"),
     )
 
-    private fun cutOff(front: Lang): List<String> {
+    private fun cutOff(settings: Settings): List<String> {
+        val front = settings.front
         var shown by mutableStateOf(cards[0] to false)
-        val speech = SpeechState(ready = true, voices = Lang.entries.associateWith { listOf(VoiceOption("a", "Voice", false, true)) })
+        val speech = SpeechState(ready = true, voices = Lang.entries.associateWith { listOf(VoiceOption("a", 1, false, true)) })
         compose.setContent {
             val (card, revealed) = shown
             CantoTheme(false) {
                 StudyScreen(
-                    StudyState(Session(100, front, listOf(card), emptyMap(), done = 3), revealed), speech, Settings(front = front, autoSpeak = false),
+                    StudyState(Session(100, front, listOf(card), emptyMap(), done = 3), revealed), speech, settings, true,
                     {}, {}, {}, { _, _ -> }, emptyMap(), {}, { _, _ -> }, {}, {}, {}, {}, {},
                 )
             }
@@ -57,12 +58,23 @@ class CardFitTest {
         }
     }
 
-    private fun check(front: Lang = Lang.Cantonese) = assertEquals("", cutOff(front).joinToString("\n"))
+    protected fun check(front: Lang = Lang.Cantonese, english: Boolean = true, mandarin: Boolean = true) =
+        assertEquals("", cutOff(Settings(front = front, english = english, mandarin = mandarin, autoSpeak = false)).joinToString("\n"))
+}
 
+class CardFitTest : CardFit() {
     @Test @Config(qualifiers = "w448dp-h884dp-xhdpi") fun largePhone() = check()
-    @Test @Config(qualifiers = "w448dp-h884dp-xhdpi") fun largePhoneMandarinFirst() = check(Lang.Mandarin)
     @Test @Config(qualifiers = "w411dp-h800dp-xhdpi") fun phone() = check()
-    @Test @Config(qualifiers = "w411dp-h800dp-xhdpi", fontScale = 1.3f) fun largeText() = check()
     @Test @Config(qualifiers = "w360dp-h690dp-xhdpi") fun smallPhone() = check()
+}
+
+class CardFitLargeTextTest : CardFit() {
+    @Test @Config(qualifiers = "w411dp-h800dp-xhdpi", fontScale = 1.3f) fun largeText() = check()
     @Test @Config(qualifiers = "w360dp-h690dp-xhdpi", fontScale = 1.5f) fun smallPhoneLargeText() = check()
+}
+
+class CardFitChoicesTest : CardFit() {
+    @Test @Config(qualifiers = "w448dp-h884dp-xhdpi") fun mandarinFirst() = check(Lang.Mandarin)
+    @Test @Config(qualifiers = "w360dp-h690dp-xhdpi") fun onlyEnglish() = check(mandarin = false)
+    @Test @Config(qualifiers = "w360dp-h690dp-xhdpi") fun onlyMandarin() = check(Lang.Mandarin, english = false)
 }

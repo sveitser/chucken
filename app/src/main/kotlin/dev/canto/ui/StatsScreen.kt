@@ -1,6 +1,11 @@
 package dev.canto.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -25,27 +31,35 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.canto.DayStats
 import dev.canto.Stats
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @Composable
 fun StatsScreen(stats: Stats?, onBack: () -> Unit) {
     Scaffold(topBar = {
         TopAppBar(
-            title = { Text("Stats") },
-            navigationIcon = { IconButton(onBack) { Icon(Icons.Back, "Back") } },
+            title = { Text(strings.stats) },
+            navigationIcon = { IconButton(onBack) { Icon(Icons.Back, strings.back) } },
         )
     }) { insets ->
         if (stats == null) return@Scaffold
@@ -56,16 +70,16 @@ fun StatsScreen(stats: Stats?, onBack: () -> Unit) {
             Vocabulary(stats)
             val today = stats.days.last()
             Tiles(
-                Triple("Cards studied", "${stats.studied}", "of ${"%,d".format(Locale.ENGLISH, stats.cards)}"),
-                Triple("Time studied", duration(stats.millis), "${duration(today.millis)} today"),
+                Triple(strings.studied, "${stats.studied}", strings.ofCards(stats.cards)),
+                Triple(strings.time, duration(stats.millis), strings.timeToday(duration(today.millis))),
             )
             Tiles(
-                Triple("Streak", if (stats.streak == 1) "1 day" else "${stats.streak} days", if (today.reviews > 0) "Today included" else "Not studied today"),
-                Triple("Knew it", if (stats.reviews == 0) "–" else "${(100.0 * stats.ticks / stats.reviews).roundToInt()}%", "of ${stats.reviews} answers"),
+                Triple(strings.streak, strings.days(stats.streak), if (today.reviews > 0) strings.todayIncluded else strings.todayMissing),
+                Triple(strings.knew, if (stats.reviews == 0) "–" else "${(100.0 * stats.ticks / stats.reviews).roundToInt()}%", strings.ofAnswers(stats.reviews)),
             )
             Tiles(
-                Triple("Solid", "${stats.solid}", "known for 3+ weeks"),
-                Triple("Due by tomorrow", "${stats.dueTomorrow}", "cards to review"),
+                Triple(strings.solid, "${stats.solid}", strings.solidDetail),
+                Triple(strings.due, "${stats.dueTomorrow}", strings.dueDetail),
             )
             Days(stats.days)
         }
@@ -77,16 +91,76 @@ private fun Vocabulary(stats: Stats) {
     val scheme = MaterialTheme.colorScheme
     Surface(shape = RoundedCornerShape(36.dp), color = scheme.tertiaryContainer, contentColor = scheme.onTertiaryContainer) {
         Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Estimated vocabulary", style = MaterialTheme.typography.titleMedium)
+            Text(strings.vocabulary, style = MaterialTheme.typography.titleMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("${stats.words}", Modifier.alignByBaseline(), style = MaterialTheme.typography.displayLarge)
-                Text(if (stats.words == 1) "word" else "words", Modifier.alignByBaseline(), style = MaterialTheme.typography.headlineSmall)
+                Text(strings.words(stats.words), Modifier.alignByBaseline(), style = MaterialTheme.typography.headlineSmall)
             }
             Text(
-                "They make up about ${(100 * stats.speech).roundToInt()}% of everyday Hong Kong speech.",
+                strings.share((100 * stats.speech).roundToInt()),
                 style = MaterialTheme.typography.bodyLarge,
             )
+            // One day is no line.
+            if (stats.growth.size > 1) Growth(stats.growth)
         }
+    }
+}
+
+/** Words known by day. Touching the graph picks a day, today at first. */
+@Composable
+private fun Growth(points: List<Pair<Long, Int>>) {
+    var chosen by remember(points) { mutableIntStateOf(points.lastIndex) }
+    val ink = LocalContentColor.current
+    val panel = MaterialTheme.colorScheme.tertiaryContainer
+    val (first, last) = points.first().first to points.last().first
+    val described = strings.growth(points.first().second, strings.day(LocalDate.ofEpochDay(first)), points.last().second)
+    Canvas(
+        Modifier.fillMaxWidth().padding(top = 16.dp).height(120.dp)
+            .semantics { contentDescription = described }
+            .pointerInput(points) {
+                fun pick(x: Float) {
+                    val day = first + x / size.width * (last - first)
+                    chosen = points.indices.minBy { abs(points[it].first - day) }
+                }
+                awaitEachGesture {
+                    pick(awaitFirstDown().position.x)
+                    // Sideways only, so that the page still scrolls.
+                    horizontalDrag(awaitHorizontalTouchSlopOrCancellation(currentEvent.changes.first().id) { change, _ -> change.consume() }?.id ?: return@awaitEachGesture) {
+                        pick(it.position.x)
+                        it.consume()
+                    }
+                }
+            },
+    ) {
+        val dot = 5.dp.toPx()
+        val most = points.maxOf { it.second }.coerceAtLeast(1)
+        fun at(i: Int) = Offset(
+            dot + (size.width - 2 * dot) * (points[i].first - first) / (last - first),
+            size.height - (size.height - 2 * dot) * points[i].second / most,
+        )
+        val line = Path().apply { points.indices.forEach { i -> at(i).let { if (i == 0) moveTo(it.x, it.y) else lineTo(it.x, it.y) } } }
+        val area = Path().apply {
+            addPath(line)
+            lineTo(at(points.lastIndex).x, size.height)
+            lineTo(at(0).x, size.height)
+            close()
+        }
+        drawPath(area, ink.copy(alpha = 0.1f))
+        drawLine(ink.copy(alpha = 0.3f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
+        drawPath(line, ink, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        val mark = at(chosen)
+        if (chosen != points.lastIndex) drawLine(ink.copy(alpha = 0.3f), Offset(mark.x, 0f), Offset(mark.x, size.height), 1.dp.toPx())
+        drawCircle(panel, dot + 2.dp.toPx(), mark)
+        drawCircle(ink, dot, mark)
+    }
+    Row(Modifier.fillMaxWidth().clearAndSetSemantics {}, Arrangement.SpaceBetween) {
+        val style = MaterialTheme.typography.labelMedium
+        Text(strings.day(LocalDate.ofEpochDay(first)), style = style)
+        if (chosen != points.lastIndex) {
+            val (day, words) = points[chosen]
+            Text("${strings.day(LocalDate.ofEpochDay(day))}: $words ${strings.words(words)}", style = MaterialTheme.typography.labelLarge)
+        }
+        Text(strings.today, style = style)
     }
 }
 
@@ -119,14 +193,15 @@ private fun Days(days: List<DayStats>) {
     val scheme = MaterialTheme.colorScheme
     val most = days.maxOf { it.reviews }.coerceAtLeast(1)
     Panel {
-        Text("Answers a day", style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
-        Text("${name(day, days)}: ${answers(day)}, ${duration(day.millis)}", style = MaterialTheme.typography.titleMedium)
+        Text(strings.answersADay, style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
+        Text("${name(day, days)}: ${strings.answers(day.reviews)}, ${duration(day.millis)}", style = MaterialTheme.typography.titleMedium)
         Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(120.dp)) {
             days.forEach { d ->
+                val described = "${name(d, days)}: ${strings.answers(d.reviews)}"
                 Box(
                     Modifier.weight(1f).fillMaxHeight()
                         .selectable(d == day, interactionSource = null, indication = null) { chosen = d.day }
-                        .semantics { contentDescription = "${name(d, days)}: ${answers(d)}" },
+                        .semantics { contentDescription = described },
                     Alignment.BottomCenter,
                 ) {
                     if (d.reviews > 0) {
@@ -147,17 +222,9 @@ private fun Days(days: List<DayStats>) {
     }
 }
 
-private fun answers(day: DayStats) = if (day.reviews == 1) "1 answer" else "${day.reviews} answers"
-
+@Composable
 private fun name(day: DayStats, days: List<DayStats>) =
-    if (day == days.last()) "Today" else LocalDate.ofEpochDay(day.day).format(DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH))
+    if (day == days.last()) strings.today else strings.day(LocalDate.ofEpochDay(day.day))
 
-internal fun duration(millis: Long): String {
-    val minutes = (millis / 60_000.0).roundToInt()
-    return when {
-        millis == 0L -> "0 min"
-        minutes == 0 -> "under 1 min"
-        minutes < 60 -> "$minutes min"
-        else -> "${minutes / 60} h ${minutes % 60} min"
-    }
-}
+@Composable
+internal fun duration(millis: Long) = strings.duration((millis / 60_000.0).roundToInt(), millis > 0)

@@ -1,16 +1,20 @@
-"""build.py <cut>: turn cards.txt into deck rows and the cut clips into assets. Needs ToJyutping, opencc, pypinyin, jieba and ffmpeg.
+"""build.py <clips> <cut>: add the cards of cards.txt that are new to the deck, sort it from easy to hard, and note in sources.tsv
+where the app finds each clip: zip, start, size, first and last frame, steps of volume. Needs ToJyutping, pypinyin, jieba and what pool.py needs.
 
-Cards already in the deck, by their Cantonese, are left alone, so it can run again for new ones."""
-import concurrent.futures, os, re, subprocess, sys
+Cards already in the deck, by their Cantonese, keep their text, so it can run again for new ones."""
+import concurrent.futures, json, os, re, sys
 
 import jieba
 import opencc
+import pyarrow.parquet as pq
 import ToJyutping
 from pypinyin import Style, lazy_pinyin
 
+import find
+import pool
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.join(HERE, "../../app/src/main/assets")
-CUT = sys.argv[1]
 s2t = opencc.OpenCC("s2t")
 HAN = re.compile(r"[\u3400-\u9fff]")
 
@@ -75,31 +79,57 @@ def pinyin(text):
     return out.strip()
 
 
-def encode(job):
-    clip, card = job
-    chain = "highpass=f=70,loudnorm=I=-17:TP=-1.5,aresample=48000,afade=t=in:d=0.01"
-    subprocess.run(["ffmpeg", "-nostdin", "-y", "-v", "error", "-i", f"{CUT}/{clip.zfill(12)}.wav", "-af", chain, "-ac", "1", "-c:a", "libopus", "-b:a", "48k",
-                    "-map_metadata", "-1", f"{ASSETS}/voice/people/{card}.ogg"], check=True, timeout=30)
+def names(clips, chosen):
+    """The dataset's full names of clips."""
+    for path in find.tables(clips):
+        for name in pq.ParquetFile(path).read(columns=["audio_filename"])["audio_filename"].to_pylist():
+            clip = name.rsplit("/", 1)[1][:-4].lstrip("0")
+            if clip in chosen:
+                yield name, clip
 
 
 def main():
-    deck = f"{ASSETS}/deck.tsv"
-    rows = [l.rstrip("\n").split("\t") for l in open(deck)]
-    known = {r[5] for r in rows}
-    n = max([int(r[0][1:]) for r in rows if re.fullmatch(r"y\d+", r[0])], default=0)
-    new, jobs = [], []
-    for clip, cantonese, english, simplified, note in (l.rstrip("\n").split("|") for l in open(f"{HERE}/cards.txt")):
-        if cantonese in known:
-            continue
-        n += 1
-        new.append([f"y{n}", english, simplified, s2t.convert(simplified), pinyin(simplified), cantonese, jyutping(cantonese), note])
-        jobs.append((clip, f"y{n}"))
+    clips, out = sys.argv[1:3]
+    deck, sources = f"{ASSETS}/deck.tsv", f"{ASSETS}/sources.tsv"
+    head, *rows = [l.rstrip("\n").split("\t") for l in open(deck)]
+    ids = {r[5]: r[0] for r in rows}
+    n = max(int(r[0][1:]) for r in rows)
+    cards = [l.rstrip("\n").split("|") for l in open(f"{HERE}/cards.txt")]
+    for clip, cantonese, english, simplified, note in cards:
+        if cantonese not in ids:
+            n += 1
+            ids[cantonese] = f"y{n}"
+            rows.append([f"y{n}", english, simplified, s2t.convert(simplified), pinyin(simplified), cantonese, jyutping(cantonese), note])
+            print(*rows[-1][:1], cantonese, "|", rows[-1][6], "\n    ", rows[-1][3], "|", rows[-1][4])
+
+    cuts = {r["clip"].lstrip("0"): r for r in json.load(open(f"{out}/report.json"))}
+    level = {c[1]: pool.difficulty(c[1], cuts[c[0]]["seconds"]) for c in cards if c[0] in cuts}
+    # Easiest first. A card not cut this time keeps its place at the front.
+    rows.sort(key=lambda r: level.get(r[5], 0))
+    with open(deck, "w") as f:
+        f.writelines("\t".join(r) + "\n" for r in [head, *rows])
+
+    known = dict(l.split("\t", 1) for l in open(sources)) if os.path.exists(sources) else {}
+    card_of = {c[0]: ids[c[1]] for c in cards if c[0] in cuts}
+    # Where a clip is never changes, only how it is cut.
+    for clip, card in list(card_of.items()):
+        if card in known:
+            where = known[card].split("\t")[:3]
+            known[card] = "\t".join(map(str, (*where, cuts[clip]["first"], cuts[clip]["last"], cuts[clip]["steps"]))) + "\n"
+            del card_of[clip]
+    full = dict(names(clips, card_of))
+
+    def source(where):
+        name, path, offset, size, method = where
+        assert method == 8, name
+        cut = cuts[full[name]]
+        return card_of[full[name]], "\t".join(map(str, (path, find.data_start(path, offset), size, cut["first"], cut["last"], cut["steps"]))) + "\n"
+
     with concurrent.futures.ThreadPoolExecutor(4) as e:
-        list(e.map(encode, jobs))
-    with open(deck, "a") as f:
-        f.writelines("\t".join(r) + "\n" for r in new)
-    for r in new:
-        print(r[0], r[5], "|", r[6], "\n    ", r[3], "|", r[4])
+        known.update(e.map(source, find.locate(clips, full)))
+    with open(sources, "w") as f:
+        f.writelines(f"{r[0]}\t{known[r[0]]}" for r in rows)
 
 
-main()
+if __name__ == "__main__":
+    main()

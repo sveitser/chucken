@@ -12,7 +12,11 @@ Pick new cards from there, or look for a topic:
 3. `cut.py clips asr cut` cuts each clip to its card, listens again and lists the worst matches first (`asr/` holds
    `model.int8.onnx` and `tokens.txt` of `csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17`). Much of what differs is only spelling. A word that
    comes back different and also makes sense needs somebody to listen: 抵 went in as 大 that way.
-4. `build.py cut` adds the cards that are not in the deck yet, with readings and audio. Proofread those; later corrections go in `deck.tsv`.
+4. `build.py clips cut` adds the cards that are not in the deck yet, with readings, sorts the deck from easy to hard, and writes to `sources.tsv`
+   where the app finds each clip and how to cut it. Proofread the new cards; later corrections go in `deck.tsv`.
+
+No audio goes into this repository. The app fetches the original clips and cuts them itself, between MP3 frames and without decoding,
+the way `mp3.py` does here. The dataset's version is pinned in `find.py` and `Recordings.kt`; change both together.
 
 The Mandarin uses the word it shares with the Cantonese wherever that is also normal Mandarin with the same meaning, since shared
 characters are easier to remember.

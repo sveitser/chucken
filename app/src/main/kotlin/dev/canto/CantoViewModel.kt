@@ -35,6 +35,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     private val dao = (app as CantoApp).database.dao()
     private val store = SettingsStore(app)
     private val speaker = Speaker(app)
+    val recordings = (app as CantoApp).recordings
 
     /** Null until the stored settings have been read, so nothing flashes in the wrong theme. */
     val settings: StateFlow<Settings?> = store.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -242,7 +243,8 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun autoSpeak(lang: Lang) {
         val card = _study.value.session?.current ?: return
-        if (settings.value?.autoSpeak == true) speak(card, lang)
+        val settings = settings.value ?: return
+        if (settings.autoSpeak && settings.speaks(lang)) speak(card, lang)
     }
 
     fun speak(card: Card, lang: Lang) {
@@ -252,7 +254,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
             card.spoken(lang),
             lang,
             settings,
-            recording = card.recording.takeIf { lang == Lang.Cantonese },
+            recording = if (lang == Lang.Cantonese) recordings.file(card) else null,
         )
     }
 
@@ -263,7 +265,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun source(card: Card, settings: Settings) =
-        if (settings.recordings && card.recording != null) Source.Person else Source.Phone
+        if (settings.recordings && recordings.file(card) != null) Source.Person else Source.Phone
 
     /** Keeps [uri] up to date from now on. */
     fun chooseBackupFile(uri: Uri) {

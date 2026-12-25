@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 
-data class VoiceOption(val name: String, val label: String, val network: Boolean, val installed: Boolean)
+data class VoiceOption(val name: String, val number: Int, val network: Boolean, val installed: Boolean, val taiwan: Boolean = false)
 
 data class EngineOption(val name: String, val label: String)
 
@@ -33,7 +33,7 @@ data class SpeechState(
     fun lacks(lang: Lang) = ready && voices[lang].orEmpty().none { it.installed }
 }
 
-/** Plays the deck's recordings, and Android's text to speech, narrowed to Cantonese and Mandarin, for the rest. */
+/** Plays the recordings, and Android's text to speech, narrowed to Cantonese and Mandarin, for the rest. */
 class Speaker(private val context: Context) {
     private val _state = MutableStateFlow(SpeechState())
     val state: StateFlow<SpeechState> = _state.asStateFlow()
@@ -97,10 +97,10 @@ class Speaker(private val context: Context) {
         _state.value = _state.value.copy(speaking = lang)
     }
 
-    /** [recording] is an asset to play instead, if the settings allow it and it can be played. */
-    fun speak(text: String, lang: Lang, settings: Settings, recording: String? = null) {
+    /** [recording] is a file to play instead, if the settings allow it and it can be played. */
+    fun speak(text: String, lang: Lang, settings: Settings, recording: File? = null) {
         stop()
-        if (settings.recordings && recording != null && play(lang, settings.speed, { setAsset(recording) })) return
+        if (settings.recordings && recording != null && play(lang, settings.speed, { setDataSource(recording.path) })) return
         val tts = tts
         if (tts == null || !_state.value.ready) {
             pending = { speak(text, lang, settings) }
@@ -122,9 +122,9 @@ class Speaker(private val context: Context) {
      * Like [speak], but returns once it has been said, and whether it could be. The speech engine only writes a file here, as
      * Android may silence sound that comes from another app's process while this one is not on screen.
      */
-    suspend fun say(text: String, lang: Lang, settings: Settings, recording: String? = null): Boolean {
+    suspend fun say(text: String, lang: Lang, settings: Settings, recording: File? = null): Boolean {
         stop()
-        if (settings.recordings && recording != null && playToEnd(lang, settings.speed) { setAsset(recording) }) return true
+        if (settings.recordings && recording != null && playToEnd(lang, settings.speed) { setDataSource(recording.path) }) return true
         if (text.isBlank()) return false
         val file = File(context.cacheDir, "speech.wav")
         val rendered = withTimeoutOrNull(RENDER_TIMEOUT) {
@@ -142,8 +142,6 @@ class Speaker(private val context: Context) {
         caller.invokeOnCancellation { silence() }
         if (!play(lang, speed, source) { caller.resume(true) }) caller.resume(false)
     }
-
-    private fun MediaPlayer.setAsset(asset: String) = context.assets.openFd(asset).use { setDataSource(it) }
 
     private fun play(lang: Lang, speed: Float, source: MediaPlayer.() -> Unit, onEnd: () -> Unit = {}): Boolean {
         val player = MediaPlayer()
@@ -231,12 +229,12 @@ class Speaker(private val context: Context) {
             return real
                 .sortedWith(compareBy({ it.isNetworkConnectionRequired }, { it.locale.country in setOf("TW", "TWN") }, { it.name }))
                 .mapIndexed { i, voice ->
-                    val region = if (lang == Lang.Mandarin && voice.locale.country in setOf("TW", "TWN")) " (Taiwan)" else ""
                     VoiceOption(
                         name = voice.name,
-                        label = "Voice ${i + 1}$region",
+                        number = i + 1,
                         network = voice.isNetworkConnectionRequired,
                         installed = TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in voice.features.orEmpty(),
+                        taiwan = lang == Lang.Mandarin && voice.locale.country in setOf("TW", "TWN"),
                     )
                 }
         }

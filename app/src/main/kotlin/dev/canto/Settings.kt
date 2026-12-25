@@ -24,10 +24,15 @@ data class Settings(
     val yale: Boolean = false,
     val font: CardFont = CardFont.Sans,
     val traditionalMandarin: Boolean = false,
+    /** What says the meaning. At least one does. */
+    val english: Boolean = true,
+    val mandarin: Boolean = true,
+    /** Not the phone's language, so that it only changes when asked to. */
+    val language: Interface = Interface.English,
     val theme: ThemeMode = ThemeMode.System,
     val autoSpeak: Boolean = true,
     val speed: Float = 0.8f,
-    /** Play the recordings that come with the deck rather than the phone's Cantonese voice. */
+    /** Play the deck's recordings rather than the phone's Cantonese voice. */
     val recordings: Boolean = true,
     /** The languages played on the road, at least one, and which of two comes first. */
     val roadPlays: Set<Lang> = Lang.entries.toSet(),
@@ -39,7 +44,10 @@ data class Settings(
     val mandarinVoice: String? = null,
 ) {
     /** The languages to play on the road, in order. */
-    val road get() = Lang.entries.filter { it in roadPlays }.sortedBy { it != roadFirst }
+    val road get() = Lang.entries.filter { it in roadPlays && (mandarin || it != Lang.Mandarin) }.sortedBy { it != roadFirst }.ifEmpty { listOf(Lang.Cantonese) }
+
+    /** Mandarin that is not on the cards is not spoken either. */
+    fun speaks(lang: Lang) = lang == Lang.Cantonese || mandarin
 
     fun voice(lang: Lang) = if (lang == Lang.Cantonese) cantoneseVoice else mandarinVoice
 
@@ -135,6 +143,9 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             yale = prefs[YALE] ?: default.yale,
             font = prefs[FONT].toEnum(default.font),
             traditionalMandarin = prefs[TRADITIONAL] ?: default.traditionalMandarin,
+            english = prefs[ENGLISH] ?: default.english,
+            mandarin = prefs[MANDARIN] ?: default.mandarin,
+            language = prefs[LANGUAGE].toEnum(default.language),
             theme = prefs[THEME].toEnum(default.theme),
             autoSpeak = prefs[AUTO_SPEAK] ?: default.autoSpeak,
             speed = prefs[SPEED] ?: default.speed,
@@ -156,6 +167,9 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         prefs[YALE] = s.yale
         prefs[FONT] = s.font.name
         prefs[TRADITIONAL] = s.traditionalMandarin
+        prefs[ENGLISH] = s.english
+        prefs[MANDARIN] = s.mandarin
+        prefs[LANGUAGE] = s.language.name
         prefs[THEME] = s.theme.name
         prefs[AUTO_SPEAK] = s.autoSpeak
         prefs[SPEED] = s.speed
@@ -176,6 +190,9 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val YALE = booleanPreferencesKey("yale")
         val FONT = stringPreferencesKey("font")
         val TRADITIONAL = booleanPreferencesKey("traditionalMandarin")
+        val ENGLISH = booleanPreferencesKey("english")
+        val MANDARIN = booleanPreferencesKey("mandarin")
+        val LANGUAGE = stringPreferencesKey("language")
         val THEME = stringPreferencesKey("theme")
         val AUTO_SPEAK = booleanPreferencesKey("autoSpeak")
         val SPEED = floatPreferencesKey("speed")

@@ -58,7 +58,7 @@ class RoadService : Service() {
         audio = getSystemService(AudioManager::class.java)
         awake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "canto:road").apply { setReferenceCounted(false) }
         getSystemService(NotificationManager::class.java)
-            .createNotificationChannel(NotificationChannel(CHANNEL, "On the road", NotificationManager.IMPORTANCE_LOW))
+            .createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.road), NotificationManager.IMPORTANCE_LOW))
         session = MediaSession(this, "Canto").apply {
             setCallback(object : MediaSession.Callback() {
                 override fun onPlay() = road.play()

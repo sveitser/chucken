@@ -17,6 +17,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.test.core.app.ApplicationProvider
+import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -47,6 +48,10 @@ class AppTest {
                 store.setBackupFile(null)
                 store.allow(Lang.Cantonese, studyDay(), 0)
             }
+            // As if they had been downloaded.
+            val app = ApplicationProvider.getApplicationContext<CantoApp>()
+            val dir = File(app.filesDir, "recordings").also { it.mkdirs() }
+            app.assets.open(Clip.ASSET).bufferedReader().useLines { Clip.parse(it) }.forEach { File(dir, it.file).writeText("") }
         }
     }
 
@@ -286,7 +291,8 @@ class AppTest {
     fun turnsTheCardAround() {
         waitFor("Study")
         compose.onNodeWithContentDescription("Settings").performClick()
-        compose.onNodeWithText("Mandarin").performScrollTo().performClick()
+        // The first is for the front of the card, the second for the meaning.
+        compose.onAllNodes(hasText("Mandarin"))[0].performScrollTo().performClick()
         back()
         waitFor("Study")
         compose.onNodeWithText("Study").performClick()
@@ -343,6 +349,53 @@ class AppTest {
         back()
         waitFor("On the road")
         assertEquals(RoadState(), app.road.state.value)
+    }
+
+    @Test
+    fun changesTheLanguageOfTheApp() {
+        waitFor("Study")
+        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.onAllNodes(hasText("繁體"))[1].performScrollTo().performClick()
+        waitFor("設定")
+        compose.onNodeWithContentDescription("返回").performClick()
+        waitFor("開始學習")
+        compose.onNodeWithText("開始學習").performClick()
+        waitFor("顯示意思")
+        // The cards stay as they are.
+        compose.onNodeWithText("顯示意思").performClick()
+        compose.onNodeWithText(first.english).assertIsDisplayed()
+        compose.onNodeWithText(first.simplified, substring = true).assertExists()
+    }
+
+    @Test
+    fun showsOnlyTheMeaningYouWant() {
+        val store = SettingsStore(ApplicationProvider.getApplicationContext<CantoApp>())
+        fun waitForMeaning(english: Boolean, mandarin: Boolean) =
+            compose.waitUntil(5_000) { compose.waitForIdle(); runBlocking { store.settings.first() }.let { it.english == english && it.mandarin == mandarin } }
+        waitFor("Study")
+        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.onAllNodes(hasText("Mandarin"))[1].performScrollTo().performClick()
+        waitForMeaning(english = true, mandarin = false)
+        // One always stays on. Without Mandarin the card's other side is called English too.
+        compose.onAllNodes(hasText("English"))[1].performScrollTo().performClick()
+        waitForMeaning(english = true, mandarin = false)
+        back()
+        startStudy()
+        compose.onNodeWithText("Show meaning").performClick()
+        compose.onNodeWithText(first.english).assertIsDisplayed()
+        compose.onNodeWithText(first.pinyin).assertDoesNotExist()
+
+        back()
+        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.onNodeWithText("Mandarin").performScrollTo().performClick()
+        waitForMeaning(english = true, mandarin = true)
+        compose.onAllNodes(hasText("English"))[0].performScrollTo().performClick()
+        waitForMeaning(english = false, mandarin = true)
+        back()
+        waitFor("Study")
+        compose.onNodeWithText("Study").performClick()
+        waitFor(first.pinyin)
+        compose.onNodeWithText(first.english).assertDoesNotExist()
     }
 
     @Test

@@ -47,7 +47,7 @@ internal fun rememberCardText(card: Card, settings: Settings, front: Lang, width
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val density = LocalDensity.current
     val type = MaterialTheme.typography
-    return remember(card, settings.font, settings.yale, settings.traditionalMandarin, front, width, usual, most, density, type) {
+    return remember(card, settings.font, settings.yale, settings.traditionalMandarin, settings.english, settings.mandarin, front, width, usual, most, density, type) {
         val text = CardText(card, settings, width, measurer, density, type)
         text to text.fit(front, usual, most)
     }
@@ -68,9 +68,10 @@ internal class CardText(
 
     val syllables = Romanization.align(card.cantonese, card.jyutping, settings.yale)
     val jyutping = Romanization.show(card.jyutping, settings.yale)
-    private val simplified = if (settings.traditionalMandarin && card.traditional.isNotBlank()) card.traditional else card.simplified
+    private val characters = card.mandarin(settings)
+    val english = card.english(settings)
     private val hongKong = hanStyle(settings.font, HONG_KONG)
-    private val mandarin = hanStyle(settings.font, if (simplified === card.simplified) MAINLAND else TAIWAN).copy(lineBreak = LineBreak.Heading)
+    private val mandarin = hanStyle(settings.font, if (characters === card.simplified) MAINLAND else TAIWAN).copy(lineBreak = LineBreak.Heading)
 
     /** Widths per dp of character size, or of reading size. */
     private val cells = syllables?.map { s ->
@@ -141,9 +142,11 @@ internal class CardText(
             if (lang == Lang.Cantonese) {
                 add(cantoneseHeight(s.glyph, s.text, width))
             } else {
-                add(tall(card.english, english(place, s.text), width))
-                add(tall(s.mandarin, mandarin(s.glyph), width))
-                add(tall(card.pinyin, pinyin(place, s.text), if (place == Place.Face) width - MARK_ROOM else width))
+                if (english.isNotEmpty()) add(tall(english, english(place, s.text), width))
+                if (s.mandarin.isNotEmpty()) {
+                    add(tall(s.mandarin, mandarin(s.glyph), width))
+                    add(tall(card.pinyin, pinyin(place, s.text), if (place == Place.Face) width - MARK_ROOM else width))
+                }
             }
             if (s.note) add(tall(card.note, note(s.text), width - MARK_ROOM))
         }
@@ -157,8 +160,8 @@ internal class CardText(
         text = text,
         pad = if (place == Place.Strip) 12.dp else (24.dp * text).coerceAtLeast(16.dp),
         gap = if (place == Place.Strip) 4.dp else 20.dp * text * text,
-        mandarin = simplified,
-        note = note && card.note.isNotEmpty(),
+        mandarin = characters,
+        note = note && card.note(settings).isNotEmpty(),
     )
 
     /** The largest characters with which everything fits in [room], or null if none do. */
@@ -183,8 +186,9 @@ internal class CardText(
             val count = cells?.sumOf { (latin, share) -> if (latin) ceil(share).toInt() else 1 } ?: card.cantonese.length
             return grow(least, listOf(count), cellGap(text))
         }
-        val phrases = simplified.split(Regex("(?<=[，。？！：])(?=.)"))
-        val joined = grow(least, listOf(simplified.length), 0.dp)
+        if (characters.isEmpty()) return least
+        val phrases = characters.split(Regex("(?<=[，。？！：])(?=.)"))
+        val joined = grow(least, listOf(characters.length), 0.dp)
         val apart = least.copy(mandarin = phrases.joinToString("\n"))
         if (phrases.size == 1 || tall(lang, place, apart) > height) return joined
         // A line for each phrase reads better, unless many short ones make the characters small.

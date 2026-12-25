@@ -34,6 +34,8 @@ fun RoadScreen(
     state: RoadState,
     speech: SpeechState,
     settings: Settings,
+    /** Whether the card has a recording on the phone. */
+    recorded: Boolean,
     onPlay: () -> Unit,
     onPause: () -> Unit,
     onPrevious: () -> Unit,
@@ -42,10 +44,10 @@ fun RoadScreen(
     onBack: () -> Unit,
 ) {
     Scaffold(topBar = {
-        TopAppBar(title = { Text("On the road") }, navigationIcon = { IconButton(onBack) { Icon(Icons.Back, "Back") } })
+        TopAppBar(title = { Text(strings.road) }, navigationIcon = { IconButton(onBack) { Icon(Icons.Back, strings.back) } })
     }) { insets ->
         Column(Modifier.fillMaxSize().padding(insets).padding(bottom = 8.dp)) {
-            val lacking = settings.road.filter { speech.lacks(it) && !(it == Lang.Cantonese && settings.recordings) }
+            val lacking = settings.road.filter { speech.lacks(it) && !(it == Lang.Cantonese && settings.recordings && recorded) }
             if (lacking.isNotEmpty()) MissingVoice(lacking.first())
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val card = state.card
@@ -58,17 +60,19 @@ fun RoadScreen(
                 }
             }
             if (state.silent) {
-                Text("Nothing could be played. Check the voices in Settings.", Modifier.padding(horizontal = 32.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.error)
+                Text(strings.silent, Modifier.padding(horizontal = 32.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.error)
             }
             Row(Modifier.fillMaxWidth().height(104.dp), Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
-                FilledTonalIconButton(onPrevious, Modifier.size(72.dp)) { Icon(Icons.Previous, "Previous card", Modifier.size(32.dp)) }
+                FilledTonalIconButton(onPrevious, Modifier.size(72.dp)) { Icon(Icons.Previous, strings.previous, Modifier.size(32.dp)) }
                 FilledIconButton(if (state.playing) onPause else onPlay, Modifier.size(88.dp)) {
-                    if (state.playing) Icon(Icons.Pause, "Pause", Modifier.size(44.dp)) else Icon(Icons.Play, "Play", Modifier.size(44.dp))
+                    if (state.playing) Icon(Icons.Pause, strings.pause, Modifier.size(44.dp)) else Icon(Icons.Play, strings.play, Modifier.size(44.dp))
                 }
-                FilledTonalIconButton(onNext, Modifier.size(72.dp)) { Icon(Icons.Skip, "Next card", Modifier.size(32.dp)) }
+                FilledTonalIconButton(onNext, Modifier.size(72.dp)) { Icon(Icons.Skip, strings.next, Modifier.size(32.dp)) }
             }
-            Column(Modifier.padding(horizontal = 24.dp)) {
-                Options("Play", Lang.entries, { it in settings.roadPlays }, Lang::name) { lang ->
+            // Without Mandarin on the cards there is nothing to choose.
+            if (settings.mandarin) Column(Modifier.padding(horizontal = 24.dp)) {
+                val name = strings::lang
+                Options(strings.roadPlays, Lang.entries, { it in settings.roadPlays }, name) { lang ->
                     onChange {
                         val plays = if (lang in it.roadPlays) it.roadPlays - lang else it.roadPlays + lang
                         // Without either there would be nothing to hear.
@@ -78,7 +82,7 @@ fun RoadScreen(
                 // Keeps its place, so that the card above does not jump.
                 Box(Modifier.height(60.dp)) {
                     if (settings.roadPlays.size > 1) {
-                        Choice("First", Lang.entries, settings.roadFirst, Lang::name) { lang -> onChange { it.copy(roadFirst = lang) } }
+                        Choice(strings.roadFirst, Lang.entries, settings.roadFirst, name) { lang -> onChange { it.copy(roadFirst = lang) } }
                     }
                 }
             }

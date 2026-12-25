@@ -27,8 +27,6 @@ import dev.canto.Backup
 import dev.canto.BackupFile
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlinx.coroutines.launch
 
 /** [onRead] gives null for a file that is no backup. */
@@ -41,39 +39,40 @@ fun BackupSection(
     onRestore: suspend (Backup) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    val strings = strings
     var found by remember { mutableStateOf<Backup?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     val create = rememberLauncherForActivityResult(CreateDocument("application/json")) { uri -> if (uri != null) onChoose(uri) }
     val open = rememberLauncherForActivityResult(OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             found = onRead(uri)
-            if (found == null) message = "That file is not a Canto backup, or it was cut short. Nothing was changed."
+            if (found == null) message = strings.notABackup
         }
     }
-    Group("Backup") {
+    Group(strings.backup) {
         Row(
             Modifier.fillMaxWidth().clickable { create.launch("canto-backup.json") }.heightIn(min = 60.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-                Text("Keep a backup file", style = MaterialTheme.typography.bodyLarge)
+                Text(strings.keepBackup, style = MaterialTheme.typography.bodyLarge)
                 val failed = file?.failed == true
                 Text(
                     when {
-                        file == null -> "Choose a place once, like Google Drive. It is updated whenever you leave the app."
-                        failed -> "Could not save. Tap to choose a file again."
-                        file.savedAt == 0L -> "Saving"
-                        else -> "Saved ${TIME.format(Instant.ofEpochMilli(file.savedAt).atZone(ZoneId.systemDefault()))}"
+                        file == null -> strings.chooseBackup
+                        failed -> strings.backupFailed
+                        file.savedAt == 0L -> strings.saving
+                        else -> strings.saved(Instant.ofEpochMilli(file.savedAt).atZone(ZoneId.systemDefault()))
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (file != null) TextButton(onStop) { Text("Stop") }
+            if (file != null) TextButton(onStop) { Text(strings.stop) }
         }
-        LinkRow("Restore from a file") { open.launch(arrayOf("*/*")) }
+        LinkRow(strings.restore) { open.launch(arrayOf("*/*")) }
         Text(
-            "Android also saves your progress to your Google account about once a day, if backup is on in the phone's settings.",
+            strings.googleBackup,
             Modifier.padding(top = 4.dp, bottom = 12.dp),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -83,27 +82,25 @@ fun BackupSection(
         val studied = backup.reviews.distinctBy { it.cardKey }.size
         AlertDialog(
             onDismissRequest = { found = null },
-            title = { Text("Replace your progress?") },
-            text = { Text("The backup has $studied studied cards and ${backup.cards.size} of your own. It replaces everything in the app now.") },
+            title = { Text(strings.replaceTitle) },
+            text = { Text(strings.replaceText(studied, backup.cards.size)) },
             confirmButton = {
                 TextButton({
                     found = null
                     scope.launch {
                         onRestore(backup)
-                        message = "Your backup is restored."
+                        message = strings.restored
                     }
-                }) { Text("Replace") }
+                }) { Text(strings.replace) }
             },
-            dismissButton = { TextButton({ found = null }) { Text("Cancel") } },
+            dismissButton = { TextButton({ found = null }) { Text(strings.cancel) } },
         )
     }
     message?.let {
         AlertDialog(
             onDismissRequest = { message = null },
             text = { Text(it) },
-            confirmButton = { TextButton({ message = null }) { Text("OK") } },
+            confirmButton = { TextButton({ message = null }) { Text(strings.ok) } },
         )
     }
 }
-
-private val TIME = DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.ENGLISH)

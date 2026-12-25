@@ -82,6 +82,8 @@ fun StudyScreen(
     study: StudyState,
     speech: SpeechState,
     settings: Settings,
+    /** Whether the card has a recording on the phone. */
+    recorded: Boolean,
     onReveal: () -> Unit,
     onGrade: (Boolean) -> Unit,
     onUndo: () -> Unit,
@@ -104,7 +106,7 @@ fun StudyScreen(
                 session.current?.let { if (it.key !in problems) onReport(it) }
                 marking = !marking
             }, onRemove, onBack)
-            if (speech.lacks(Lang.Cantonese) && !(settings.recordings && session.current?.recording != null)) MissingVoice(Lang.Cantonese)
+            if (speech.lacks(Lang.Cantonese) && !(settings.recordings && recorded)) MissingVoice(Lang.Cantonese)
             val card = session.current
             if (card == null) {
                 Done(session, study.moreNew, onMore, onStats, Modifier.weight(1f))
@@ -144,7 +146,7 @@ private fun TopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        IconButton(onBack) { Icon(Icons.Back, "Back") }
+        IconButton(onBack) { Icon(Icons.Back, strings.back) }
         val total = session.done + session.queue.size
         LinearProgressIndicator(
             progress = { if (total == 0) 1f else session.done.toFloat() / total },
@@ -153,18 +155,18 @@ private fun TopBar(
             drawStopIndicator = {},
         )
         Text(
-            "${session.queue.size} left",
+            strings.leftToday(session.queue.size),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row {
-            IconButton(onUndo, enabled = canUndo) { Icon(Icons.Undo, "Undo last grade") }
+            IconButton(onUndo, enabled = canUndo) { Icon(Icons.Undo, strings.undo) }
             if (reported != null) {
                 IconButton(onProblem) {
-                    if (reported) Icon(Icons.Flagged, "Mark what is wrong", tint = MaterialTheme.colorScheme.error)
-                    else Icon(Icons.Flag, "Report a problem")
+                    if (reported) Icon(Icons.Flagged, strings.markWrong, tint = MaterialTheme.colorScheme.error)
+                    else Icon(Icons.Flag, strings.report)
                 }
-                IconButton(onRemove) { Icon(Icons.Remove, "Remove from deck") }
+                IconButton(onRemove) { Icon(Icons.Remove, strings.remove) }
             }
         }
     }
@@ -193,15 +195,15 @@ private fun MarkBar(marks: Marks, onTakeBack: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Tap what's wrong", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Text(strings.tapWrong, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
         val voice = Part(Field.Voice)
         FilterChip(
-            voice in marks.parts, { marks.onMark(voice) }, { Text("Voice") },
+            voice in marks.parts, { marks.onMark(voice) }, { Text(strings.voice) },
             colors = FilterChipDefaults.filterChipColors(
                 selectedContainerColor = MaterialTheme.colorScheme.error, selectedLabelColor = MaterialTheme.colorScheme.onError,
             ),
         )
-        TextButton(onTakeBack) { Text("Unflag") }
+        TextButton(onTakeBack) { Text(strings.unflag) }
     }
 }
 
@@ -215,8 +217,8 @@ internal fun MissingVoice(lang: Lang) {
         modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
     ) {
         Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("No ${lang.name} voice on this phone", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-            TextButton({ openSpeechSettings(context) }) { Text("Get one") }
+            Text(strings.noVoice(lang), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            TextButton({ openSpeechSettings(context) }) { Text(strings.getVoice) }
         }
     }
 }
@@ -255,14 +257,14 @@ internal fun CardPanels(
     val seam = 12.dp
     Column(Modifier.height(fit.panels).fillMaxWidth().padding(horizontal = 16.dp)) {
         val leadShape = if (revealed) RoundedCornerShape(outer, outer, seam, seam) else RoundedCornerShape(outer)
-        Panel(front, speech.speaking == front, { onSpeak(card, front) }, Modifier.height(lead), leadShape, card.texts(front, settings)) {
+        Panel(front, speech.speaking == front, { onSpeak(card, front) }.takeIf { settings.speaks(front) }, Modifier.height(lead), leadShape, card.texts(front, settings)) {
             if (revealed) Strip(card, front, text, fit.lead, marks) else Face(card, front, text, fit.front, marks)
         }
         val rest = fit.panels - lead - SEAM
         if (revealed && rest > 0.dp) {
             Spacer(Modifier.height(SEAM))
             val shape = RoundedCornerShape(seam, seam, outer, outer)
-            Panel(answer, speech.speaking == answer, { onSpeak(card, answer) }, Modifier.height(rest), shape, card.texts(answer, settings)) {
+            Panel(answer, speech.speaking == answer, { onSpeak(card, answer) }.takeIf { settings.speaks(answer) }, Modifier.height(rest), shape, card.texts(answer, settings)) {
                 // Sized for its final height, so the text does not grow while the panel does.
                 Face(card, answer, text, fit.answer, marks)
             }
@@ -277,7 +279,8 @@ internal fun CardPanels(
 private fun Panel(
     lang: Lang,
     speaking: Boolean,
-    onPlay: () -> Unit,
+    /** Null when it has no voice. */
+    onPlay: (() -> Unit)?,
     modifier: Modifier,
     shape: RoundedCornerShape,
     texts: List<String>,
@@ -285,11 +288,11 @@ private fun Panel(
 ) {
     val colors = langColors(lang)
     Surface(modifier.fillMaxWidth(), shape = shape, color = colors.panel, contentColor = colors.ink) {
-        PlayOrCopy("Play ${lang.name}", onPlay, texts, Modifier.fillMaxSize()) {
+        PlayOrCopy(strings.playLang(lang), onPlay, texts, Modifier.fillMaxSize()) {
             content()
-            Icon(
+            if (onPlay != null) Icon(
                 Icons.Speak,
-                if (speaking) "Playing" else null,
+                if (speaking) strings.playing else null,
                 Modifier.align(Alignment.BottomEnd).padding(20.dp).size(28.dp),
                 tint = if (speaking) colors.button else colors.ink.copy(alpha = 0.45f),
             )
@@ -351,10 +354,11 @@ private fun CantoneseText(card: Card, text: CardText, sizes: Sizes, marks: Marks
     }
 }
 
-/** The English, the characters and the pinyin, as three items of the panel's column. */
+/** The English, the characters and the pinyin, as items of the panel's column. */
 @Composable
 private fun MandarinText(card: Card, text: CardText, sizes: Sizes, place: Place, marks: Marks?) {
-    Text(card.english, Modifier.mark(marks, ENGLISH), marks.ink(ENGLISH), style = text.english(place, sizes.text))
+    if (text.english.isNotEmpty()) Text(text.english, Modifier.mark(marks, ENGLISH), marks.ink(ENGLISH), style = text.english(place, sizes.text))
+    if (sizes.mandarin.isEmpty()) return
     Text(sizes.mandarin, Modifier.mark(marks, MANDARIN), marks.ink(MANDARIN), style = text.mandarin(sizes.glyph))
     // On a full panel, clear of the speaker mark, which a long card reaches down to.
     val clear = if (place == Place.Face) Modifier.padding(end = MARK_ROOM) else Modifier
@@ -377,7 +381,7 @@ private fun Actions(session: Session, revealed: Boolean, onReveal: () -> Unit, o
                 colors = ButtonDefaults.buttonColors(answer.panel, answer.ink),
             ) {
                 Text(
-                    if (session.front == Lang.Cantonese) "Show meaning" else "Show Cantonese",
+                    if (session.front == Lang.Cantonese) strings.showMeaning else strings.showCantonese,
                     style = MaterialTheme.typography.headlineSmall,
                 )
             }
@@ -385,22 +389,15 @@ private fun Actions(session: Session, revealed: Boolean, onReveal: () -> Unit, o
         }
         val scheme = MaterialTheme.colorScheme
         val days = remember(session) { Fsrs.intervalDays(session.grade(true).memory) }
-        GradeButton("Cross, I missed it", "again soon", Icons.Cross, scheme.errorContainer, scheme.onErrorContainer, Modifier.weight(1f)) {
+        GradeButton(strings.cross, strings.soon, Icons.Cross, scheme.errorContainer, scheme.onErrorContainer, Modifier.weight(1f)) {
             haptics.performHapticFeedback(HapticFeedbackType.Reject)
             onGrade(false)
         }
-        GradeButton("Tick, I knew it", inDays(days), Icons.Tick, scheme.secondaryContainer, scheme.onSecondaryContainer, Modifier.weight(1f)) {
+        GradeButton(strings.tick, strings.inDays(days), Icons.Tick, scheme.secondaryContainer, scheme.onSecondaryContainer, Modifier.weight(1f)) {
             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
             onGrade(true)
         }
     }
-}
-
-internal fun inDays(days: Int) = when {
-    days == 1 -> "tomorrow"
-    days < 60 -> "in $days days"
-    days < 730 -> "in ${days / 30} months"
-    else -> "in ${days / 365} years"
 }
 
 @Composable
@@ -436,15 +433,10 @@ private fun Done(session: Session, moreNew: Boolean, onMore: () -> Unit, onStats
             Modifier.fillMaxSize().clip(RoundedCornerShape(36.dp)).background(scheme.secondaryContainer).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
         ) {
-            Text("Done for today", style = MaterialTheme.typography.displayMedium, color = scheme.onSecondaryContainer)
+            Text(strings.done, style = MaterialTheme.typography.displayMedium, color = scheme.onSecondaryContainer)
             val next = session.reviews.values.filter { it.dueDay > session.day }.minOfOrNull { it.dueDay }
-            val cards = when (session.done) {
-                0 -> "Nothing is due."
-                1 -> "1 card reviewed."
-                else -> "${session.done} cards reviewed."
-            }
             Text(
-                if (next == null) cards else "$cards The next review is ${inDays((next - session.day).toInt())}.",
+                strings.reviewed(session.done) + if (next == null) "" else strings.nextReview((next - session.day).toInt()),
                 style = MaterialTheme.typography.bodyLarge,
                 color = scheme.onSecondaryContainer,
             )
@@ -453,10 +445,10 @@ private fun Done(session: Session, moreNew: Boolean, onMore: () -> Unit, onStats
                     onMore,
                     Modifier.heightIn(min = 56.dp),
                     colors = ButtonDefaults.buttonColors(scheme.onSecondaryContainer, scheme.secondaryContainer),
-                ) { Text("Learn ${CantoViewModel.MORE} more", style = MaterialTheme.typography.titleMedium) }
+                ) { Text(strings.learnMore(CantoViewModel.MORE), style = MaterialTheme.typography.titleMedium) }
             }
             TextButton(onStats, colors = ButtonDefaults.textButtonColors(contentColor = scheme.onSecondaryContainer)) {
-                Text("See your stats", style = MaterialTheme.typography.titleMedium)
+                Text(strings.seeStats, style = MaterialTheme.typography.titleMedium)
             }
         }
     }

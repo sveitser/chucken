@@ -1,3 +1,4 @@
 <resources>
-    <string name="app_name">Canto</string>
+    <string name="app_name" translatable="false">Canto</string>
+    <string name="road">On the road</string>
 </resources>

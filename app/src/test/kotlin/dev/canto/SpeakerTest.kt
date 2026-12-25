@@ -22,9 +22,9 @@ class SpeakerTest {
 
     @Test
     fun fallsBackWhenTheChosenVoiceIsGone() {
-        val local = VoiceOption("a", "Voice 1", network = false, installed = true)
-        val missing = VoiceOption("b", "Voice 2", network = false, installed = false)
-        val online = VoiceOption("c", "Voice 3", network = true, installed = true)
+        val local = VoiceOption("a", 1, network = false, installed = true)
+        val missing = VoiceOption("b", 2, network = false, installed = false)
+        val online = VoiceOption("c", 3, network = true, installed = true)
         val all = listOf(local, missing, online)
         assertEquals(online, Speaker.pick(all, "c"))
         assertEquals(local, Speaker.pick(all, "b"))

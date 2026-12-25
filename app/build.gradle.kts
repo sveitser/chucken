@@ -23,8 +23,8 @@ android {
         applicationId = "dev.canto"
         minSdk = 36
         targetSdk = 37
-        versionCode = 16
-        versionName = "1.8.0"
+        versionCode = 17
+        versionName = "1.9.0"
     }
 
     signingConfigs {
@@ -53,7 +53,7 @@ android {
         unitTests {
             isIncludeAndroidResources = true
             all {
-                it.maxParallelForks = 2
+                it.maxParallelForks = 3
                 it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
             }
         }

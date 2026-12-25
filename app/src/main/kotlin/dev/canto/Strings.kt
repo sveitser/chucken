@@ -1,0 +1,648 @@
+package dev.canto
+
+import java.time.ZonedDateTime
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+/** The language of the app itself. */
+enum class Interface(val label: String, val strings: Strings) {
+    English("English", EnglishStrings),
+    Simplified("简体", SimplifiedStrings),
+    Traditional("繁體", TraditionalStrings),
+}
+
+/** Everything the app says, so that a language missing something does not compile. */
+interface Strings {
+    fun lang(lang: Lang): String
+    val english: String
+    val back: String
+    val settings: String
+
+    // Home
+    val study: String
+    val left: String
+    fun learnMore(count: Int): String
+    val done: String
+    val road: String
+    val stats: String
+    fun answersToday(count: Int): String
+    fun today(time: String, streak: Int): String
+    fun makeup(review: Int, new: Int): String
+
+    // Recordings
+    val getRecordings: String
+    fun recordingsSize(count: Int, megabytes: Int): String
+    fun downloading(have: Int, all: Int): String
+    val downloadFailed: String
+    fun recordings(count: Int): String
+
+    // Study
+    fun leftToday(count: Int): String
+    val undo: String
+    val markWrong: String
+    val report: String
+    val remove: String
+    val tapWrong: String
+    val voice: String
+    val unflag: String
+    fun noVoice(lang: Lang): String
+    val getVoice: String
+    fun playLang(lang: Lang): String
+    val playing: String
+    val copy: String
+    fun copyText(text: String): String
+    val showMeaning: String
+    val showCantonese: String
+    val cross: String
+    val soon: String
+    val tick: String
+    fun inDays(days: Int): String
+    fun reviewed(count: Int): String
+    fun nextReview(days: Int): String
+    val seeStats: String
+
+    // On the road
+    val silent: String
+    val previous: String
+    val pause: String
+    val play: String
+    val next: String
+    val roadPlays: String
+    val roadFirst: String
+
+    // Settings
+    val recorded: String
+    val engine: String
+    val phoneDefault: String
+    val speed: String
+    val autoSpeak: String
+    val learning: String
+    val newPerDay: String
+    val allCards: String
+    val card: String
+    val front: String
+    val meaning: String
+    val romanization: String
+    val font: String
+    val script: String
+    val problems: String
+    fun problems(count: Int): String
+    val clear: String
+    val export: String
+    val appearance: String
+    val language: String
+    val theme: String
+    fun theme(theme: ThemeMode): String
+    val noneInstalled: String
+    val loading: String
+    fun voiceOf(lang: Lang): String
+    fun voiceNumber(voice: VoiceOption): String
+    val notDownloaded: String
+    val needsInternet: String
+    val onPhone: String
+    val moreVoices: String
+    val collapse: String
+    val expand: String
+
+    // Backup
+    val backup: String
+    val keepBackup: String
+    val chooseBackup: String
+    val backupFailed: String
+    val saving: String
+    fun saved(at: ZonedDateTime): String
+    val stop: String
+    val restore: String
+    val googleBackup: String
+    val notABackup: String
+    val replaceTitle: String
+    fun replaceText(studied: Int, own: Int): String
+    val restored: String
+    val replace: String
+    val cancel: String
+    val ok: String
+
+    // Stats
+    val studied: String
+    fun ofCards(count: Int): String
+    val time: String
+    fun timeToday(time: String): String
+    val streak: String
+    fun days(count: Int): String
+    val todayIncluded: String
+    val todayMissing: String
+    val knew: String
+    fun ofAnswers(count: Int): String
+    val solid: String
+    val solidDetail: String
+    val due: String
+    val dueDetail: String
+    val vocabulary: String
+    fun words(count: Int): String
+    fun share(percent: Int): String
+    /** The graph, for a screen reader. */
+    fun growth(from: Int, since: String, to: Int): String
+    val answersADay: String
+    fun answers(count: Int): String
+    fun day(day: LocalDate): String
+    val today: String
+    fun duration(minutes: Int, any: Boolean): String
+
+    // Cards
+    val cards: String
+    val addCard: String
+    fun search(count: Int): String
+    val noMatch: String
+    val putBack: String
+    val edit: String
+    val newCard: String
+    val editCard: String
+    val mandarinField: String
+    val pinyin: String
+    val pinyinHint: String
+    val jyutping: String
+    val jyutpingHint: String
+    val save: String
+    val delete: String
+    val deleteTitle: String
+    val deleteText: String
+    val deleteYes: String
+    val deleteNo: String
+}
+
+private object EnglishStrings : Strings {
+    private fun count(n: Int, one: String, many: String = one + "s") = if (n == 1) "1 $one" else "%,d $many".format(Locale.ENGLISH, n)
+
+    override fun lang(lang: Lang) = lang.name
+    override val english = "English"
+    override val back = "Back"
+    override val settings = "Settings"
+
+    override val study = "Study"
+    override val left = "left today"
+    override fun learnMore(count: Int) = "Learn $count more"
+    override val done = "Done for today"
+    override val road = "On the road"
+    override val stats = "Stats"
+    override fun answersToday(count: Int) = if (count == 1) "answer today" else "answers today"
+    override fun today(time: String, streak: Int) = "$time, $streak-day streak"
+    override fun makeup(review: Int, new: Int) = listOfNotNull("$review to review".takeIf { review > 0 }, "$new new".takeIf { new > 0 }).joinToString(", ")
+
+    override val getRecordings = "Download the recordings"
+    override fun recordingsSize(count: Int, megabytes: Int) = "${count(count, "clip")}, about $megabytes MB"
+    override fun downloading(have: Int, all: Int) = "Downloading, $have of $all"
+    override val downloadFailed = "Some did not arrive. Tap to try again."
+    override fun recordings(count: Int) = "${count(count, "recording")} on this phone"
+
+    override fun leftToday(count: Int) = "$count left"
+    override val undo = "Undo last grade"
+    override val markWrong = "Mark what is wrong"
+    override val report = "Report a problem"
+    override val remove = "Remove from deck"
+    override val tapWrong = "Tap what's wrong"
+    override val voice = "Voice"
+    override val unflag = "Unflag"
+    override fun noVoice(lang: Lang) = "No ${lang.name} voice on this phone"
+    override val getVoice = "Get one"
+    override fun playLang(lang: Lang) = "Play ${lang.name}"
+    override val playing = "Playing"
+    override val copy = "Copy text"
+    override fun copyText(text: String) = "Copy  $text"
+    override val showMeaning = "Show meaning"
+    override val showCantonese = "Show Cantonese"
+    override val cross = "Cross, I missed it"
+    override val soon = "again soon"
+    override val tick = "Tick, I knew it"
+    override fun inDays(days: Int) = when {
+        days == 1 -> "tomorrow"
+        days < 60 -> "in $days days"
+        days < 730 -> "in ${days / 30} months"
+        else -> "in ${days / 365} years"
+    }
+    override fun reviewed(count: Int) = if (count == 0) "Nothing is due." else "${count(count, "card")} reviewed."
+    override fun nextReview(days: Int) = " The next review is ${inDays(days)}."
+    override val seeStats = "See your stats"
+
+    override val silent = "Nothing could be played. Check the voices in Settings."
+    override val previous = "Previous card"
+    override val pause = "Pause"
+    override val play = "Play"
+    override val next = "Next card"
+    override val roadPlays = "Play"
+    override val roadFirst = "First"
+
+    override val recorded = "Recorded Cantonese"
+    override val engine = "Speech engine"
+    override val phoneDefault = "Phone default"
+    override val speed = "Speed"
+    override val autoSpeak = "Speak automatically"
+    override val learning = "Learning"
+    override val newPerDay = "New cards a day"
+    override val allCards = "All cards, and your own"
+    override val card = "Card"
+    override val front = "Front of card"
+    override val meaning = "Meaning in"
+    override val romanization = "Romanization"
+    override val font = "Character font"
+    override val script = "Mandarin script"
+    override val problems = "Reported problems"
+    override fun problems(count: Int) = if (count == 0) "None. Tap the flag on a card." else count(count, "card")
+    override val clear = "Clear"
+    override val export = "Export"
+    override val appearance = "Appearance"
+    override val language = "Language"
+    override val theme = "Theme"
+    override fun theme(theme: ThemeMode) = theme.name
+    override val noneInstalled = "None installed"
+    override val loading = "Loading"
+    override fun voiceOf(lang: Lang) = "${lang.name} voice"
+    override fun voiceNumber(voice: VoiceOption) = "Voice ${voice.number}${if (voice.taiwan) " (Taiwan)" else ""}"
+    override val notDownloaded = "Not downloaded"
+    override val needsInternet = "Needs internet"
+    override val onPhone = "On phone"
+    override val moreVoices = "Get more voices"
+    override val collapse = "Collapse"
+    override val expand = "Expand"
+
+    override val backup = "Backup"
+    override val keepBackup = "Keep a backup file"
+    override val chooseBackup = "Choose a place once, like Google Drive. It is updated whenever you leave the app."
+    override val backupFailed = "Could not save. Tap to choose a file again."
+    override val saving = "Saving"
+    override fun saved(at: ZonedDateTime) = "Saved ${DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.ENGLISH).format(at)}"
+    override val stop = "Stop"
+    override val restore = "Restore from a file"
+    override val googleBackup = "Android also saves your progress to your Google account about once a day, if backup is on in the phone's settings."
+    override val notABackup = "That file is not a Canto backup, or it was cut short. Nothing was changed."
+    override val replaceTitle = "Replace your progress?"
+    override fun replaceText(studied: Int, own: Int) = "The backup has $studied studied cards and $own of your own. It replaces everything in the app now."
+    override val restored = "Your backup is restored."
+    override val replace = "Replace"
+    override val cancel = "Cancel"
+    override val ok = "OK"
+
+    override val studied = "Cards studied"
+    override fun ofCards(count: Int) = "of %,d".format(Locale.ENGLISH, count)
+    override val time = "Time studied"
+    override fun timeToday(time: String) = "$time today"
+    override val streak = "Streak"
+    override fun days(count: Int) = count(count, "day")
+    override val todayIncluded = "Today included"
+    override val todayMissing = "Not studied today"
+    override val knew = "Knew it"
+    override fun ofAnswers(count: Int) = "of $count answers"
+    override val solid = "Solid"
+    override val solidDetail = "known for 3+ weeks"
+    override val due = "Due by tomorrow"
+    override val dueDetail = "cards to review"
+    override val vocabulary = "Estimated vocabulary"
+    override fun words(count: Int) = if (count == 1) "word" else "words"
+    override fun share(percent: Int) = "They make up about $percent% of everyday Hong Kong speech."
+    override fun growth(from: Int, since: String, to: Int) = "From $from words on $since to $to today"
+    override val answersADay = "Answers a day"
+    override fun answers(count: Int) = count(count, "answer")
+    override fun day(day: LocalDate): String = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH).format(day)
+    override val today = "Today"
+    override fun duration(minutes: Int, any: Boolean) = when {
+        minutes == 0 -> if (any) "under 1 min" else "0 min"
+        minutes < 60 -> "$minutes min"
+        else -> "${minutes / 60} h ${minutes % 60} min"
+    }
+
+    override val cards = "Cards"
+    override val addCard = "Add card"
+    override fun search(count: Int) = "Search ${count(count, "card")}"
+    override val noMatch = "No card matches."
+    override val putBack = "Put back"
+    override val edit = "Edit"
+    override val newCard = "New card"
+    override val editCard = "Edit card"
+    override val mandarinField = "Mandarin (simplified)"
+    override val pinyin = "Pinyin"
+    override val pinyinHint = "Leave empty to fill it in for you"
+    override val jyutping = "Jyutping"
+    override val jyutpingHint = "One syllable per character, like nei5 hou2"
+    override val save = "Save card"
+    override val delete = "Delete card"
+    override val deleteTitle = "Delete this card?"
+    override val deleteText = "Its review history goes too."
+    override val deleteYes = "Delete"
+    override val deleteNo = "Keep"
+}
+
+private object SimplifiedStrings : Strings {
+    override fun lang(lang: Lang) = if (lang == Lang.Cantonese) "粤语" else "普通话"
+    override val english = "英语"
+    override val back = "返回"
+    override val settings = "设置"
+
+    override val study = "开始学习"
+    override val left = "张待学"
+    override fun learnMore(count: Int) = "再学 $count 张"
+    override val done = "今天学完了"
+    override val road = "路上听"
+    override val stats = "统计"
+    override fun answersToday(count: Int) = "次作答（今天）"
+    override fun today(time: String, streak: Int) = "$time，连续 $streak 天"
+    override fun makeup(review: Int, new: Int) = listOfNotNull("复习 $review 张".takeIf { review > 0 }, "新卡 $new 张".takeIf { new > 0 }).joinToString("，")
+
+    override val getRecordings = "下载真人录音"
+    override fun recordingsSize(count: Int, megabytes: Int) = "$count 段，约 $megabytes MB"
+    override fun downloading(have: Int, all: Int) = "正在下载，$have / $all"
+    override val downloadFailed = "部分录音没有下载成功，点按重试。"
+    override fun recordings(count: Int) = "手机上有 $count 段录音"
+
+    override fun leftToday(count: Int) = "剩 $count 张"
+    override val undo = "撤销上一次评分"
+    override val markWrong = "标出哪里有错"
+    override val report = "报告问题"
+    override val remove = "移出卡组"
+    override val tapWrong = "点按有错的地方"
+    override val voice = "语音"
+    override val unflag = "取消报告"
+    override fun noVoice(lang: Lang) = "手机上没有${lang(lang)}语音"
+    override val getVoice = "去下载"
+    override fun playLang(lang: Lang) = "播放${lang(lang)}"
+    override val playing = "正在播放"
+    override val copy = "复制文字"
+    override fun copyText(text: String) = "复制  $text"
+    override val showMeaning = "显示意思"
+    override val showCantonese = "显示粤语"
+    override val cross = "叉，没答出来"
+    override val soon = "稍后再来"
+    override val tick = "勾，答对了"
+    override fun inDays(days: Int) = when {
+        days == 1 -> "明天"
+        days < 60 -> "$days 天后"
+        days < 730 -> "${days / 30} 个月后"
+        else -> "${days / 365} 年后"
+    }
+    override fun reviewed(count: Int) = if (count == 0) "没有要复习的卡片。" else "学了 $count 张卡片。"
+    override fun nextReview(days: Int) = "下次复习：${inDays(days)}。"
+    override val seeStats = "查看统计"
+
+    override val silent = "什么都播放不了。请在设置里检查语音。"
+    override val previous = "上一张"
+    override val pause = "暂停"
+    override val play = "播放"
+    override val next = "下一张"
+    override val roadPlays = "播放"
+    override val roadFirst = "先播"
+
+    override val recorded = "粤语真人录音"
+    override val engine = "语音引擎"
+    override val phoneDefault = "手机默认"
+    override val speed = "速度"
+    override val autoSpeak = "自动朗读"
+    override val learning = "学习"
+    override val newPerDay = "每天新卡"
+    override val allCards = "全部卡片和自制卡片"
+    override val card = "卡片"
+    override val front = "卡片正面"
+    override val meaning = "释义语言"
+    override val romanization = "粤语拼音"
+    override val font = "汉字字体"
+    override val script = "普通话字形"
+    override val problems = "已报告的问题"
+    override fun problems(count: Int) = if (count == 0) "没有。点按卡片上的旗子即可报告。" else "$count 张卡片"
+    override val clear = "清除"
+    override val export = "导出"
+    override val appearance = "外观"
+    override val language = "界面语言"
+    override val theme = "主题"
+    override fun theme(theme: ThemeMode) = when (theme) { ThemeMode.System -> "系统"; ThemeMode.Light -> "浅色"; ThemeMode.Dark -> "深色" }
+    override val noneInstalled = "未安装"
+    override val loading = "加载中"
+    override fun voiceOf(lang: Lang) = "${lang(lang)}语音"
+    override fun voiceNumber(voice: VoiceOption) = "语音 ${voice.number}${if (voice.taiwan) "（台湾）" else ""}"
+    override val notDownloaded = "未下载"
+    override val needsInternet = "需要联网"
+    override val onPhone = "已在手机上"
+    override val moreVoices = "下载更多语音"
+    override val collapse = "收起"
+    override val expand = "展开"
+
+    override val backup = "备份"
+    override val keepBackup = "保存备份文件"
+    override val chooseBackup = "只需选一次位置，例如 Google 云端硬盘。每次离开应用时都会更新。"
+    override val backupFailed = "保存失败。点按重新选择文件。"
+    override val saving = "正在保存"
+    override fun saved(at: ZonedDateTime) = "已保存：${DateTimeFormatter.ofPattern("M月d日 HH:mm").format(at)}"
+    override val stop = "停止"
+    override val restore = "从文件恢复"
+    override val googleBackup = "如果手机设置里开启了备份，Android 也会大约每天一次把学习进度保存到你的 Google 账号。"
+    override val notABackup = "这个文件不是 Canto 的备份，或者不完整。没有作任何更改。"
+    override val replaceTitle = "替换现有进度？"
+    override fun replaceText(studied: Int, own: Int) = "备份里有 $studied 张学过的卡片和 $own 张自制卡片，会替换应用里现有的全部内容。"
+    override val restored = "备份已恢复。"
+    override val replace = "替换"
+    override val cancel = "取消"
+    override val ok = "好"
+
+    override val studied = "学过的卡片"
+    override fun ofCards(count: Int) = "共 $count 张"
+    override val time = "学习时间"
+    override fun timeToday(time: String) = "今天 $time"
+    override val streak = "连续学习"
+    override fun days(count: Int) = "$count 天"
+    override val todayIncluded = "包括今天"
+    override val todayMissing = "今天还没学"
+    override val knew = "答对"
+    override fun ofAnswers(count: Int) = "共 $count 次作答"
+    override val solid = "记牢了"
+    override val solidDetail = "能记住三周以上"
+    override val due = "明天前到期"
+    override val dueDetail = "张要复习"
+    override val vocabulary = "估计词汇量"
+    override fun words(count: Int) = "个词"
+    override fun share(percent: Int) = "约占香港日常口语的 $percent%。"
+    override fun growth(from: Int, since: String, to: Int) = "从 $since 的 $from 个词到今天的 $to 个词"
+    override val answersADay = "每天作答"
+    override fun answers(count: Int) = "$count 次"
+    override fun day(day: LocalDate) = "${day.monthValue}月${day.dayOfMonth}日"
+    override val today = "今天"
+    override fun duration(minutes: Int, any: Boolean) = when {
+        minutes == 0 -> if (any) "不到 1 分钟" else "0 分钟"
+        minutes < 60 -> "$minutes 分钟"
+        else -> "${minutes / 60} 小时 ${minutes % 60} 分"
+    }
+
+    override val cards = "卡片"
+    override val addCard = "添加卡片"
+    override fun search(count: Int) = "搜索 $count 张卡片"
+    override val noMatch = "没有匹配的卡片。"
+    override val putBack = "放回"
+    override val edit = "编辑"
+    override val newCard = "新卡片"
+    override val editCard = "编辑卡片"
+    override val mandarinField = "普通话（简体）"
+    override val pinyin = "拼音"
+    override val pinyinHint = "留空会自动填写"
+    override val jyutping = "粤拼"
+    override val jyutpingHint = "每个字一个音节，例如 nei5 hou2"
+    override val save = "保存卡片"
+    override val delete = "删除卡片"
+    override val deleteTitle = "删除这张卡片？"
+    override val deleteText = "它的复习记录也会一并删除。"
+    override val deleteYes = "删除"
+    override val deleteNo = "保留"
+}
+
+private object TraditionalStrings : Strings {
+    override fun lang(lang: Lang) = if (lang == Lang.Cantonese) "粵語" else "普通話"
+    override val english = "英文"
+    override val back = "返回"
+    override val settings = "設定"
+
+    override val study = "開始學習"
+    override val left = "張待學"
+    override fun learnMore(count: Int) = "再學 $count 張"
+    override val done = "今天學完了"
+    override val road = "路上聽"
+    override val stats = "統計"
+    override fun answersToday(count: Int) = "次作答（今天）"
+    override fun today(time: String, streak: Int) = "$time，連續 $streak 天"
+    override fun makeup(review: Int, new: Int) = listOfNotNull("複習 $review 張".takeIf { review > 0 }, "新卡 $new 張".takeIf { new > 0 }).joinToString("，")
+
+    override val getRecordings = "下載真人錄音"
+    override fun recordingsSize(count: Int, megabytes: Int) = "$count 段，約 $megabytes MB"
+    override fun downloading(have: Int, all: Int) = "正在下載，$have / $all"
+    override val downloadFailed = "部分錄音沒有下載成功，點按重試。"
+    override fun recordings(count: Int) = "手機上有 $count 段錄音"
+
+    override fun leftToday(count: Int) = "剩 $count 張"
+    override val undo = "復原上一次評分"
+    override val markWrong = "標出哪裏有錯"
+    override val report = "回報問題"
+    override val remove = "移出卡組"
+    override val tapWrong = "點按有錯的地方"
+    override val voice = "語音"
+    override val unflag = "取消回報"
+    override fun noVoice(lang: Lang) = "手機上沒有${lang(lang)}語音"
+    override val getVoice = "去下載"
+    override fun playLang(lang: Lang) = "播放${lang(lang)}"
+    override val playing = "正在播放"
+    override val copy = "複製文字"
+    override fun copyText(text: String) = "複製  $text"
+    override val showMeaning = "顯示意思"
+    override val showCantonese = "顯示粵語"
+    override val cross = "叉，沒答出來"
+    override val soon = "稍後再來"
+    override val tick = "剔，答對了"
+    override fun inDays(days: Int) = when {
+        days == 1 -> "明天"
+        days < 60 -> "$days 天後"
+        days < 730 -> "${days / 30} 個月後"
+        else -> "${days / 365} 年後"
+    }
+    override fun reviewed(count: Int) = if (count == 0) "沒有要複習的卡片。" else "學了 $count 張卡片。"
+    override fun nextReview(days: Int) = "下次複習：${inDays(days)}。"
+    override val seeStats = "查看統計"
+
+    override val silent = "甚麼都播放不了。請在設定裏檢查語音。"
+    override val previous = "上一張"
+    override val pause = "暫停"
+    override val play = "播放"
+    override val next = "下一張"
+    override val roadPlays = "播放"
+    override val roadFirst = "先播"
+
+    override val recorded = "粵語真人錄音"
+    override val engine = "語音引擎"
+    override val phoneDefault = "手機預設"
+    override val speed = "速度"
+    override val autoSpeak = "自動朗讀"
+    override val learning = "學習"
+    override val newPerDay = "每天新卡"
+    override val allCards = "全部卡片和自製卡片"
+    override val card = "卡片"
+    override val front = "卡片正面"
+    override val meaning = "釋義語言"
+    override val romanization = "粵語拼音"
+    override val font = "漢字字體"
+    override val script = "普通話字形"
+    override val problems = "已回報的問題"
+    override fun problems(count: Int) = if (count == 0) "沒有。點按卡片上的旗子即可回報。" else "$count 張卡片"
+    override val clear = "清除"
+    override val export = "匯出"
+    override val appearance = "外觀"
+    override val language = "介面語言"
+    override val theme = "主題"
+    override fun theme(theme: ThemeMode) = when (theme) { ThemeMode.System -> "系統"; ThemeMode.Light -> "淺色"; ThemeMode.Dark -> "深色" }
+    override val noneInstalled = "未安裝"
+    override val loading = "載入中"
+    override fun voiceOf(lang: Lang) = "${lang(lang)}語音"
+    override fun voiceNumber(voice: VoiceOption) = "語音 ${voice.number}${if (voice.taiwan) "（台灣）" else ""}"
+    override val notDownloaded = "未下載"
+    override val needsInternet = "需要連線"
+    override val onPhone = "已在手機上"
+    override val moreVoices = "下載更多語音"
+    override val collapse = "收起"
+    override val expand = "展開"
+
+    override val backup = "備份"
+    override val keepBackup = "保存備份檔案"
+    override val chooseBackup = "只需選一次位置，例如 Google 雲端硬碟。每次離開應用程式時都會更新。"
+    override val backupFailed = "儲存失敗。點按重新選擇檔案。"
+    override val saving = "正在儲存"
+    override fun saved(at: ZonedDateTime) = "已儲存：${DateTimeFormatter.ofPattern("M月d日 HH:mm").format(at)}"
+    override val stop = "停止"
+    override val restore = "從檔案還原"
+    override val googleBackup = "如果手機設定裏開啟了備份，Android 也會大約每天一次把學習進度儲存到你的 Google 帳戶。"
+    override val notABackup = "這個檔案不是 Canto 的備份，或者不完整。沒有作任何更改。"
+    override val replaceTitle = "取代現有進度？"
+    override fun replaceText(studied: Int, own: Int) = "備份裏有 $studied 張學過的卡片和 $own 張自製卡片，會取代應用程式裏現有的全部內容。"
+    override val restored = "備份已還原。"
+    override val replace = "取代"
+    override val cancel = "取消"
+    override val ok = "好"
+
+    override val studied = "學過的卡片"
+    override fun ofCards(count: Int) = "共 $count 張"
+    override val time = "學習時間"
+    override fun timeToday(time: String) = "今天 $time"
+    override val streak = "連續學習"
+    override fun days(count: Int) = "$count 天"
+    override val todayIncluded = "包括今天"
+    override val todayMissing = "今天還沒學"
+    override val knew = "答對"
+    override fun ofAnswers(count: Int) = "共 $count 次作答"
+    override val solid = "記牢了"
+    override val solidDetail = "能記住三週以上"
+    override val due = "明天前到期"
+    override val dueDetail = "張要複習"
+    override val vocabulary = "估計詞彙量"
+    override fun words(count: Int) = "個詞"
+    override fun share(percent: Int) = "約佔香港日常口語的 $percent%。"
+    override fun growth(from: Int, since: String, to: Int) = "從 $since 的 $from 個詞到今天的 $to 個詞"
+    override val answersADay = "每天作答"
+    override fun answers(count: Int) = "$count 次"
+    override fun day(day: LocalDate) = "${day.monthValue}月${day.dayOfMonth}日"
+    override val today = "今天"
+    override fun duration(minutes: Int, any: Boolean) = when {
+        minutes == 0 -> if (any) "不到 1 分鐘" else "0 分鐘"
+        minutes < 60 -> "$minutes 分鐘"
+        else -> "${minutes / 60} 小時 ${minutes % 60} 分"
+    }
+
+    override val cards = "卡片"
+    override val addCard = "新增卡片"
+    override fun search(count: Int) = "搜尋 $count 張卡片"
+    override val noMatch = "沒有符合的卡片。"
+    override val putBack = "放回"
+    override val edit = "編輯"
+    override val newCard = "新卡片"
+    override val editCard = "編輯卡片"
+    override val mandarinField = "普通話（簡體）"
+    override val pinyin = "拼音"
+    override val pinyinHint = "留空會自動填寫"
+    override val jyutping = "粵拼"
+    override val jyutpingHint = "每個字一個音節，例如 nei5 hou2"
+    override val save = "儲存卡片"
+    override val delete = "刪除卡片"
+    override val deleteTitle = "刪除這張卡片？"
+    override val deleteText = "它的複習紀錄也會一併刪除。"
+    override val deleteYes = "刪除"
+    override val deleteNo = "保留"
+}

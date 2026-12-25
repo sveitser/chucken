@@ -21,12 +21,14 @@ Chicken + duck, after 雞同鴨講, "a chicken talking to a duck".
 
 Android 16 or later: get the APK from the [releases](https://github.com/sveitser/chucken/releases).
 
-iOS 26 or later: build it on a Mac with Xcode, Nix and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+iOS 26 or later: build it on a Mac with Xcode and [Nix](https://nixos.org/download).
 
 ```sh
-xcodegen --spec ios/project.yml
-open ios/Canto.xcodeproj   # choose your team under Signing & Capabilities, then run
+ios/simulator.sh   # builds it and starts it in the simulator
 ```
+
+For an iPhone, open `ios/Canto.xcodeproj`, which that script makes, and under Signing & Capabilities choose your team
+and a bundle identifier of your own. A free Apple account will do, but then the app has to be installed again every week.
 
 ## Develop
 

@@ -38,6 +38,11 @@ jobs:
             -IDEBuildingContinueBuildingAfterErrors=YES \
             -derivedDataPath ios/build/derived -resultBundlePath ios/build/result.xcresult \
             | tee ios/build/xcodebuild.log | xcbeautify --renderer github-actions
+      - name: Start it the way the README says
+        run: |
+          ios/simulator.sh
+          sleep 5
+          xcrun simctl io booted screenshot ios/build/started.png
       - name: Collect the screenshots and the app
         if: always()
         run: |
@@ -50,5 +55,6 @@ jobs:
           name: ios
           path: |
             ios/build/screenshots
+            ios/build/started.png
             ios/build/xcodebuild.log
             ios/build/Canto.app.zip

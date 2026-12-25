@@ -55,7 +55,8 @@
               jdk
               python
               (pkgs.gradle_9.override { java = jdk; })
-            ];
+            ]
+            ++ pkgs.lib.optional pkgs.stdenv.hostPlatform.isDarwin pkgs.xcodegen;
             JAVA_HOME = jdk.home;
             ANDROID_HOME = sdkRoot;
             # The aapt2 that Gradle downloads does not run on NixOS; use the SDK's.

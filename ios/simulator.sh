@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Builds the app and starts it in the iPhone simulator.
+# Needs a Mac with Apple silicon, Xcode 26 or later with an iOS simulator, and Nix.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+command -v xcodebuild > /dev/null || { echo "Install Xcode from the App Store first" >&2; exit 1; }
+
+# An iPhone that is running already, else the first one of the newest iOS.
+devices=$(xcrun simctl list devices available)
+device=$(awk '
+  /^-- / { ios = $2 == "iOS" && $3 + 0 >= 26; first = 1 }
+  ios && /iPhone/ && first { newest = $0; first = 0 }
+  ios && /iPhone/ && /Booted/ { booted = $0 }
+  END { print booted ? booted : newest }' <<< "$devices" | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}') ||
+  { echo "There is no iPhone simulator yet. Get it with: xcodebuild -downloadPlatform iOS" >&2; exit 1; }
+
+if command -v xcodegen > /dev/null; then xcodegen; else nix develop --command xcodegen; fi
+
+echo "Building, which takes some minutes the first time"
+xcodebuild build -quiet -project Canto.xcodeproj -scheme Canto -destination "id=$device" -derivedDataPath build/derived
+
+xcrun simctl bootstatus "$device" -b
+open -a Simulator --args -CurrentDeviceUDID "$device"
+xcrun simctl install "$device" build/derived/Build/Products/Debug-iphonesimulator/Canto.app
+xcrun simctl launch --terminate-running-process "$device" dev.canto

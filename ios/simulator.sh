@@ -21,7 +21,11 @@ device=$(awk '
   ios && /iPhone/ && first { newest = $0; first = 0 }
   ios && /iPhone/ && /Booted/ { booted = $0 }
   END { print booted ? booted : newest }' <<< "$devices" | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}') ||
-  { echo "There is no iPhone simulator yet. Get it with: xcodebuild -downloadPlatform iOS" >&2; exit 1; }
+  {
+    echo "There is no iPhone simulator with iOS 26 or later yet. Get it, which is several GB, with:" >&2
+    echo "DEVELOPER_DIR='${DEVELOPER_DIR:-$(xcode-select -p)}' /usr/bin/xcodebuild -downloadPlatform iOS" >&2
+    exit 1
+  }
 
 if command -v xcodegen > /dev/null; then xcodegen; else nix develop --command xcodegen; fi
 

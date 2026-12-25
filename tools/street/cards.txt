@@ -735,3 +735,266 @@
 404002_0|又冇發生過喎。點解喺而家呢個時候，攞出嚟講呢？|But it never happened. Why bring it up now of all times?|又没发生过哦。为什么在现在这个时候，拿出来说呢？|
 145697_1|我淨係講一句對白講錯，就已經問，你爸爸冇教你㗎？|I got just one line wrong, and they were already asking, didn't your dad teach you?|我只是讲错一句对白，就已经问，你爸爸没教你吗？|
 350010_0|你可以聯絡返佢，然之後，做警方嘅線人。|You can get back in touch with him, and then be an informer for the police|你可以联系回他，然后，做警方的线人。|線人, "thread person": a police informer.
+1351981_0|Hello，你做緊咩呀？我睇緊Netflix。|Hello, what are you doing? I'm watching Netflix|喂，你在做什么啊？我在看Netflix。|
+427824_0|我好希望生活係有quality嘅。|I really want to have some quality of life|我很希望生活是有质量的。|
+947289_2|講真呀，喺屋企真係好悶呀。|Honestly, it's so boring at home|说真的，在家里真的好闷啊。|悶 is bored or boring.
+863353_2|落咗你名又死，唔落你名又死。|I'm dead if I put your name down, and dead if I don't|写了你的名字是死，不写你的名字也是死。|X又死，唔X又死: damned if you do, damned if you don't.
+989624_0|我哋肯定要喺度玩五日。你肯定？|We definitely need to spend five days here. Are you sure?|我们肯定要在这里玩五天。你肯定？|
+618072_0|同你一齊咗咁耐，我有件事想同你講。|We've been together so long, and there's something I want to tell you|和你在一起这么久了，我有件事想跟你说。|一齊 is "together", and also "going out" as a couple.
+654653_0|你哋有咩好介紹？有咩好嘅餐廳？|What do you recommend? Any good restaurants?|你们有什么好推荐？有什么好的餐厅？|有咩好介紹 is also how you ask a waiter what's good.
+853497_0|唔係我講㗎，係佢喺自己個channel咁樣形容自己咋。|I'm not the one saying it. That's just how he describes himself on his own channel|不是我说的，是他在自己的频道这样形容自己而已。|
+1473894_0|你知唔知係做咩㗎，嚟呢度？你知唔知㗎？|Do you know what you're here for? Do you?|你知不知道来这里是干什么的？你知不知道啊？|
+1405814_0|嗱，我先聲明呀，係行山，唔係跑山。|Look, let me make it clear first: we're hiking, not running up the mountain|看，我先声明啊，是爬山，不是跑山。|
+550369_2|得啦，講下笑咋。|All right, I was only joking|行啦，开个玩笑而已。|講笑, "talk laugh": to joke. 咋 at the end is "only, that's all".
+1238649_0|我哋咁多年冇見，你又知我咩口味？|We haven't seen each other in so many years, how would you know what I like?|我们这么多年没见，你怎么知道我什么口味？|又知 here is "how would you know", with some surprise.
+606981_0|我唔識呀，真係唔識，我聽都未聽過。|I don't know it, I really don't. I've never even heard of it|我不会啊，真的不会，我听都没听过。|
+1398755_0|一年用四十次，大家知唔知係要使幾多錢呀？|Using it forty times a year, do you know how much that costs?|一年用四十次，大家知不知道要花多少钱啊？|使錢 sai2 cin2 is to spend money. Often typed 洗.
+1223712_1|當住咁多人面前同你講聲，我愛你。|In front of all these people, I want to tell you: I love you|当着这么多人的面跟你说一声，我爱你。|
+307585_0|我係應該取消㗎喇，係咪呀？點等呀，大佬？|I ought to just cancel, right? How am I supposed to wait, man?|我是应该取消的了，对不对？怎么等啊，大哥？|大佬, "big brother", said to anyone when you're fed up.
+900974_0|又會俾你搵到嘅？你真係了解我。|How did you manage to find it? You really know me|这都能被你找到？你真是了解我。|
+715013_0|好彩啫。幾擔心佢呀，頭先。|Just lucky. I was so worried about him just now|运气好而已。刚才多担心他啊。|好彩 is lucky, luckily.
+907210_2|你係咪唔舒服呀？你冇嘢呀嘛？哦，冇嘢呀。|Aren't you feeling well? Are you all right? Oh, I'm fine|你是不是不舒服啊？你没事吧？哦，没事啊。|冇嘢, "have nothing", is "I'm fine".
+232087_0|你見好似好多嘢咁，其實呢，好少嘢嘅啫。|It looks like a lot, but really it's very little|你看着好像很多东西，其实呢，很少而已。|
+1194678_0|好嘢，我今日有得食嘢啦。|Yes! I get to eat something today|太好了，我今天有东西吃啦。|好嘢, "good stuff", is a cheer: yes! nice!
+710729_0|哇，好逼呀。同香港嘅房屋一樣呀。|Wow, it's so cramped. Just like housing in Hong Kong|哇，好挤啊。和香港的房子一样啊。|逼 bik1 is crowded, cramped.
+1007990_1|你聽清楚。我唔係你嘅秘書，更加唔係你嘅助手。|Listen carefully. I'm not your secretary, and I'm certainly not your assistant|你听清楚。我不是你的秘书，更加不是你的助手。|
+1048548_2|食完嘢，就梗係要洗嘢啦。|After eating, of course you have to wash up|吃完东西，当然要洗东西啦。|梗係 gang2 hai6: of course.
+506384_1|同你哋後生嘅一齊去呢，當堂年輕晒。|Going with you young people makes me feel young again right away|和你们年轻人一起去呢，立刻就年轻了。|後生 hau6 saang1 is young. 當堂: on the spot.
+1183016_0|好彩我哋冇聽佢講，因為過到去，係另一個世界。|Luckily we didn't listen to him, because over there it's a different world|幸好我们没听他说，因为过去那边，是另一个世界。|
+981887_0|你又啱呀，所以今日我特登搵咗一部車啱晒你呀。|You're right, so today I went and found a car that's perfect for you|你说得也对啊，所以今天我特意找了一辆车，很适合你啊。|啱 is "right", and also "to suit".
+620182_2|我唔緊要啦，你有心唔怕遲呀嘛。|I really don't mind. It's the thought that counts, it's never too late|我没关系啦，你有心就不怕迟嘛。|有心唔怕遲: said when a gift or greeting comes late.
+885581_0|啲相影出嚟呀，真係好似去咗歐洲旅行咁㗎。|In the photos it really looks as if you've been on holiday in Europe|照片拍出来啊，真的好像去了欧洲旅行一样。|
+330808_0|唔係你要勁，係你要話俾人聽你勁。|It's not that you have to be great, you have to tell people you're great|不是你要厉害，是你要告诉别人你厉害。|勁, "strong": great, awesome.
+803608_1|奶茶，唔使多講啦。係咯，一杯好正常嘅奶茶咯。|The milk tea, not much to say. Yeah, a perfectly normal milk tea|奶茶，不用多说啦。是咯，一杯很正常的奶茶咯。|
+1489528_0|仲有幾個台幣喎，全部都一蚊。|There are some Taiwan coins left too, all of them one dollar|还有几个台币呢，全部都是一块的。|
+142214_0|我哋仲有冇辦法，可以做返原本嘅自己呢？|Is there still any way for us to go back to being who we were?|我们还有没有办法，可以做回原来的自己呢？|
+505163_0|我同你講啦，做錯嘢唔緊要，最緊要係認錯。|Let me tell you, it's OK to do something wrong. What matters most is admitting it|我跟你说吧，做错事不要紧，最要紧的是认错。|
+868003_2|我就坐喺個廳度，呆坐咗四個鐘，淨係飲水嘅。|I sat in the living room, just sat there for four hours, only drinking water|我就坐在客厅里，呆坐了四个钟头，只喝水。|
+1431000_0|我教過最細嘅學生兩歲啦，最大嘅有八十歲。|The youngest student I've taught was two, and the oldest was eighty|我教过最小的学生两岁啦，最大的有八十岁。|細 is small, and also young.
+27514_2|我坐低咗唔夠兩分鐘，佢就衝咗上嚟喇。|I'd been sitting for less than two minutes when he came rushing up|我坐下还不到两分钟，他就冲上来了。|
+883066_2|你冇喺三聲之內做完？冇呀。我唔關事㗎。|You didn't finish by the count of three? No. It's nothing to do with me|你没在三声之内做完？没有啊。不关我的事。|
+273479_0|老師話我哋幅畫贏咗獎呀。攞咩獎呀？|The teacher says our picture won a prize. What prize?|老师说我们的画得奖了。得什么奖啊？|
+1395347_1|儲錢呢，真係好辛苦，好辛苦呀。|Saving money is really hard, really hard|存钱呢，真的好辛苦，好辛苦啊。|儲錢 cou5 cin2 is to save up.
+1470417_0|所以其實你而家呢，你話乜嘢減辣呀，冇Q用嘅。|So these days, all your talk of easing the property taxes is no damn use|所以其实你现在呢，你说什么减辣啊，没屁用的。|Q stands in for the swear word 鳩. 減辣, "less spicy": easing the "spicy" taxes on buying flats.
+254526_0|就真係要自己整先有得食嘅。|You really have to make it yourself if you want to eat it|真的要自己做才有得吃。|整 is to make, and also to fix.
+550374_0|你醉咗，但我叫你唔醒，咪等你起身咯。|You were drunk and I couldn't wake you, so I just waited for you to get up|你醉了，但我叫不醒你，就等你起床咯。|起身 is to get up, out of bed or from a seat.
+793869_0|我會請啲乜嘢人？我未請人，我未籌備呀。|Who am I going to invite? I haven't invited anyone, I haven't started planning yet|我会请些什么人？我还没请人，我还没筹备啊。|
+928742_1|你有冇還錢先？你話有還呀嘛。|First tell me, did you pay the money back? You said you had|你先说有没有还钱？你不是说还了吗。|先 at the end of a question: "answer me that first".
+1145560_0|有冇一個你想繼續落去？呃，唔係我杯茶咯。|Is there one you'd like to carry on with? Um, they're not my cup of tea|有没有一个你想继续下去的？呃，不是我的菜咯。|唔係我杯茶 is from the English "not my cup of tea".
+19842_2|我真係食得少嘅。咁同埋工作，我係永遠都會唔記得食嘅。|I really don't eat much. And with work, I always forget to eat|我真的吃得少。而且工作的时候，我永远都会忘记吃。|唔記得 is to forget.
+715710_0|你應該係世界上食嘢食得最唔開心嘅人呀。|You must be the unhappiest eater in the world|你应该是世界上吃东西吃得最不开心的人了。|
+570910_1|我喺屋企行過嚟就五分鐘路程左右咯。|It's about a five-minute walk here from my place|我从家里走过来就五分钟左右的路程咯。|
+1222132_1|你唔使閂門㗎嘛。係冇冷氣呀，但係好有feel喎。|You don't need to shut the door. There's no air conditioning, true, but it's got atmosphere|你不用关门的嘛。是没空调啊，但是很有感觉呢。|閂 saan1 is to shut. 冷氣 is air conditioning.
+1378681_0|一入口呢，就唔會大把味精㗎喇。好清淡。|At the first mouthful you can tell it's not loaded with MSG. It's very light|一入口呢，就不会有一大堆味精。很清淡。|
+72713_1|哦，我都好想學下點樣影呀。你而家可唔可以教我點樣影呀？|Oh, I'd love to learn how to take photos too. Can you teach me how now?|哦，我也好想学学怎么拍啊。你现在可不可以教我怎么拍啊？|影 as a verb is to take a photo.
+732985_1|對唔住呀，之前呃咗你。希望你鍾意啦。|Sorry I lied to you before. I hope you like it|对不起啊，之前骗了你。希望你喜欢吧。|呃 aak1 is to trick or lie to someone.
+227269_1|我唔想去做土木工程，紮棚呀。|I don't want to go into civil engineering, putting up scaffolding|我不想去做土木工程，搭棚啊。|Hong Kong scaffolding is traditionally bamboo tied by hand, hence 紮, "to tie".
+420669_0|就算我依家好唔開心，我嘅生活都係要繼續嘅。|Even if I'm very unhappy now, my life has to go on|就算我现在很不开心，我的生活还是要继续的。|依家 is another way to say 而家, now.
+982536_2|就唔好理人哋啦，總之自己搞好自己範圍嘅嘢。|So don't mind other people, just do your own part properly|就不要管别人啦，总之自己搞好自己范围内的事。|
+43062_0|哇，呢一條呢，係我人生行過最闊嘅行人路。|Wow, this is the widest pavement I've ever walked on in my life|哇，这一条呢，是我人生走过最宽的人行道。|行人路 is 人行道 the other way round. 闊 is wide.
+242453_0|幾點鐘集合呢？四點半鐘集合，你話開心唔開心呀？|What time do we meet? Half past four. Now doesn't that make you happy?|几点钟集合呢？四点半集合，你说开不开心啊？|
+746674_0|好啦，你肚唔肚餓呀？|OK, are you hungry?|好啦，你肚子饿不饿啊？|The question doubles 肚, not 餓.
+125151_0|轉眼間，佢哋結咗婚，已經就快八年啦。|In the blink of an eye, they've been married for nearly eight years|一转眼，他们结婚，已经快八年啦。|
+548929_1|真係唔好意思啦，今日著咗裙。唯有麻煩你啦。|I'm really sorry, I'm wearing a skirt today. I'll have to trouble you|真是不好意思啦，今天穿了裙子。只好麻烦你啦。|著 zoek3 is to wear.
+759420_0|我自己過去呢，就因為太注重工作，乜都以工作行先。|In the past I cared too much about work, and work always came first|我自己过去呢，就因为太注重工作，什么都以工作为先。|行先, "walk first": to come first.
+104463_0|你買得多唔多嘢㗎？你係咪shopping好瘋狂㗎？|Do you buy a lot? Are you a crazy shopper?|你买东西买得多不多啊？你是不是购物很疯狂啊？|
+317843_1|我之前呢，我就應承咗媽媽話要返去讀書呀。讀乜嘢書呢？|I promised my mum I'd go back to study. But study what?|我之前呢，我就答应了妈妈说要回去读书啊。读什么书呢？|應承 jing1 sing4 is to promise. In Mandarin 应承 is rarer.
+1069512_1|大女好似你十幾歲嗰陣咁，一模一樣呀。兩個女越大越靚。|Your eldest is just like you as a teenager, exactly the same. Both girls get prettier as they grow|大女儿好像你十几岁那时候，一模一样啊。两个女儿越大越漂亮。|
+217110_1|我費事講佢個名出嚟啦。|I can't be bothered to say his name|我懒得把他的名字说出来啦。|費事: can't be bothered, or would rather not, to avoid trouble. In Mandarin 费事 is "troublesome".
+344341_0|之前拍嗰啲拖，最後分手嘅原因，好多都係為咗阿女。|When my past relationships ended, it was often because of my daughter|之前谈的那些恋爱，最后分手的原因，很多都是为了女儿。|拍拖 can be split: 拍嗰啲拖, "those relationships".
+1329072_0|講咗咁耐，終於出發啦，有啲緊張添。|After talking about it for so long, we're finally off. I'm even a bit nervous|说了这么久，终于出发啦，还有点紧张呢。|
+164767_1|我哋跟團都蕩失路呀，我哋點樣自由行呀？|We get lost even on a guided tour. How could we travel on our own?|我们跟团都迷路啊，我们怎么自由行啊？|蕩失路 dong6 sat1 lou6: to get lost.
+554711_0|成日流流長，你整下啲咁小事，真係可能唔記得㗎。冇可能！|It's a long day, a little thing like that, you really might forget it. No way!|一整天那么长，你弄点这么小的事，真的可能会忘记的。不可能！|流流長 stresses how long a stretch of time is.
+610234_0|人哋叫你做就做啦，係咪？|When people tell you to do it, just do it, right?|人家叫你做就做啦，对不对？|
+37826_2|萬一真係要捱夜，有咩緊急嘅補救方法？|If you really have to stay up late, is there any emergency remedy?|万一真的要熬夜，有什么紧急的补救方法？|捱夜 ngaai4 je2: to stay up late. 捱 is to endure.
+408528_0|坐巴士突然間俾針拮，都咪話唔得人驚呀。|Suddenly being jabbed with a needle on the bus is pretty scary, I must say|坐巴士突然被针扎，也真是挺吓人的。|拮 gat1 is to prick. 得人驚: frightening. 咪話唔…: you can't say it isn't.
+561283_0|喂，呢度行人過路處嚟㗎。你擺個車度，我點過馬路呀？|Hey, this is a pedestrian crossing. If you leave your car here, how do I cross the road?|喂，这里是人行横道。你把车停在这里，我怎么过马路啊？|行人過路處 is the official term. The striped one is 斑馬線.
+922484_2|你話共識，你起碼唔好代表我，我係有意見嘅。|You say there's a consensus. At least don't speak for me, I do object|你说共识，你起码不要代表我，我是有意见的。|
+840812_1|嗌咗冇幾耐，阿姐就送過嚟喇，仲熱辣辣添。|Not long after we ordered, the waitress brought it over, still piping hot|点了没多久，阿姐就送过来了，还热腾腾的呢。|阿姐 is what you call a waitress of a certain age. 熱辣辣: piping hot.
+1204887_0|今日一早出嚟呀，放假，又要出街做嘢。|Out early this morning. It's my day off, and I have to go out and work again|今天一早出来啊，放假，又要出门干活。|
+1471407_1|見到大家都玩得好開心，甚至呢，笑到見牙唔見眼呀。|Everyone was having such a good time, some were even grinning from ear to ear|看到大家都玩得很开心，甚至呢，笑得合不拢嘴啊。|見牙唔見眼, "see teeth, not eyes": a big wide smile.
+311626_0|撞到得返一隻腳，都仲話冇撞錯？呢個咩人嚟㗎？|He hit someone and left them with one leg, and still says he did nothing wrong? What sort of person is that?|撞到只剩一条腿，还说没撞错？这是什么人啊？|得返: only have left.
+520113_1|我以前喺倫敦做嘢，禮拜六日一放假，就過嚟食生蠔。|When I worked in London, I'd come over for oysters whenever I had the weekend off|我以前在伦敦工作，周末一放假，就过来吃生蚝。|禮拜六日: Saturday and Sunday, the weekend.
+740616_0|喂？你到咗啦？嗯，你幫我買個揚州炒飯啦。|Hello? Are you there already? OK, get me a Yangzhou fried rice|喂？你到了啊？嗯，你帮我买个扬州炒饭吧。|
+1118725_0|當時醫生淨係同媽媽講咗一句，你陪佢多啲啦。|At the time the doctor only said one thing to my mum: spend more time with him|当时医生只跟妈妈说了一句，你多陪陪他吧。|A gentle way of saying there isn't much time left.
+441750_0|我成日都講，唔好咁快判斷個細路仔得定唔得。|I always say, don't be so quick to judge whether a child is any good or not|我常常都说，不要那么快判断一个小孩行还是不行。|細路仔 is a child. 得 on its own is "able, OK".
+1435694_0|想食嘅話就要記得打去餐廳提早預約定先啦。|If you want to eat there, remember to ring the restaurant and book ahead|想吃的话就要记得打电话去餐厅提前预约啦。|定 after a verb: ahead of time, so it's ready.
+10591_1|只要我同佢，可以有開心嘅未來，我咩都願意做。|As long as he and I can have a happy future, I'll do anything|只要我和他，可以有开心的未来，我什么都愿意做。|
+228889_0|你鍾意咗第二個男仔，我從來都唔會嬲。好正常嘅啫。|If you've fallen for another guy, I'd never be angry. It's perfectly normal|你喜欢上了别的男生，我从来都不会生气。很正常而已。|第二個 here is "another", not "the second". 嬲 nau1 is angry.
+611487_0|應該向前望，會更加好。單身咗咁多年，已經習慣咗啦。|Look ahead, it'll be better. I've been single for so many years, I'm used to it|应该向前看，会更加好。单身了这么多年，已经习惯了。|
+784967_0|落大雨，收嘢啦！又開又收，忙咗一個朝早呀。|It's pouring, pack up! Setting up and packing up, that's the whole morning gone|下大雨了，收东西啦！又摆又收，忙了一个早上啊。|朝早 is morning.
+861499_1|我好記得我有一次完全瞓唔著。係因為我成身都好痛好痛。|I remember very well one time I couldn't sleep at all, because my whole body really, really hurt|我很记得我有一次完全睡不着。是因为我全身都好痛好痛。|
+1089149_0|夠行啦，快呀，好順呀。講人話，唔該。|It runs well enough, it's fast, it's smooth. In plain language, please|够跑啦，快啊，很顺啊。说人话，谢谢。|講人話, "speak human": stop using jargon.
+1338362_0|有啲乜嘢權威性可言呀？嚇，收皮啦，真係。|What authority could it possibly have? Give me a break, seriously|有什么权威性可言啊？啊，得了吧，真是。|收皮 is to pack up for the day. Said to a person: shut up, give it up.
+560395_0|食早餐嘅時候，你要有心理準備，啲鸚鵡係會過嚟偷食㗎。|When you have breakfast, be prepared: the parrots will come and steal your food|吃早餐的时候，你要有心理准备，那些鹦鹉是会过来偷吃的。|
+1121963_3|好啦，啲餸菜真係上得快啦，一次過就上咗幾樣嘢呀。|OK, the food comes really fast, they brought several dishes in one go|好啦，菜真是上得快，一次就上了好几样东西啊。|餸 sung3 is the dishes you eat with rice. 一次過: in one go.
+261466_1|友情係第一。係，所以，我唔會因為愛情而放棄做呢樣嘢。|Friendship comes first. Yes, so I won't give this up for love|友情是第一。是，所以，我不会因为爱情而放弃做这件事。|
+523567_2|成日收到有業主投訴，咁清潔姐姐又唔願做喎。|We keep getting complaints from the owners, and the cleaning lady won't do it|老是收到业主投诉，可是清洁阿姨又不愿意做。|姐姐 for a cleaner or a domestic helper is the polite word.
+554387_3|咁大家都知道我英文一向都麻麻哋㗎啦。|You all know my English has never been much good|大家都知道我英文一向都马马虎虎的啦。|麻麻哋 maa4 maa2 dei2: so-so, on the bad side.
+670449_1|你會唔會飲酒㗎，平時？|Do you drink, normally?|你平时会不会喝酒啊？|
+861005_0|最後就呢道菜啦，菠蘿咕嚕肉，五十八蚊嘅。|And last, this dish: sweet and sour pork with pineapple, fifty-eight dollars|最后就是这道菜啦，菠萝咕噜肉，五十八块的。|
+576835_2|仲有泰式炒通菜，啲通菜都幾嫩㗎。|There's also Thai stir-fried water spinach, and it's quite tender|还有泰式炒空心菜，空心菜还挺嫩的。|通菜, "hollow vegetable", is 空心菜.
+1319617_2|應該係平時有兩架嘅。今日，星期日呢，就開得一架。|Normally there should be two. Today's Sunday, so only one is running|应该是平时有两辆的。今天，星期天呢，就只开一辆。|開得一架: 得 after the verb makes it "only one".
+779761_2|咁你有冇俾啲心機呀？|So did you put any effort into it?|那你有没有用点心啊？|俾心機: to put your heart into it. 心機 isn't scheming here, as it is in Mandarin.
+224630_1|然後我就可以喺我個system度睇到，邊個返咗工呀。|Then I can see in my system who's come to work|然后我就可以在我的系统里看到，谁上班了。|返工 is to go to work.
+640617_1|我哋喺街市行返出嚟呀。而家就要去飲茶。|We've come back out of the market. Now we're off for dim sum|我们从菜市场走出来啊。现在就要去喝早茶。|街市 is a food market. 飲茶, "drink tea", is having dim sum.
+1345841_1|一開車，其實我哋已經發現咗，冇電話最大嘅困難，就係冇咗Google Map。|As soon as we drove off, we found the hardest thing about having no phone is having no Google Maps|一开车，其实我们已经发现了，没有手机最大的困难，就是没有了谷歌地图。|
+967279_1|希望Winnie呢轉可以醒少少，唔好俾人咁快識穿啦！|I hope Winnie's a bit smarter this time and isn't found out so quickly!|希望Winnie这次可以机灵一点，不要那么快被人识破啦！|醒 is sharp, quick-witted. 呢轉: this time.
+761027_2|平時可以帶狗狗落嚟散下步呀，識下新朋友仔。|You can bring your dog down here for a walk and make some new friends|平时可以带狗狗下来散散步啊，认识一下新朋友。|識 with people is to get to know them.
+538808_3|講完行程，話咁快就過咗兩個半鐘啦。|We've gone through the itinerary, and just like that two and a half hours have gone|说完行程，一眨眼就过了两个半钟头啦。|話咁快, "as fast as saying it": in no time.
+1348909_2|哦，今日好，天氣非常好呀。冇以前夏天咁熱。|Oh, today's good, the weather's lovely. Not as hot as summers used to be|哦，今天好，天气非常好啊。没有以前夏天那么热。|
+1437930_1|勁香。個味都好食。唔會太鹹。|Smells amazing. Tastes good too. Not too salty|超香。味道也好吃。不会太咸。|
+300241_1|我好想做返嘢。|I really want to get back to work|我好想重新工作。|做嘢, "do things", is to work.
+438551_0|我覺得女仔最唔明白男人儲嘢嗰方面咯。|I think what girls understand least about men is their collecting|我觉得女生最不明白男人收藏东西那方面咯。|儲嘢: to collect things, like toys, cards or trainers.
+165706_0|Hello，有冇人住喺度呀？|Hello, does anybody live here?|你好，有没有人住在这里啊？|
+198042_1|我呀？我都係咁啦。你呢？|Me? Same as ever. How about you?|我啊？我还是老样子啦。你呢？|都係咁, "still like this": nothing new to report.
+1007992_1|一兩分鐘啫，一兩分鐘唔係問題呀。|It's only a minute or two. A minute or two is no problem|才一两分钟，一两分钟不是问题啊。|
+530986_0|咁辛苦。唔好做啦。|That's such hard work. Don't do it any more|这么辛苦。别做啦。|辛苦 is what you say of any tiring or painful thing.
+490467_0|要減肥呀，你唔使理我。哦，原來係咁。|I'm on a diet, don't mind me. Oh, so that's what it is|要减肥啊，你不用管我。哦，原来是这样。|
+557662_1|我喺嗰兩年裏面呢，我轉咗七份工。|In those two years I changed jobs seven times|我在那两年里面呢，我换了七份工作。|
+1284364_1|你理得我呀。咁你哋買咗咩俾女朋友呀？|None of your business. So what did you buy your girlfriends?|你管我呢。那你们买了什么给女朋友啊？|你理得我: what's it to you?
+650247_0|食完玩，玩完又食，食完再玩。|We eat, then play, then eat again, then play some more|吃完玩，玩完又吃，吃完再玩。|
+1207179_0|你講咗咁耐，究竟想講乜春呀？|You've been talking for ages. What the hell are you trying to say?|你讲了这么久，究竟想讲个什么鬼啊？|春, "eggs" and so "balls", turns 乜 into a rude "what".
+1284043_0|我終於買到呀。喂，喂，幾錢呀，呢兩杯嘢？|I finally got them. Hey, hey, how much were these two drinks?|我终于买到了。喂，喂，多少钱啊，这两杯东西？|
+205546_1|都幾吵，都係時候返屋企㗎喇。|It's pretty noisy. It's about time to go home|还挺吵的，也是时候回家了。|
+1091346_2|我基本上就咩都講，我冇乜秘密嗰啲人。|I basically talk about anything. I'm not one for secrets|我基本上什么都说，我是那种没什么秘密的人。|
+619960_1|你睇，着咗上身之後，真係完全唔覺㗎。|Look, once it's on, you really can't tell at all|你看，穿上身之后，真的完全看不出来的。|
+766941_0|我唔記得咗呀。我唔記得咗用呢個呀。|I forgot. I forgot to use this one|我忘了啊。我忘了用这个啊。|唔記得, "not remember", is how you say "to forget".
+1028509_2|我哋喺度玩咗三個字起碼。OK，可以啦。|We've been playing here for fifteen minutes at least. OK, that'll do|我们在这里玩了起码十五分钟。OK，可以啦。|一個字 is five minutes, one numeral on the clock face.
+1467404_1|我哋知道你連俾錢去買一隻game呢，都唔肯嘅。|We know you won't even pay for a game|我们知道你连花钱去买一个游戏呢，都不肯的。|
+120626_0|哇，冇帶錢都可以賒住先？你咁做生意，點得㗎？|Wow, no money on you and you can pay later? How can you run a business like that?|哇，没带钱都可以先赊账？你这样做生意，怎么行啊？|
+586242_1|全部都心照啦，啲用途真係。|We all know what they're really used for, no need to say it|大家都心照不宣啦，那些用途真是。|心照, short for 心照不宣: we both know, so let's leave it unsaid.
+537493_1|但係今日竟然成件事所有嘢都錯晒。|But today, of all things, absolutely everything went wrong|但是今天竟然整件事所有东西都错了。|
+1382767_2|我哋都係打份工嘅啫。我哋只係想做好我哋嘅工作。|We're only here to earn a living. We just want to do our job well|我们也只是打份工而已。我们只是想做好我们的工作。|打份工: it's just a job, don't expect more from me.
+493881_1|我哋搵多幾日出嚟，而家呢，六月五號先係死線。|We found a few more days. Now the deadline isn't until the fifth of June|我们多挤出了几天，现在呢，六月五号才是截止日期。|死線 is a literal translation of "deadline".
+125473_0|好好彩，我哋還清晒啲銀行債。|Luckily, we've paid off everything we owed the bank|好幸运，我们还清了所有的银行债。|
+859614_1|我哋淡咗呀。你最近好似都唔想理我咁嘅，我覺得。|We've drifted apart. Lately it's like you don't want anything to do with me, I feel|我们淡了啊。你最近好像都不想理我似的，我觉得。|淡, "bland": feelings that have cooled.
+1346161_1|我咁樣等等下，隨時等足你一世呀。|If I go on waiting like this, I could end up waiting for you my whole life|我这样等着等着，随时会等你一辈子啊。|
+293138_2|大佬，唔好咁啦。黐線婆。|Come on, don't be like that. Crazy bitch|大哥，别这样啦。疯婆子。|黐線, "crossed wires": crazy. 婆 after a word makes it an insult for a woman.
+1067634_1|許生，係咪約咗一點鐘呀？|Mr Hui, was your appointment for one o'clock?|许先生，是不是约了一点钟啊？|生 after a surname is short for 先生, Mr.
+966_0|愛情入邊乜嘢係最傷心嘅呢？|What's the saddest thing in love?|爱情里面什么是最伤心的呢？|
+1174725_2|我知道婆婆會有一日，可能連我都唔記得。|I know there'll come a day when Grandma may not even remember me|我知道外婆会有一天，可能连我都不记得。|婆婆 is your mother's mother. Your father's mother is 嫲嫲.
+434446_0|我對個大女呢，就好似一個sales咁，要sell佢聽我嘅建議咯。|With my elder daughter I'm like a salesperson, I have to sell her on taking my advice|我对大女儿呢，就好像一个推销员那样，要说服她听我的建议咯。|
+763119_1|我知，你等一陣先啦。有feel㗎喇，今次掂㗎喇。|I know, just wait a moment. I can feel it, I've got it this time|我知道，你先等一下啦。有感觉了，这次行了。|掂 dim6: sorted, going well.
+1112621_1|朋友你好，消費券呢，我唔知點使好呀。|Hi there. These consumption vouchers, I don't know how best to spend them|朋友你好，消费券呢，我不知道怎么花好啊。|The Hong Kong government gave out 消費券 in 2021 to 2023. 使錢 is to spend money.
+743002_1|今日天氣真係好好呀，成程船都唔使十分鐘。|The weather's really lovely today, and the whole boat trip takes less than ten minutes|今天天气真是好好啊，整趟船都不用十分钟。|
+39571_0|我本人嚟講呢，係嗤之以鼻嘅。|Personally, I turn my nose up at it|我本人来讲呢，是嗤之以鼻的。|
+179072_0|哇，你講到咁把炮，係真唔係呀？|Wow, big talk. Is it for real?|哇，你说得这么牛，是真的还是假的啊？|把炮: sounding very sure of yourself, big on promises.
+634116_0|你以為我哋喺日本就睇唔到香港嘅電視？錯啦。|You think we can't watch Hong Kong television in Japan? Wrong|你以为我们在日本就看不到香港的电视？错啦。|
+1259489_0|我哋暫時未肚餓呀。一邊行，一面睇下咩食。|We're not hungry yet. We'll walk around and see what there is to eat|我们暂时还没饿啊。一边走，一边看看吃什么。|
+437820_0|你講真㗎？真係㗎？一個好細粒，一個好大嚿㗎嘛。|Are you serious? Really? One's tiny and the other's a big lump, though|你说真的吗？真的吗？一个好小一粒，一个好大一块的嘛。|細粒 and 大嚿 are also how you call a person small or big.
+554716_0|我唔識講呢啲㗎。唉，呢件事係我搞出嚟嘅，等我講咯。|I'm no good at saying these things. Oh well, I started all this, so let me say it|我不会讲这些的。唉，这件事是我搞出来的，让我来说吧。|
+1222897_3|究竟個賣家點解咁趕住想成交呢？咁，可能佢等錢使。|So why is the seller in such a hurry to close? Well, maybe they need the money|究竟卖家为什么这么急着想成交呢？那，可能他等钱用。|等錢使, "waiting for money to spend": to be short of cash.
+1426353_0|瞓喺度乜都唔使做，已經有租收呀。|Lie there doing nothing at all and the rent still comes in|躺在那里什么都不用做，就已经有租金收啊。|
+47188_1|前面呢啲booth就唔睇都冇所謂啦。垃圾booth。|You can skip these booths in front. Rubbish booths|前面这些摊位不看也无所谓啦。垃圾摊位。|
+97373_2|咁我坐多陣啦。但係都唔可以坐太耐嘅。|I'll stay a bit longer, then. But I can't stay too long|那我再坐一会儿啦。但是也不能坐太久的。|
+751526_1|離開或者留低都係好困難嘅決定。|Leaving or staying, either is a very hard decision|离开或者留下都是很困难的决定。|
+857463_3|純粹係靠個經紀講俾你聽嘅啫。|You only have the agent's word for it|纯粹是靠中介说给你听而已。|
+1081993_0|我喺度諗緊，如果我有第二個男朋友會點咯。|I'm wondering what would happen if I had another boyfriend|我在想，如果我有另一个男朋友会怎样咯。|第二個 is often "another", not "the second".
+688463_2|而好似今次咁樣，輸得咁一面倒，我都係第一次見。|A defeat as one-sided as this, I've never seen one before|而像这次这样，输得这么一面倒，我也是第一次见。|
+313090_0|我就唔覺得有乜好吸引啦。可能我年紀大啦。|I don't see what's so appealing about it. Maybe I'm getting old|我就不觉得有什么好吸引的。可能我年纪大啦。|
+335815_0|跟住決定唔再讀書啦，就出嚟做生意。|Then I decided to stop studying, and went into business|然后决定不再读书啦，就出来做生意。|出嚟 here is out of school, into the working world.
+708051_0|過咗馬路之後轉左。大約行多半分鐘就嚟到嘅喇。|Turn left after crossing the road. Walk about half a minute more and you're there|过了马路之后左转。大约再走半分钟就到了。|
+553482_2|快啦，有個咁好嘅姐姐照顧你。|Come on, you've got such a nice big sister looking after you|快点啦，有个这么好的姐姐照顾你。|
+715714_0|好誇張呀。有我半塊面咁大呀。|It's ridiculous. It's as big as half my face|好夸张啊。有我半张脸那么大啊。|誇張 is said of anything over the top, not only of words.
+1025320_0|咁你又可能有反效果，唔係可能，九成有反效果。|Then again it might backfire. Not might, nine times out of ten it'll backfire|那你又可能有反效果，不是可能，九成有反效果。|九成, "nine tenths": almost surely.
+554787_1|有信心你唔一定會贏，但冇信心你一定會輸。|With confidence you won't always win, but without it you'll always lose|有信心你不一定会赢，但没信心你一定会输。|
+381878_0|我開始睇唔到地下。我睇唔到地下。我淨係睇到自己好高。|I'm starting to lose sight of the ground. I can't see it. I can only see I'm really high up|我开始看不到地面。我看不到地面。我只看到自己好高。|地下 is the ground or floor, not only "underground".
+1078650_1|我心諗，搶錢咩？邊有犯規呀，大佬？|I thought, is this robbery? What rule did I break, man?|我心想，抢钱啊？哪有犯规啊，大哥？|搶錢: said when a price or a fine is outrageous.
+1476072_2|我冇話要殺佢呀，我係話唔想見到佢啫。|I never said I wanted to kill him, I just said I don't want to see him|我没说要杀他啊，我只是说不想看见他而已。|
+242939_0|都過咗咁耐啦，兩年幾啦，你咩都冇，連工你都搵唔到。|It's been so long, over two years, and you've got nothing. You can't even find a job|都过了这么久啦，两年多啦，你什么都没有，连工作你都找不到。|
+646704_0|如果你真係想做嗰樣嘢呢，最好開始做嘅時間就係而家。|If you really want to do that thing, the best time to start is now|如果你真的想做那件事呢，最好的开始时间就是现在。|
+729964_2|等你可以喺度煮下飯仔，請啲朋友上嚟一齊食。|So you can do a bit of cooking here and invite friends up to eat together|让你可以在这里做做饭，请些朋友上来一起吃。|飯仔, "little rice": 仔 makes it sound cosy. 煮飯仔 is also children playing house.
+1394476_1|你俾佢講，你唔報，佢都吹你唔脹啦。|Let him talk. If you don't report it, there's nothing he can do to you|你让他说，你不报，他也拿你没办法。|吹唔脹, "can't blow you up": can't do a thing about you.
+120050_0|好似冇乜特別呀。我以為真係嚇到佢傻添。|Nothing seems out of the ordinary. And there I was thinking it had scared him silly|好像没什么特别啊。我还以为真把他吓傻了呢。|
+699413_0|我係九零年頭，廿八歲，咁我發覺自己行路有問題。|It was early 1990, I was twenty-eight, and I noticed something wrong with how I walked|我是九零年初，二十八岁，那时我发觉自己走路有问题。|
+1422905_2|有啲問題係唔可以一個人自己解決㗎。|Some problems you can't solve all by yourself|有些问题是不能一个人自己解决的。|
+763550_0|你都可以試下當地嘅美食。嗱，今次我真係冇肚屙喇。|You can try the local food too. See, this time I really didn't get the runs|你也可以试试当地的美食。看，这次我真的没拉肚子了。|肚屙 or 屙肚: to have diarrhoea.
+399119_0|我又收到啲包裹，但係真係唔知係邊個寄嚟。咦？|I've got more parcels, but I really don't know who sent them. Huh?|我又收到一些包裹，但是真的不知道是谁寄来的。咦？|
+789185_0|可能佢知道我哋嘅身份，好快就打發咗我哋走喇。|Maybe he knew who we were, he sent us on our way pretty quickly|可能他知道我们的身份，很快就把我们打发走了。|
+1284366_1|對住啲咩節日，都覺得冇咩值得慶祝喇。|Whatever the holiday is, I feel there's nothing much worth celebrating|面对什么节日，都觉得没什么值得庆祝了。|
+744090_0|佢真係貪到上腦，又冇料。|He's crazy with greed, and he's got no talent either|他真是贪到昏了头，又没本事。|上腦, "gone to the brain": beyond control. 冇料, "no stuff": no real ability.
+1083073_0|最抵，最抵鬧嘅地方呢，就係佢部機好鬼死大部喎。|What it most deserves flak for is that the thing is so bloody big|最该，最该骂的地方呢，就是它这机器大得要死。|抵鬧: deserves a scolding. 抵 is "worth it", for good or bad.
+1250350_2|咩事呀？你做乜嘢呀？做咩會出咗嚟嘅？|What's up? What are you doing? How come you're out here?|怎么回事啊？你干什么啊？怎么会跑出来了？|
+449766_3|你就要即刻話俾我或者爸爸知，我哋幾忙都一定幫你㗎。|You must tell me or Dad right away. However busy we are, we'll always help you|你就要马上告诉我或者爸爸，我们多忙都一定帮你的。|
+412608_0|你信嗰個又係白痴，作嗰個又係無恥。|Whoever believes it is an idiot, and whoever made it up is shameless|信的那个是白痴，编的那个是无耻。|
+692721_0|有啲咩好講啫，係咪？新聞報告都講晒啦。|What is there to say, right? The news has already said it all|有什么好说的，是不是？新闻报道都说完啦。|
+841376_0|你而家你開個group，你先得個二百幾友？唔好講笑啦。|You start a group now and you've only got two hundred-odd people? You're joking|你现在开个群，才两百多个人？别开玩笑啦。|友, "friend", is a loose word for people: 條友, that guy.
+902121_0|調味料開咗之後放雪櫃係常識嚟㗎，係嘛？|Putting sauces in the fridge after opening is common sense, isn't it?|调味料开了之后放冰箱是常识来的，是吧？|
+1070223_1|過幾個鋪位就到㗎喇。咁，隔籬係一間全家嚟嘅。|It's just a few shops along. Next door is a FamilyMart|过几个铺位就到了。旁边是一家全家。|全家, "whole family", is the convenience store FamilyMart.
+1169374_1|個入場費呢都算OK嘅，大概五十蚊港幣到啦。|The entrance fee is pretty OK, around fifty Hong Kong dollars|入场费呢也算可以的，大概五十块港币左右。|到 after a number: more or less.
+1295628_2|都係嚟問一問醫生嘅意見最穩陣。|It's still safest to come and ask a doctor's opinion|还是来问一问医生的意见最稳妥。|穩陣: safe, reliable, of a person or a plan.
+142247_0|終於，今次真係唔呃大家啦，我真係要返香港呀。|Finally. I'm not fooling you this time, I really am going back to Hong Kong|终于，这次真的不骗大家啦，我真的要回香港啊。|
+585526_0|哇，咁多選擇，真係款款我都想買嚟試下，點算呀？|Wow, so much choice. I want to buy one of each to try. What am I going to do?|哇，这么多选择，真是每一款我都想买来试试，怎么办啊？|點算: what's to be done?
+215861_2|我開始暈咗啦。但冇幾耐呢，又醒返啦。|I started to faint. But before long I came round again|我开始晕了。但没多久呢，又醒过来了。|
+335810_0|阿明，我好快會離開呢一個世界。我離開咗之後，你要生生性性。|Ah Ming, I'll be leaving this world soon. When I'm gone, you must be good and sensible|阿明，我很快会离开这个世界。我离开了之后，你要乖乖的，懂事一点。|生性: of a child, sensible and considerate. In Mandarin it is "by nature".
+358137_0|你唔尷尬就係人哋尷尬。|If you're not embarrassed, then it's other people who are|你不尴尬，尴尬的就是别人。|
+432391_0|我只係當我自己多咗個仔。男大當婚，女大當嫁，係嘛？|I just see it as having gained a son. Boys and girls grow up and get married, don't they?|我只是当我自己多了个儿子。男大当婚，女大当嫁，是吧？|多咗個仔 is said of a new son-in-law.
+753575_0|我喺兩個零月前，自己一條友走咗去重慶度玩。|Just over two months ago, I went off to Chongqing on my own for fun|我在两个多月前，自己一个人跑去重庆玩。|一條友: "one guy", all alone, a bit rough. 兩個零月: two months and a bit.
+338389_1|我鍾唔鍾意你唔緊要啦。我個仔鍾意你。|Whether I like you doesn't matter. My son likes you|我喜不喜欢你不要紧啦。我儿子喜欢你。|
+842943_1|已經安排好晒，咁我哋就唔使諗，坐定定等食啦。|It's all arranged, so we don't need to think, just sit tight and wait to eat|已经全安排好了，那我们就不用想，乖乖坐着等吃啦。|坐定定: sit still. 定 is steady.
+908910_1|跟住，咩事呢？哦，原來左邊漏水，右邊又漏水。|And then, what's going on? Oh, it turns out it's leaking on the left, and on the right too|然后，什么事呢？哦，原来左边漏水，右边又漏水。|
+1401939_0|我都記得，完咗化療嗰刻呢，真係好開心嘅。|I still remember, the moment chemo was over, I was so happy|我还记得，做完化疗那一刻呢，真的好开心。|
+475353_0|好呀！咁今晚食飯，我想幫爸爸裝大碗飯呀！|Great! Then at dinner tonight I want to fill a big bowl of rice for Dad!|好啊！那今晚吃饭，我想帮爸爸盛一大碗饭啊！|裝飯: to scoop rice into a bowl.
+23733_0|終於坐得低啦。我哋等咗大概二十五分鐘左右。|We can finally sit down. We waited about twenty-five minutes|终于可以坐下啦。我们等了大概二十五分钟左右。|
+1017319_0|我都好想多謝老師，但係我哋而家真係冇晒心情。|I'd love to thank the teacher too, but right now we're really not in the mood at all|我也很想谢谢老师，但是我们现在真的完全没心情。|
+1389639_1|至於有問題嗰班友嘞，我哋而家就解決你。|As for that bunch who have a problem, we'll deal with you right now|至于有问题的那帮人，我们现在就解决你。|
+75200_1|啲時間好寶貴㗎嘛。咁就好彩，我離婚離得快。|Time is precious, you know. So luckily I got divorced quickly|时间很宝贵的嘛。那就幸好，我离婚离得快。|
+1113464_3|即係你而家你八點半就要停唱，有冇搞錯？|So now you have to stop singing at half past eight? Are you kidding me?|就是说你现在八点半就要停唱，有没有搞错？|
+1204887_1|就係我哋工人呢，前幾日已經俾我哋炒咗啦。|It's our helper, we already sacked her a few days ago|就是我们家的保姆呢，前几天已经被我们炒了。|工人 at home is the live-in maid, not a factory worker. 炒 is short for 炒魷魚, to sack.
+1288296_1|哎呀，我契媽上個月呀，俾人呃咗十幾萬呀。|Oh no, my godmother got cheated out of over a hundred thousand last month|哎呀，我干妈上个月啊，被人骗了十几万啊。|契 kai3: family by choice, not by blood. 契仔 is a godson.
+31807_1|往後嘅日子唔好變得更壞啫，因為已經夠壞喇。|Just don't let the days ahead get any worse, because they're bad enough already|往后的日子别变得更坏就好，因为已经够坏了。|
+658813_2|你做乜嘢呀？揸車咯。你有冇常識㗎，咁樣揸車？|What are you doing? Driving, of course. Have you no common sense, driving like that?|你干什么啊？开车咯。你有没有常识的，这样开车？|
+956833_0|俾條生路人哋行啦，一個蛋糕其實都唔係好貴啫。|Let people make a living. A cake isn't really that expensive|给人家一条生路走吧，一个蛋糕其实也不是很贵嘛。|
+643829_0|我搵咗好耐，正所謂，踏破鐵鞋無覓處。|I looked for ages. As they say, you wear out iron shoes and still can't find it|我找了好久，正所谓，踏破铁鞋无觅处。|The saying goes on 得來全不費工夫: then you come across it with no effort at all.
+55486_0|我就係落街買餸，突然間俾人捉走咗，俾人做實驗嘅。|I was just out buying groceries when I suddenly got snatched and experimented on|我就是下楼买菜，突然间被人抓走了，被人拿来做实验的。|
+549479_1|夠啦，丁丁。唔好再食字啦。開始比賽啦。|That's enough, Ding Ding. No more puns. Start the match|够啦，丁丁。别再玩谐音梗啦。开始比赛啦。|食字, "eat words": to pun on words that sound alike.
+952995_0|一個都唔夠食，都要慳返，唔好食第二個啦，好貴嘅，十蚊一個。|One isn't enough, but I have to save. No second one, they're dear, ten dollars each|一个都不够吃，也要省着点，不要吃第二个啦，好贵的，十块一个。|慳 haan1: to save, to be thrifty.
+963935_0|結果，未到日落，暴風雨又殺返嚟啦。|In the end, before sunset the storm came charging back|结果，还没到日落，暴风雨又杀回来啦。|
+221077_1|我成日都講呀，食物嘅味道呢，係一種記憶呀。|I always say it: the taste of food is a kind of memory|我总是说啊，食物的味道呢，是一种记忆啊。|
+962080_1|就我諗佢最主要係驚傷咗一個學生嘅自尊呀。|I think he was mainly afraid of hurting a student's pride|我想他最主要是怕伤了一个学生的自尊啊。|
+1032402_0|哇，咁如果成半年都唔見，你覺得有冇古怪？|Wow, so if you didn't see them for a whole half year, wouldn't you find it odd?|哇，那如果整整半年都不见，你觉得有没有古怪？|
+505863_0|我哋而家就去個閘口啦，要行六至九分鐘呀。|We're heading to the gate now. It's a six to nine minute walk|我们现在就去登机口啦，要走六到九分钟啊。|閘口: a boarding gate, or the ticket barriers of the MTR.
+758717_0|你哋一齊咗八年。即係都已經一齊經歷咗好多嘢啦。|You've been together for eight years. So you've been through a lot together|你们在一起八年了。就是都已经一起经历了好多事啦。|一齊, "together", is also to be a couple.
+765331_2|我哋今日唯一一個行程呢，就係整頭髮啦。|The only thing on our schedule today is getting our hair done|我们今天唯一一个行程呢，就是做头发啦。|
+1245569_1|聽日唔好，後日都會好，總有一日就會好㗎啦。|If it's not better tomorrow, it'll be better the day after. One day it will be|明天不好，后天也会好，总有一天会好的。|
+1350368_0|上個月無啦啦呢，佢哋就搞公司重組喎。|Last month, out of the blue, they went and restructured the company|上个月无缘无故呢，他们就搞公司重组。|無啦啦: for no reason, all of a sudden.
+541467_1|今個月租唔出，今個月冇錢供樓啦，大佬，點搞呀？|I can't let it this month, and I've no money for the mortgage this month. Man, what do I do?|这个月租不出去，这个月没钱还房贷啦，大哥，怎么办啊？|供樓: to pay off the mortgage month by month.
+874936_1|始終呢一啲我哋平時食開嘅，會比較啱我哋口味呀嘛。|After all, these are what we usually eat, so they suit our taste better|始终这些是我们平时吃惯的，会比较合我们口味嘛。|開 after a verb: something you've been doing regularly.
+1126250_2|可能係先入為主嘅關係，我就覺得KFC嘅好味啲啲。|Maybe because I had theirs first, I find KFC's a tiny bit tastier|可能是先入为主的关系，我就觉得肯德基的好吃一点点。|
+1173164_0|咁多個廁所，唔請返個工人姐姐，唔通自己洗咩？|With so many bathrooms, you'd hire a helper. You're not going to clean them yourself, are you?|这么多个厕所，不请个保姆，难道自己洗吗？|工人姐姐 is a live-in domestic helper, most often from the Philippines or Indonesia.
+1346617_0|所以話你呀，你扮晒嘢玩玩下，啲fans咪唔鍾意你咯。|That's what I mean about you. You keep putting on airs, so of course your fans stop liking you|所以说你啊，你老是装模作样，粉丝们不就不喜欢你咯。|扮嘢: to put on an act, to pose.
+415011_1|到今時今日，成隻廢佬咁坐喺個bench度，乜鳩都做唔到。|And now I sit on the bench like a useless old git, and can't do fuck all|到了今天，像个废物一样坐在板凳上，什么鸟事都做不了。|鳩 gau1, "cock", in 乜鳩: fuck all. 廢佬: a useless guy.
+687558_2|想坐嘅話呢，就要有心理準備，要等成個幾鐘啦。|If you want a ride, be prepared to wait well over an hour|想坐的话呢，就要有心理准备，要等一个多钟头啦。|個幾鐘: one hour and a bit.
+907437_0|我去咗一個我曾經同佢表白過嘅女仔嘅婚禮。|I went to the wedding of a girl I once told I loved|我去了一个我曾经向她表白过的女孩子的婚礼。|
+1153587_1|有驚無險，完成咗我第一次自駕之旅。|A few scares but no harm done, I finished my first self-drive trip|有惊无险，完成了我第一次自驾之旅。|
+1174717_1|今朝咪食咗咯。鍾意食你都唔使一日買幾次㗎嘛。|You had some this morning. Even if you like it, you don't need to buy it several times a day|今天早上不是吃了吗。喜欢吃你也不用一天买几次嘛。|
+672566_1|仲有少少咬口，即係有一種唔捨得吞嘅感覺呀。|It's still a little chewy, so that you almost don't want to swallow it|还有一点点嚼劲，就是有一种舍不得吞的感觉啊。|咬口: the bite of food, how it feels between your teeth.
+790932_0|你咁大個篋，你千祈唔好行樓梯呀，要搭電梯呀。|With such a big suitcase, whatever you do don't take the stairs, take the lift|你这么大个箱子，你千万不要走楼梯啊，要坐电梯啊。|篋 gip1: a suitcase.
+1351059_2|出爐啦！好香朱古力味呀！等我拎出嚟，攤凍佢先。|It's out of the oven! It smells so chocolatey! Let me take it out and let it cool first|出炉啦！好香的巧克力味啊！等我拿出来，先放凉它。|攤凍: to leave something to cool down.
+1422781_0|上山就比平時飲更多水。我哋平時都係直接飲山水嘅咋。|Up on the mountain you drink more than usual. We just drink straight from the stream|上山就比平时喝更多水。我们平时都是直接喝山水的。|
+614883_0|我媽咪見到我隻腳咁樣啦，佢就問我做咩事會咁樣。|My mum saw my leg like that, and asked me what had happened to it|我妈妈看到我的脚这样，她就问我为什么会这样。|
+641583_0|哇，啲海鮮好新鮮呀。可惜，唔可以帶返香港呀。|Wow, the seafood's so fresh. What a pity we can't take it back to Hong Kong|哇，这些海鲜好新鲜啊。可惜，不可以带回香港啊。|
+1395623_0|大陸講消費降級，香港而家消費都降緊級㗎。|The mainland talks about people spending less, but Hong Kong is cutting back now too|大陆讲消费降级，香港现在消费也在降级的。|
+321147_1|我哋幾個月冇工開啦，邊有錢落卡拉OK啫，大哥。|We haven't had work for months. Where would we get money for karaoke, man?|我们几个月没活干啦，哪有钱去卡拉OK啊，大哥。|冇工開: no work to go to, said by people paid by the day.
+355910_2|我自己係一個醫生啦，咁我又唔可以表露出嚟喎。|I'm a doctor myself, so I couldn't let it show|我自己是一个医生啦，那我又不可以表露出来。|
+500821_1|我自己一個人對一碟呢，又未免有啲太多啦。|One whole plate for me alone is a bit too much, though|我自己一个人对着一盘呢，又未免有点太多啦。|
+585822_1|我去個廁所，佢都會喺個門口度，佢喺度等我啦。|Even when I go to the toilet, he'll be there at the door, waiting for me|我去个厕所，他都会在门口那里，他在那里等我啦。|
+602510_0|就好多巴士公司高層，本身都係巴士迷嚟㗎。|A lot of bus company bosses are bus fans themselves|很多巴士公司高层，本身都是巴士迷来的。|巴士迷: people who photograph and chase buses, a real hobby in Hong Kong.
+1013472_0|玩完啦，我隻腳都玩完啦。|I'm finished. My leg's had it|完蛋啦，我的脚都完蛋啦。|玩完, "finished playing": it's all over, done for.
+1043454_0|好驚險呀，我哋啱啱呢六點二呢，佢就已經截咗單啦。|That was close. It was just ten past six, and they'd already stopped taking orders|好惊险啊，我们刚刚呢六点十分，他就已经停止接单啦。|六點二 is 6:10, when the minute hand points at the 2.
+1398065_0|作為一個老豆呢，係好無助嗰下，真係。|As a dad, I felt so helpless at that moment, I really did|作为一个老爸呢，那一刻是很无助的，真的。|老豆: dad.
+98507_0|做出嚟嘅效果會同我心目中嘅有段距離。|How it turns out is some way off what I had in mind|做出来的效果会和我心目中的有段距离。|
+615479_0|俾人嘅感覺呢，就係好似完全唔想提供任何服務俾你咁樣。|The impression they give is that they don't want to give you any service at all|给人的感觉呢，就是好像完全不想给你提供任何服务那样。|
+856129_2|買餸真係好方便。咁樓上仲有熟食中心。|It's really handy for buying groceries. And upstairs there's a cooked food centre too|买菜真是好方便。楼上还有熟食中心。|熟食中心: cheap food stalls in one hall, usually above a wet market.
+431264_2|最近你覺得點樣呀？有冇覺得氣喘呀，嗰啲呀？|How have you been feeling lately? Any shortness of breath, that kind of thing?|最近你觉得怎么样啊？有没有觉得气喘啊，那些啊？|
+494986_1|你平復返下心情呢，再睇下買邊隻。|Calm yourself down first, then see which one to buy|你平复一下心情呢，再看看买哪只。|隻 is the measure word for shares. 隻股票: a stock.
+843919_0|叫阿姐斟杯水俾佢定定驚，飲完就嗱嗱聲閃人喇。|Ask the lady to pour him some water to calm his nerves. Once he's drunk it, get out of here quick|叫阿姐倒杯水给他压压惊，喝完就赶紧闪人啦。|嗱嗱聲: hurry up. 閃人, "flash off": to clear out.
+143590_0|我會想同四十歲嘅你講，好叻仔咯。|To the forty-year-old you, I'd want to say, well done, boy|我会想对四十岁的你说，好棒啊。|叻仔, "clever boy": praise for a child, here for a grown man.
+674430_1|我同佢今年係就嚟第九年。|It's coming up to nine years for the two of us this year|我和他今年是快到第九年。|就嚟: almost, about to.
+997147_0|咁我哋而家就食完啦，你而家覺得點呀？|So we've finished eating now. What do you think?|那我们现在就吃完啦，你现在觉得怎么样啊？|
+605610_0|眨下眼，五十分鐘就過啦。|In the blink of an eye, fifty minutes have gone by|一眨眼，五十分钟就过啦。|
+124848_0|重大嘅嘢都係同我講，都唔係同爸爸媽媽講。|The big things he always tells me, not Mum and Dad|重大的事都是跟我说，都不是跟爸爸妈妈说。|
+1222826_0|其實冇乜點變過咯。同疫情前後個分別唔大。|It hasn't really changed much. There's no big difference from before the pandemic|其实没怎么变过咯。和疫情前后的分别不大。|
+203529_0|好多大明星呀，producer，拍完戲都走嚟呢度食㗎喇。|Lots of big stars and producers come here to eat when they're done filming|好多大明星啊，制片人，拍完戏都跑来这里吃的。|
+951987_0|入面所賣嘅嘢呢，好多我甚至喺香港見都未見過添。|A lot of the things they sell in there I've never even seen in Hong Kong|里面卖的东西呢，好多我甚至在香港见都没见过呢。|

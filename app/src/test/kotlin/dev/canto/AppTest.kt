@@ -251,7 +251,8 @@ class AppTest {
         compose.onNodeWithContentDescription("Tick, I knew it").performClick()
         waitFor("8 left")
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
-        compose.waitUntil(10_000) { saved() == 2 }
+        // The answer is written on the main thread, which only runs here when told to.
+        compose.waitUntil(10_000) { shadowOf(android.os.Looper.getMainLooper()).idle(); saved() == 2 }
         compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
 
         compose.onNodeWithText("Show meaning").performClick()

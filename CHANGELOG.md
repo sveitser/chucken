@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.13.0
+
+- 263 new sentences, 1,000 in all: more people talking to each other, fewer vlogs. Download their recordings from the home page.
+- 收皮 is read sau1 pei2, and three cards have their final 喎 back.
+
 ## 1.12.0
 
 - 544 new sentences, 737 in all. Download their recordings from the home page.

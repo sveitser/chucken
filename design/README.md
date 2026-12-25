@@ -13,12 +13,12 @@ Material 3 roles with a soft neon palette. Colour carries meaning, one meaning e
 | Cantonese button | tertiary | `#A3097B` | `#FF9FDF` |
 | Mandarin and English panel | primaryContainer | `#A8F4FF` on `#00323A` | `#06373F` on `#B5F6FF` |
 | Mandarin button, controls | primary | `#006775` | `#72EBFB` |
-| Tick | secondaryFixed | `#D3FF6B` on `#1D2B00` | `#C5F558` on `#1D2B00` |
-| Done for today | secondaryContainer | `#D3FF6B` on `#1D2B00` | `#2B3A0B` on `#DCFF8A` |
+| Tick, done for today | secondaryContainer | `#D3FF6B` on `#1D2B00` | `#2B3A0B` on `#DCFF8A` |
 | Cross | errorContainer | `#FFD0C4` on `#5A1200` | `#5C2114` on `#FFD0C4` |
 | Ground | surface | `#FDFAFF` | `#131118` |
 
-Text holds at least 6:1 on its ground in both themes. Tick and cross differ in lightness as well as hue.
+Text holds at least 6:1 on its ground in both themes. Tick and cross differ by icon and place as well as hue.
+No large area is bright in the dark theme.
 
 ## Layout
 

@@ -406,7 +406,7 @@ private fun Actions(session: Session, revealed: Boolean, onReveal: () -> Unit, o
             haptics.performHapticFeedback(HapticFeedbackType.Reject)
             onGrade(false)
         }
-        GradeButton("Tick, I knew it", inDays(days), Icons.Tick, scheme.secondaryFixed, scheme.onSecondaryFixed, Modifier.weight(1f)) {
+        GradeButton("Tick, I knew it", inDays(days), Icons.Tick, scheme.secondaryContainer, scheme.onSecondaryContainer, Modifier.weight(1f)) {
             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
             onGrade(true)
         }

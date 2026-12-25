@@ -16,7 +16,7 @@ import dev.canto.CardFont
 import dev.canto.Lang
 import dev.canto.R
 
-// Cantonese is tertiary, Mandarin primary, tick secondaryFixed, being done secondaryContainer, cross errorContainer.
+// Cantonese is tertiary, Mandarin primary, tick and being done secondaryContainer, cross errorContainer.
 // See design/README.md.
 private val Light = lightColorScheme(
     primary = Color(0xFF006775),
@@ -27,8 +27,6 @@ private val Light = lightColorScheme(
     onSecondary = Color.White,
     secondaryContainer = Color(0xFFD3FF6B),
     onSecondaryContainer = Color(0xFF1D2B00),
-    secondaryFixed = Color(0xFFD3FF6B),
-    onSecondaryFixed = Color(0xFF1D2B00),
     tertiary = Color(0xFFA3097B),
     onTertiary = Color.White,
     tertiaryContainer = Color(0xFFFFC4EA),
@@ -61,8 +59,6 @@ private val Dark = darkColorScheme(
     onSecondary = Color(0xFF1D2B00),
     secondaryContainer = Color(0xFF2B3A0B),
     onSecondaryContainer = Color(0xFFDCFF8A),
-    secondaryFixed = Color(0xFFC5F558),
-    onSecondaryFixed = Color(0xFF1D2B00),
     tertiary = Color(0xFFFF9FDF),
     onTertiary = Color(0xFF3B002C),
     tertiaryContainer = Color(0xFF451239),

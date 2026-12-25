@@ -226,7 +226,7 @@
 971381_0|所以就算貴啲都好呀，我覺得呢，都係值得嘅。|So even if it costs a bit more, I think it's worth it|所以就算贵一点也好啊，我觉得呢，都是值得的。|
 1086806_0|你睇，圍觀嘅人呢，係多得幾咁誇張。|Look, it's crazy how many people are standing around watching|你看，围观的人呢，多得真夸张。|
 603191_0|呢幾個月嚟呢，就，個價錢就係冇跌啦。|The price just hasn't dropped these last few months|这几个月来呢，价钱就是没跌。|
-515784_1|有驚喜，呢個海景。|What a nice surprise, this sea view|有惊喜，这个海景。|
+515784_1|有驚喜喎，呢個海景。|What a nice surprise, this sea view|有惊喜哦，这个海景。|
 160986_0|我做嘅音樂係，一定要個個人都鍾意。|The music I make has to be music that everyone likes|我做的音乐，一定要人人都喜欢。|
 718211_0|一萬蚊嘅車，你都搵到十幾部，咁搞笑？|You can find a dozen cars for ten thousand dollars? What a joke|一万块的车，你都找到十几部，这么搞笑？|
 625778_1|大浴場呢度，日頭係望到海景㗎。|From the big bath here you can see the sea in the daytime|大浴场这里，白天是看得到海景的。|
@@ -316,7 +316,7 @@
 470576_0|哎呀，我真係傻呀。我點解成個腦就係諗住自己嘅嘢㗎。|Oh, I'm so stupid. Why is my head so full of nothing but my own stuff?|哎呀，我真是傻啊。我为什么满脑子就想着自己的事啊。|
 456609_0|船上邊要收錢嘅餐廳嘅位置呢，就好集中喇，全部喺晒十六樓。|The restaurants on board that you have to pay for are all together, every one of them on deck sixteen|船上要收钱的餐厅的位置呢，就很集中了，全部都在十六楼。|
 357955_1|個魷魚都可以嘅，個蝦就唔使講啦，唔好食嘅。|The squid's all right. As for the prawns, don't even ask, they're no good|鱿鱼还可以，虾就不用讲啦，不好吃的。|
-765045_0|我到達咗大堂呢度。我睇落都幾大，呢個大堂。|I'm in the lobby now. It looks pretty big, this lobby|我到了大堂这里。我看着还挺大的，这个大堂。|
+765045_0|我到達咗大堂呢度。我睇落都幾大喎，呢個大堂。|I'm in the lobby now. It looks pretty big, this lobby|我到了大堂这里。我看着还挺大的，这个大堂。|
 250995_1|喂，你見到一班咁嘅人，食相如此難看。|Hey, look at this lot. What ugly manners|喂，你看到一帮这样的人，吃相如此难看。|食相, how you look when eating, is often said of people being greedy.
 203732_1|我覺得性感如果平衡得唔好呢，有時就會cheap咗。|I think if you don't get the balance right, sexy can end up looking cheap|我觉得性感如果平衡得不好呢，有时就会显得低俗。|
 1002890_0|暫時食到第六款麵啦。呢一兜呢，係最辣嘅。|I'm on my sixth kind of noodles so far. This bowl is the spiciest|暂时吃到第六款面啦。这一碗呢，是最辣的。|兜 is a casual word for a big bowl.
@@ -732,6 +732,6 @@
 1260666_0|我而家呢，就決定咗一樣嘢。行返去九龍塘。嗱，呢度係旺角。|I've decided on something now: walking back to Kowloon Tong. Look, this is Mong Kok|我现在呢，就决定了一件事。走回九龙塘。看，这里是旺角。|Nearly an hour on foot, or three stops on the MTR.
 624265_1|你哋都未知，係邊個錯？究竟係美斯仆街呀？|You don't even know yet whose fault it is. So is Messi the bastard?|你们都还不知道，是谁的错？究竟是梅西混蛋吗？|In 2024 Messi sat out a match in Hong Kong and furious fans wanted their money back.
 136510_1|最少都要醃佢八個鐘頭，咁你啲，先食到啲，滑牛肉呀嘛。|You have to marinate it for at least eight hours, that's how you get tender beef|最少都要腌它八个钟头，那你才吃得到，滑牛肉嘛。|滑, "slippery", is praise for tender, silky meat.
-404002_0|又冇發生過。點解喺而家呢個時候，攞出嚟講呢？|But it never happened. Why bring it up now of all times?|又没发生过。为什么在现在这个时候，拿出来说呢？|
+404002_0|又冇發生過喎。點解喺而家呢個時候，攞出嚟講呢？|But it never happened. Why bring it up now of all times?|又没发生过哦。为什么在现在这个时候，拿出来说呢？|
 145697_1|我淨係講一句對白講錯，就已經問，你爸爸冇教你㗎？|I got just one line wrong, and they were already asking, didn't your dad teach you?|我只是讲错一句对白，就已经问，你爸爸没教你吗？|
 350010_0|你可以聯絡返佢，然之後，做警方嘅線人。|You can get back in touch with him, and then be an informer for the police|你可以联系回他，然后，做警方的线人。|線人, "thread person": a police informer.

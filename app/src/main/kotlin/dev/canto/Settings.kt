@@ -23,6 +23,7 @@ data class Settings(
     val newPerDay: Int = 10,
     val yale: Boolean = false,
     val font: CardFont = CardFont.Sans,
+    val toneColors: Boolean = true,
     val traditionalMandarin: Boolean = false,
     /** What says the meaning. At least one does. */
     val english: Boolean = true,
@@ -142,6 +143,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             newPerDay = prefs[NEW_PER_DAY] ?: default.newPerDay,
             yale = prefs[YALE] ?: default.yale,
             font = prefs[FONT].toEnum(default.font),
+            toneColors = prefs[TONE_COLORS] ?: default.toneColors,
             traditionalMandarin = prefs[TRADITIONAL] ?: default.traditionalMandarin,
             english = prefs[ENGLISH] ?: default.english,
             mandarin = prefs[MANDARIN] ?: default.mandarin,
@@ -166,6 +168,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         prefs[NEW_PER_DAY] = s.newPerDay
         prefs[YALE] = s.yale
         prefs[FONT] = s.font.name
+        prefs[TONE_COLORS] = s.toneColors
         prefs[TRADITIONAL] = s.traditionalMandarin
         prefs[ENGLISH] = s.english
         prefs[MANDARIN] = s.mandarin
@@ -189,6 +192,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val NEW_PER_DAY = intPreferencesKey("newPerDay")
         val YALE = booleanPreferencesKey("yale")
         val FONT = stringPreferencesKey("font")
+        val TONE_COLORS = booleanPreferencesKey("toneColors")
         val TRADITIONAL = booleanPreferencesKey("traditionalMandarin")
         val ENGLISH = booleanPreferencesKey("english")
         val MANDARIN = booleanPreferencesKey("mandarin")

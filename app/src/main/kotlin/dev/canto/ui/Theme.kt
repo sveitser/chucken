@@ -10,7 +10,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -19,11 +22,22 @@ import dev.canto.CardFont
 import dev.canto.Interface
 import dev.canto.Lang
 import dev.canto.R
+import dev.canto.Romanization
 import dev.canto.Strings
+
+/** The characters' colours: Mandarin's neutral tone, then the six tones of Cantonese in the hues of Pleco, where the low 4, 5 and 6 are darker than 1, 2 and 3. */
+class ToneColors(vararg colors: Long) {
+    val all = colors.map(::Color)
+
+    /** Mandarin's tones look like the Cantonese ones of the same melody, its low third like the sixth. */
+    fun of(lang: Lang, tone: Int?) = (if (lang == Lang.Mandarin && tone == 3) 6 else tone)?.let(all::getOrNull)
+}
+
+internal class Palette(val scheme: ColorScheme, val tones: ToneColors)
 
 // Cantonese is tertiary, Mandarin primary, tick and being done secondaryContainer, cross errorContainer.
 // See design/README.md.
-private val Light = lightColorScheme(
+internal val Light = Palette(lightColorScheme(
     primary = Color(0xFF006775),
     onPrimary = Color.White,
     primaryContainer = Color(0xFFA8F4FF),
@@ -53,9 +67,9 @@ private val Light = lightColorScheme(
     surfaceContainerHighest = Color(0xFFE3DCEA),
     outline = Color(0xFF7A7485),
     outlineVariant = Color(0xFFCBC4D4),
-)
+), ToneColors(0xFF6E686C, 0xFF008091, 0xFF5A8000, 0xFF4968EF, 0xFFC2185B, 0xFF00580A, 0xFF512DA8))
 
-private val Dark = darkColorScheme(
+internal val Dark = Palette(darkColorScheme(
     primary = Color(0xFF72EBFB),
     onPrimary = Color(0xFF00323A),
     primaryContainer = Color(0xFF06373F),
@@ -85,7 +99,12 @@ private val Dark = darkColorScheme(
     surfaceContainerHighest = Color(0xFF35313E),
     outline = Color(0xFF948D9F),
     outlineVariant = Color(0xFF4A4554),
-)
+), ToneColors(0xFFB0ABB3, 0xFF4FE0F0, 0xFFBDEE62, 0xFF84AEFF, 0xFFFF6884, 0xFF36B055, 0xFFB87CFF))
+
+private val LocalTones = staticCompositionLocalOf { Light.tones }
+
+val toneColors: ToneColors
+    @Composable @ReadOnlyComposable get() = LocalTones.current
 
 private val LocalStrings = staticCompositionLocalOf { Interface.English.strings }
 
@@ -95,8 +114,9 @@ val strings: Strings
 
 @Composable
 fun CantoTheme(dark: Boolean, language: Interface = Interface.English, content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalStrings provides language.strings) {
-        MaterialExpressiveTheme(colorScheme = if (dark) Dark else Light, content = content)
+    val palette = if (dark) Dark else Light
+    CompositionLocalProvider(LocalStrings provides language.strings, LocalTones provides palette.tones) {
+        MaterialExpressiveTheme(colorScheme = palette.scheme, content = content)
     }
 }
 
@@ -116,6 +136,18 @@ val CardFont.family: FontFamily
         CardFont.Serif -> FontFamily.Serif
         CardFont.Kai -> Kai
     }
+
+/** [text] with its characters in the colours of their [tones], if there are any. */
+@Composable
+internal fun toned(text: String, lang: Lang, tones: List<Int?>?): AnnotatedString {
+    val colors = toneColors
+    return buildAnnotatedString {
+        append(text)
+        Romanization.TOKEN.findAll(text).zip(tones.orEmpty().asSequence()).forEach { (token, tone) ->
+            colors.of(lang, tone)?.let { addStyle(SpanStyle(it), token.range.first, token.range.last + 1) }
+        }
+    }
+}
 
 /** Tagging the language makes Android draw the Hong Kong, Taiwan or mainland form of a character. */
 fun hanStyle(font: CardFont, tag: String) =

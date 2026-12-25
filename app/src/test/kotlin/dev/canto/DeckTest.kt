@@ -17,6 +17,7 @@ class DeckTest {
             assertTrue(card.toString(), fields.all { it.isNotBlank() && it == it.trim() })
             assertTrue(card.toString(), card.jyutping.split(' ').all { Regex("[a-z]+[1-6]").matches(it) })
             assertNotNull(card.toString(), Romanization.align(card.cantonese, card.jyutping, yale = false))
+            for (text in listOf(card.simplified, card.traditional)) assertNotNull(card.toString(), Romanization.mandarinTones(text, card.pinyin))
         }
     }
 

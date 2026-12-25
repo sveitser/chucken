@@ -57,6 +57,7 @@ class ScreenshotTest {
     @Test fun back() = study("back", card("y81"), true)
     @Test fun frontDark() = study("front-dark", card("y4"), false, dark = true)
     @Test fun backDark() = study("back-dark", card("y4"), true, dark = true)
+    @Test fun backInk() = study("back-ink", card("y81"), true, Settings(toneColors = false))
     @Test fun ownBack() = study("own-back", rain, true, dark = true)
     @Test fun oneCharacter() = study("one-character", umbrella, false, speech = SpeechState(ready = true), recorded = false)
     @Test fun oneCharacterBack() = study("one-character-back", umbrella, true)

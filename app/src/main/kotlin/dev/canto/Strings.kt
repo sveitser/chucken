@@ -87,6 +87,7 @@ interface Strings {
     val meaning: String
     val romanization: String
     val font: String
+    val toneColors: String
     val script: String
     val problems: String
     fun problems(count: Int): String
@@ -250,6 +251,7 @@ private object EnglishStrings : Strings {
     override val meaning = "Meaning in"
     override val romanization = "Romanization"
     override val font = "Character font"
+    override val toneColors = "Colour characters by tone"
     override val script = "Mandarin script"
     override val problems = "Reported problems"
     override fun problems(count: Int) = if (count == 0) "None. Tap the flag on a card." else count(count, "card")
@@ -411,6 +413,7 @@ private object SimplifiedStrings : Strings {
     override val meaning = "释义语言"
     override val romanization = "粤语拼音"
     override val font = "汉字字体"
+    override val toneColors = "按声调给汉字上色"
     override val script = "普通话字形"
     override val problems = "已报告的问题"
     override fun problems(count: Int) = if (count == 0) "没有。点按卡片上的旗子即可报告。" else "$count 张卡片"
@@ -572,6 +575,7 @@ private object TraditionalStrings : Strings {
     override val meaning = "釋義語言"
     override val romanization = "粵語拼音"
     override val font = "漢字字體"
+    override val toneColors = "按聲調給漢字上色"
     override val script = "普通話字形"
     override val problems = "已回報的問題"
     override fun problems(count: Int) = if (count == 0) "沒有。點按卡片上的旗子即可回報。" else "$count 張卡片"

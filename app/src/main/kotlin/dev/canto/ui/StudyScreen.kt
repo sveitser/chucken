@@ -50,6 +50,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isUnspecified
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -344,6 +346,7 @@ private fun CantoneseText(card: Card, text: CardText, sizes: Sizes, marks: Marks
         }
         return
     }
+    val colors = toneColors
     val (character, reading) = remember(text, sizes) { text.character(sizes.glyph) to text.reading(sizes.glyph) }
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(text.cellGap(sizes.text)),
@@ -356,7 +359,8 @@ private fun CantoneseText(card: Card, text: CardText, sizes: Sizes, marks: Marks
             val look = if (marks != null || onLookUp == null || syllable.reading.isEmpty()) Modifier
             else Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClickLabel = strings.lookUp) { onLookUp(i) }
             Column(look, horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(syllable.text, Modifier.mark(marks, glyph), marks.ink(glyph), style = character, maxLines = 1, softWrap = false)
+                val ink = marks.ink(glyph).takeOrElse { colors.of(Lang.Cantonese, text.tones?.get(i)) ?: Color.Unspecified }
+                Text(syllable.text, Modifier.mark(marks, glyph), ink, style = character, maxLines = 1, softWrap = false)
                 val tap = if (syllable.reading.isEmpty()) Modifier else Modifier.mark(marks, sound)
                 Text(syllable.reading, tap, marks.ink(sound), style = reading, maxLines = 1, softWrap = false)
             }
@@ -369,7 +373,8 @@ private fun CantoneseText(card: Card, text: CardText, sizes: Sizes, marks: Marks
 private fun MandarinText(card: Card, text: CardText, sizes: Sizes, place: Place, marks: Marks?) {
     if (text.english.isNotEmpty()) Text(text.english, Modifier.mark(marks, ENGLISH), marks.ink(ENGLISH), style = text.english(place, sizes.text))
     if (sizes.mandarin.isEmpty()) return
-    Text(sizes.mandarin, Modifier.mark(marks, MANDARIN), marks.ink(MANDARIN), style = text.mandarin(sizes.glyph))
+    val ink = marks.ink(MANDARIN)
+    Text(toned(sizes.mandarin, Lang.Mandarin, text.mandarinTones.takeIf { ink.isUnspecified }), Modifier.mark(marks, MANDARIN), ink, style = text.mandarin(sizes.glyph))
     // On a full panel, clear of the speaker mark, which a long card reaches down to.
     val clear = if (place == Place.Face) Modifier.padding(end = MARK_ROOM) else Modifier
     Text(card.pinyin, clear.mark(marks, PINYIN), marks.ink(PINYIN), style = text.pinyin(place, sizes.text))

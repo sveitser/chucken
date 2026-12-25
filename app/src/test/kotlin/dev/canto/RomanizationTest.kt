@@ -46,6 +46,30 @@ class RomanizationTest {
     }
 
     @Test
+    fun findsTheTonesOfCantonese() {
+        assertEquals(listOf(4, 1, null), Romanization.tones("0傾，dope", "ling4 king1"))
+        assertNull(Romanization.tones("你好", "nei5"))
+    }
+
+    @Test
+    fun findsTheTonesOfMandarin() {
+        fun check(text: String, pinyin: String, vararg tones: Int?) = assertEquals(text, tones.toList(), Romanization.mandarinTones(text, pinyin))
+        check("你们多久没喝早茶了？", "nǐmen duōjiǔ méi hē zǎochá le?", 3, 0, 1, 3, 2, 1, 3, 2, 0)
+        check("等会儿", "děng huìr", 3, 4, 4)
+        check("一点儿。那儿呢？", "yìdiǎnr. nàr ne?", 4, 3, 3, 4, 4, 0)
+        check("女儿二十", "nǚ'ér èrshí", 3, 2, 4, 2)
+        check("平安，西安，偶尔", "Píng'ān, Xī'ān, ǒu'ěr", 2, 1, 1, 1, 3, 3)
+        check("翻过反感，绿色", "fānguò fǎngǎn, lǜsè", 1, 4, 3, 3, 4, 4)
+        check("用WhatsApp找他", "yòng WhatsApp zhǎo tā", 4, null, 3, 1)
+        check("10个T恤，3号", "10 gè T xù, sān hào", null, null, 4, null, 4, 1, 4)
+        check("嗯，我爱你", "ńg, wǒ ài nǐ", 2, 3, 4, 3)
+        // As Android writes it.
+        check("他在这儿，绿的。", "tā zài zhè ér， lǜ de。", 1, 4, 4, 2, 4, 0)
+        for (wrong in listOf("", "nǐ", "nǐ hǎo ma", "hello")) assertNull(wrong, Romanization.mandarinTones("你好", wrong))
+        assertNull(Romanization.mandarinTones("OK吗", "hǎo ma"))
+    }
+
+    @Test
     fun tellsTheVoiceWhichGamIsMeant() {
         assertEquals("噉又係", Romanization.spoken("咁又係", "gam2 jau6 hai6"))
         assertEquals("咁多人嘅？", Romanization.spoken("咁多人嘅？", "gam3 do1 jan4 ge3"))

@@ -17,7 +17,19 @@ Material 3 roles with a soft neon palette. Colour carries meaning, one meaning e
 | Cross | errorContainer | `#FFD0C4` on `#5A1200` | `#5C2114` on `#FFD0C4` |
 | Ground | surface | `#FDFAFF` | `#131118` |
 
-Text holds at least 6:1 on its ground in both themes. Tick and cross differ by icon and place as well as hue.
+Characters are coloured by tone, in the hues Pleco gives Cantonese. Mandarin's tones share the colour of the Cantonese tone with the same melody. The low tones 4, 5 and 6 are darker than 1, 2 and 3.
+
+| Tone | Mandarin | Light | Dark |
+|---|---|---|---|
+| neutral | neutral | `#6E686C` | `#B0ABB3` |
+| 1 high | 1 | `#008091` cyan | `#4FE0F0` |
+| 2 rising | 2 | `#5A8000` light green | `#BDEE62` |
+| 3 mid | | `#4968EF` blue | `#84AEFF` |
+| 4 falling | 4 | `#C2185B` crimson | `#FF6884` |
+| 5 low rising | | `#00580A` dark green | `#36B055` |
+| 6 low | 3 | `#512DA8` purple | `#B87CFF` |
+
+They hold at least 3:1 on both panels and in the word list, enough for characters that are always large and bold, which leaves the light theme its colour. Other text holds at least 6:1 on its ground in both themes. Tick and cross differ by icon and place as well as hue.
 No large area is bright in the dark theme.
 
 ## Layout

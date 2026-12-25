@@ -387,6 +387,15 @@ class AppTest {
     }
 
     @Test
+    fun remembersThatTonesHaveNoColor() {
+        val store = SettingsStore(ApplicationProvider.getApplicationContext<CantoApp>())
+        waitFor("Study")
+        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.onNodeWithText("Colour characters by tone").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.waitForIdle(); !runBlocking { store.settings.first() }.toneColors }
+    }
+
+    @Test
     fun showsOnlyTheMeaningYouWant() {
         val store = SettingsStore(ApplicationProvider.getApplicationContext<CantoApp>())
         fun waitForMeaning(english: Boolean, mandarin: Boolean) =

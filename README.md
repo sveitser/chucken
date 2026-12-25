@@ -6,6 +6,7 @@ Spaced repetition with a tick and a cross, and sentences overheard in Hong Kong 
 from easy to hard. You can add your own cards. Tap a panel to hear it, hold it to copy.
 Once the answer shows, tapping a Cantonese character lists the words of the sentence with their meanings, and opens one in Pleco if that is installed.
 The recordings are not part of the app. A button fetches them from the dataset below; until then the phone's Cantonese voice speaks.
+Characters are coloured by tone, much as Pleco colours Cantonese, unless you turn that off.
 The interface is in English, simplified or traditional Chinese, and the meaning in English, Mandarin or both.
 On the road plays card after card with the phone locked: Cantonese, Mandarin or both, in the order you choose.
 The flag reports a bad card, and then you can tap what is wrong on it, down to one character. The crossed circle removes a card, until you put it back under Cards; Settings exports the reports and keeps a backup file.

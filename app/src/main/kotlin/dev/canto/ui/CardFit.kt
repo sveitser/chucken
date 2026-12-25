@@ -47,7 +47,7 @@ internal fun rememberCardText(card: Card, settings: Settings, front: Lang, width
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val density = LocalDensity.current
     val type = MaterialTheme.typography
-    return remember(card, settings.font, settings.yale, settings.traditionalMandarin, settings.english, settings.mandarin, front, width, usual, most, density, type) {
+    return remember(card, settings.font, settings.yale, settings.toneColors, settings.traditionalMandarin, settings.english, settings.mandarin, front, width, usual, most, density, type) {
         val text = CardText(card, settings, width, measurer, density, type)
         text to text.fit(front, usual, most)
     }
@@ -69,6 +69,8 @@ internal class CardText(
     val syllables = Romanization.align(card.cantonese, card.jyutping, settings.yale)
     val jyutping = Romanization.show(card.jyutping, settings.yale)
     private val characters = card.mandarin(settings)
+    val tones = if (settings.toneColors) Romanization.tones(card.cantonese, card.jyutping) else null
+    val mandarinTones = if (settings.toneColors) Romanization.mandarinTones(characters, card.pinyin) else null
     val english = card.english(settings)
     private val hongKong = hanStyle(settings.font, HONG_KONG)
     private val mandarin = hanStyle(settings.font, if (characters === card.simplified) MAINLAND else TAIWAN).copy(lineBreak = LineBreak.Heading)

@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.canto.Card
+import dev.canto.Lang
 import dev.canto.Romanization
 import dev.canto.Settings
 import dev.canto.Word
@@ -75,7 +76,8 @@ internal fun WordList(words: List<Word>, at: Int, lookup: Lookup, settings: Sett
                 Row(Modifier.fillMaxWidth().clickable { open = i }.padding(start = 16.dp, top = 10.dp, bottom = 10.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text(word.text, Modifier.alignByBaseline(), style = MaterialTheme.typography.headlineSmall.merge(hanStyle(settings.font, HONG_KONG)))
+                            val tones = if (settings.toneColors) Romanization.tones(word.text, word.reading) else null
+                            Text(toned(word.text, Lang.Cantonese, tones), Modifier.alignByBaseline(), style = MaterialTheme.typography.headlineSmall.merge(hanStyle(settings.font, HONG_KONG)))
                             Text(Romanization.show(word.reading, settings.yale), Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyLarge)
                         }
                         Text(

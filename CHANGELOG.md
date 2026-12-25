@@ -3,6 +3,7 @@
 ## 1.11.0
 
 - 93 new sentences, 193 in all.
+- Characters are coloured by tone, much like in Pleco. A switch in the settings turns that off.
 - The word list no longer hides words below the screen.
 - The app is a third smaller.
 - The stats say when the vocabulary graph starts: after two days of study.

@@ -129,6 +129,7 @@ fun SettingsScreen(
                     label = { when (it) { CardFont.Sans -> "黑體"; CardFont.Serif -> "宋體"; CardFont.Kai -> "楷體" } },
                     style = { hanStyle(it, HONG_KONG) },
                 ) { v -> onChange { it.copy(font = v) } }
+                SwitchRow(strings.toneColors, settings.toneColors) { v -> onChange { it.copy(toneColors = v) } }
                 Choice(strings.script, listOf(false, true), settings.traditionalMandarin, { if (it) "繁體" else "简体" }) { v ->
                     onChange { it.copy(traditionalMandarin = v) }
                 }

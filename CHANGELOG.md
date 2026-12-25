@@ -1,0 +1,31 @@
+# Changelog
+
+## 1.10.0
+
+- Tap a Cantonese character after the answer shows to see the words of the sentence and what they mean. Tap a word to hear it, or open it in Pleco.
+
+## 1.9.0
+
+- Recordings are no longer in the app. Download them once from the home page.
+- The app's own texts can be in English, simplified or traditional Chinese.
+- English and Mandarin on the back of cards can each be turned off.
+- Graph of your estimated vocabulary in the stats.
+- New cards come from easy to hard.
+
+## 1.8.0
+
+- On the road: plays card after card with the phone locked, Cantonese, Mandarin or both, in the order you choose.
+
+## 1.7.0
+
+- Only the overheard sentences are left in the deck.
+- Every card fits on the screen.
+
+## 1.6.0
+
+- Tap what is wrong on a reported card.
+
+## 1.5.0
+
+- 100 overheard Hong Kong sentences with real recordings.
+- Button to remove a card from the deck.

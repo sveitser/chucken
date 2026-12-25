@@ -1,4 +1,4 @@
-# Builds the iOS app for the simulator, tests it and takes screenshots. Only by hand, as macOS minutes cost money.
+# Builds the iOS app for the simulator, tests it and takes screenshots. Only by hand.
 name: iOS
 
 on: workflow_dispatch

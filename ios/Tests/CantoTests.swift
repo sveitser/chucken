@@ -95,6 +95,13 @@ import Testing
         #expect(colored(Tone.mandarin("你好", "nǐ hǎo", app.settings.with(toneColors: false))) == [false])
     }
 
+    @Test func everyThemeHasItsColors() {
+        let looks = ColorTheme.choices.map { Look.of($0) }
+        #expect(looks.count == 5 && looks.allSatisfy { $0.tones.count == 7 })
+        #expect(looks.filter { $0.page == nil }.count == 1)
+        #expect(Set(looks.map(\.accent)).count == 5)
+    }
+
     @Test func daysTurnOverAtFour() {
         let day = Day.of(.now)
         let midnight = Day.date(day)

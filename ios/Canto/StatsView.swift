@@ -8,11 +8,15 @@ struct StatsView: View {
         NavigationStack {
             List {
                 if let stats = app.stats {
-                    Section("Estimated Vocabulary") { Vocabulary(stats: stats) }
-                    Section("Answers a Day") { Days(days: stats.days) }
-                    Section { figures(stats) }
+                    Group {
+                        Section("Estimated Vocabulary") { Vocabulary(stats: stats) }
+                        Section("Answers a Day") { Days(days: stats.days) }
+                        Section { figures(stats) }
+                    }
+                    .listRowBackground(app.settings.look.row)
                 }
             }
+            .ground(app.settings.look)
             .navigationTitle("Stats")
         }
         .task(id: app.study.turn) { await app.refreshStats() }

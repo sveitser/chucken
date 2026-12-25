@@ -11,34 +11,38 @@ struct ProblemView: View {
         let settings = app.settings
         NavigationStack {
             Form {
-                Section("Cantonese") {
-                    if let syllables = Romanization.shared.align(text: card.cantonese, jyutping: card.jyutping, yale: settings.yale) {
-                        Flow {
-                            ForEach(Array(syllables.enumerated()), id: \.offset) { i, syllable in
-                                VStack(spacing: 4) {
-                                    chip(.cantonese, i, syllable.text, font: settings.font.han(24))
-                                    if !syllable.reading.isEmpty { chip(.jyutping, i, syllable.reading, font: .footnote) }
+                Group {
+                    Section("Cantonese") {
+                        if let syllables = Romanization.shared.align(text: card.cantonese, jyutping: card.jyutping, yale: settings.yale) {
+                            Flow {
+                                ForEach(Array(syllables.enumerated()), id: \.offset) { i, syllable in
+                                    VStack(spacing: 4) {
+                                        chip(.cantonese, i, syllable.text, font: settings.font.han(24))
+                                        if !syllable.reading.isEmpty { chip(.jyutping, i, syllable.reading, font: .footnote) }
+                                    }
                                 }
                             }
+                            .padding(.vertical, 4)
+                        } else {
+                            row(.cantonese, card.cantonese)
+                            row(.jyutping, card.jyutping)
                         }
-                        .padding(.vertical, 4)
-                    } else {
-                        row(.cantonese, card.cantonese)
-                        row(.jyutping, card.jyutping)
+                        row(.voice, String(localized: "Voice"))
                     }
-                    row(.voice, String(localized: "Voice"))
+                    Section("Meaning") {
+                        row(.english, card.english(settings: settings))
+                        row(.mandarin, card.mandarin(settings: settings))
+                        row(.pinyin, card.mandarin(settings: settings).isEmpty ? "" : card.pinyin)
+                        row(.note, card.note(settings: settings))
+                    }
+                    Button("Remove Report", role: .destructive) {
+                        app.stored = app.stored.report(key: card.key, problem: nil)
+                        dismiss()
+                    }
                 }
-                Section("Meaning") {
-                    row(.english, card.english(settings: settings))
-                    row(.mandarin, card.mandarin(settings: settings))
-                    row(.pinyin, card.mandarin(settings: settings).isEmpty ? "" : card.pinyin)
-                    row(.note, card.note(settings: settings))
-                }
-                Button("Remove Report", role: .destructive) {
-                    app.stored = app.stored.report(key: card.key, problem: nil)
-                    dismiss()
-                }
+                .listRowBackground(settings.look.row)
             }
+            .ground(settings.look)
             .tint(.red)
             .navigationTitle("What Is Wrong?")
             .navigationBarTitleDisplayMode(.inline)

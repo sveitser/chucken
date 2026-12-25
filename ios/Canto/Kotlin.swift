@@ -11,13 +11,13 @@ extension Settings {
     /// The same, but for what is given.
     func with(
         front: Lang? = nil, newPerDay: Int32? = nil, yale: Bool? = nil, font: CardFont? = nil, toneColors: Bool? = nil,
-        traditionalMandarin: Bool? = nil, english: Bool? = nil, mandarin: Bool? = nil, autoSpeak: Bool? = nil, speed: Float? = nil, recordings: Bool? = nil
+        traditionalMandarin: Bool? = nil, english: Bool? = nil, mandarin: Bool? = nil, colors: ColorTheme? = nil, autoSpeak: Bool? = nil, speed: Float? = nil, recordings: Bool? = nil
     ) -> Settings {
         doCopy(
             front: front ?? self.front, newPerDay: newPerDay ?? self.newPerDay, yale: yale ?? self.yale, font: font ?? self.font,
             toneColors: toneColors ?? self.toneColors,
             traditionalMandarin: traditionalMandarin ?? self.traditionalMandarin, english: english ?? self.english, mandarin: mandarin ?? self.mandarin,
-            language: language, theme: theme, colors: colors, autoSpeak: autoSpeak ?? self.autoSpeak, speed: speed ?? self.speed, recordings: recordings ?? self.recordings,
+            language: language, theme: theme, colors: colors ?? self.colors, autoSpeak: autoSpeak ?? self.autoSpeak, speed: speed ?? self.speed, recordings: recordings ?? self.recordings,
             roadPlays: roadPlays, roadOrder: roadOrder,
             engine: engine, cantoneseVoice: cantoneseVoice, mandarinVoice: mandarinVoice
         )

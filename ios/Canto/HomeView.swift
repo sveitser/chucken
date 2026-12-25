@@ -9,18 +9,22 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section { today }
-                if app.settings.recordings, app.recordings.missing > 0 {
-                    Section { DownloadRow() }
-                }
-                if let stats = app.stats, let day = stats.days.last {
-                    Section("Today") {
-                        LabeledContent("Answers", value: Int(day.reviews), format: .number)
-                        LabeledContent("Time", value: duration(day.millis))
-                        LabeledContent("Streak") { Text("\(Int(stats.streak)) days") }
+                Group {
+                    Section { today }
+                    if app.settings.recordings, app.recordings.missing > 0 {
+                        Section { DownloadRow() }
+                    }
+                    if let stats = app.stats, let day = stats.days.last {
+                        Section("Today") {
+                            LabeledContent("Answers", value: Int(day.reviews), format: .number)
+                            LabeledContent("Time", value: duration(day.millis))
+                            LabeledContent("Streak") { Text("\(Int(stats.streak)) days") }
+                        }
                     }
                 }
+                .listRowBackground(app.settings.look.row)
             }
+            .ground(app.settings.look)
             .navigationTitle("Chucken")
             .toolbar { Button("Settings", systemImage: "gearshape") { showsSettings = true } }
             .navigationDestination(isPresented: $studying) { StudyView() }
@@ -66,7 +70,7 @@ struct HomeView: View {
     }
 
     private func bigButton(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Text(title).font(.title3.bold()).frame(maxWidth: .infinity, minHeight: 36) }
+        Button(action: action) { Text(title).font(.title3.bold()).frame(maxWidth: .infinity, minHeight: 36).foregroundStyle(app.settings.look.onAccent) }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
             .accessibilityIdentifier("start")

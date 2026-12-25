@@ -13,10 +13,14 @@ struct CardsView: View {
         let own = Set(app.own.map(\.key))
         NavigationStack {
             List {
-                section("Removed", found.filter { removed.contains($0.key) })
-                section("Your Cards", found.filter { own.contains($0.key) && !removed.contains($0.key) })
-                section("Deck", found.filter { !own.contains($0.key) && !removed.contains($0.key) })
+                Group {
+                    section("Removed", found.filter { removed.contains($0.key) })
+                    section("Your Cards", found.filter { own.contains($0.key) && !removed.contains($0.key) })
+                    section("Deck", found.filter { !own.contains($0.key) && !removed.contains($0.key) })
+                }
+                .listRowBackground(app.settings.look.row)
             }
+            .ground(app.settings.look)
             .overlay { if found.isEmpty { ContentUnavailableView.search(text: query) } }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always))
             .navigationTitle("Cards")
@@ -41,7 +45,7 @@ struct CardsView: View {
         return Button { app.speak(card, .cantonese) } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Text(card.cantonese).font(settings.font.han(20))
-                Text(Romanization.shared.show(jyutping: card.jyutping, yale: settings.yale)).font(.subheadline).foregroundStyle(Color.accent)
+                Text(Romanization.shared.show(jyutping: card.jyutping, yale: settings.yale)).font(.subheadline).foregroundStyle(settings.look.accent)
                 Text([card.english(settings: settings), card.mandarin(settings: settings)].filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -93,20 +97,24 @@ struct EditView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Cantonese") {
-                    TextField("Characters", text: $cantonese, axis: .vertical)
-                    TextField("Jyutping, like nei5 hou2", text: $jyutping, axis: .vertical).textInputAutocapitalization(.never).autocorrectionDisabled()
+                Group {
+                    Section("Cantonese") {
+                        TextField("Characters", text: $cantonese, axis: .vertical)
+                        TextField("Jyutping, like nei5 hou2", text: $jyutping, axis: .vertical).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    }
+                    Section("English") { TextField("English", text: $english, axis: .vertical) }
+                    Section {
+                        TextField("Simplified characters", text: $mandarin, axis: .vertical)
+                        TextField("Pinyin", text: $pinyin, axis: .vertical).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    } header: {
+                        Text("Mandarin")
+                    } footer: {
+                        Text("Leave the pinyin empty to have it filled in.")
+                    }
                 }
-                Section("English") { TextField("English", text: $english, axis: .vertical) }
-                Section {
-                    TextField("Simplified characters", text: $mandarin, axis: .vertical)
-                    TextField("Pinyin", text: $pinyin, axis: .vertical).textInputAutocapitalization(.never).autocorrectionDisabled()
-                } header: {
-                    Text("Mandarin")
-                } footer: {
-                    Text("Leave the pinyin empty to have it filled in.")
-                }
+                .listRowBackground(app.settings.look.row)
             }
+            .ground(app.settings.look)
             .navigationTitle(card.id == 0 ? "New Card" : "Edit Card")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

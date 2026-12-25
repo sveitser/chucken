@@ -22,6 +22,7 @@ struct StudyView: View {
                 Done()
             }
         }
+        .background(app.settings.look.page ?? .clear)
         .toolbarVisibility(.hidden, for: .tabBar)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -56,7 +57,7 @@ struct StudyView: View {
             }
             .scrollBounceBehavior(.basedOnSize)
         }
-        .safeAreaInset(edge: .bottom, spacing: 12) { actions(session).padding([.horizontal, .bottom]).background(.background) }
+        .safeAreaInset(edge: .bottom, spacing: 12) { actions(session).padding([.horizontal, .bottom]).background(app.settings.look.page ?? Color(.systemBackground)) }
         .animation(.snappy, value: app.study.revealed)
     }
 
@@ -79,12 +80,12 @@ struct StudyView: View {
         if app.study.revealed {
             let days = Int(Fsrs.shared.intervalDays(memory: session.grade(knew: true).memory))
             HStack(spacing: 12) {
-                gradeButton("xmark", "Again soon", .red) {
+                gradeButton("xmark", "Again soon", app.settings.look.cross) {
                     app.study.grade(false)
                     crosses += 1
                 }
                 .accessibilityLabel("Missed it")
-                gradeButton("checkmark", interval(days), .green) {
+                gradeButton("checkmark", interval(days), app.settings.look.tick) {
                     app.study.grade(true)
                     ticks += 1
                 }
@@ -93,6 +94,7 @@ struct StudyView: View {
         } else {
             Button { app.study.reveal() } label: {
                 Text(session.front == .cantonese ? "Show Meaning" : "Show Cantonese").font(.title3.bold()).frame(maxWidth: .infinity, minHeight: 60)
+                    .foregroundStyle(app.settings.look.onAccent)
             }
             .buttonStyle(.borderedProminent)
         }
@@ -144,7 +146,10 @@ private struct Done: View {
             if let next { Text("Next review: \(next, format: .dateTime.weekday(.wide).day().month())") }
         } actions: {
             if app.study.moreNew {
-                Button("Learn \(Int(Study.more)) More") { app.study.learnMore(); app.study.start() }.buttonStyle(.borderedProminent)
+                Button { app.study.learnMore(); app.study.start() } label: {
+                    Text("Learn \(Int(Study.more)) More").foregroundStyle(app.settings.look.onAccent)
+                }
+                .buttonStyle(.borderedProminent)
             }
         }
     }

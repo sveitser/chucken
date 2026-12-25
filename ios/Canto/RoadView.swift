@@ -20,7 +20,8 @@ struct RoadView: View {
                     )
                 }
             }
-            .safeAreaInset(edge: .bottom) { controls.padding(.horizontal).padding(.vertical, 8).background(.background) }
+            .safeAreaInset(edge: .bottom) { controls.padding(.horizontal).padding(.vertical, 8).background(app.settings.look.page ?? Color(.systemBackground)) }
+            .background(app.settings.look.page ?? .clear)
             .navigationTitle("On the Road")
             .navigationBarTitleDisplayMode(.inline)
         }
@@ -31,8 +32,9 @@ struct RoadView: View {
             if app.road.silent { Text("Nothing could be played. Check the voices in Settings.").font(.callout).foregroundStyle(.red) }
             HStack(spacing: 28) {
                 Button("Previous Card", systemImage: "backward.end.fill") { app.road.skip(-1) }.disabled(app.road.card == nil)
-                Button(app.road.playing ? "Pause" : "Play", systemImage: app.road.playing ? "pause.fill" : "play.fill") {
-                    app.road.playing ? app.road.pause() : app.road.play()
+                Button { app.road.playing ? app.road.pause() : app.road.play() } label: {
+                    Label(app.road.playing ? "Pause" : "Play", systemImage: app.road.playing ? "pause.fill" : "play.fill")
+                        .foregroundStyle(app.settings.look.onAccent)
                 }
                 .font(.largeTitle)
                 .buttonStyle(.borderedProminent)
@@ -70,7 +72,7 @@ private struct Playlist: View {
                     .font(.subheadline.weight(.medium))
                     .frame(maxWidth: .infinity, minHeight: 28)
                 }
-                .tint(plays ? .accent : .secondary)
+                .tint(plays ? settings.look.accent : .secondary)
                 .toggleStyle(.button)
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.capsule)

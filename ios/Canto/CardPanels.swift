@@ -44,8 +44,8 @@ struct CardPanels: View {
                     .padding(18)
             }
         }
-        .foregroundStyle(lang.ink)
-        .background(lang.panel, in: .rect(cornerRadius: 28))
+        .foregroundStyle(settings.look.ink(lang))
+        .background(settings.look.panel(lang), in: .rect(cornerRadius: 28))
         .contentShape(.rect(cornerRadius: 28))
         .contextMenu { CopyButtons(texts: card.texts(lang: lang, settings: settings)) }
         .onTapGesture { if speaks { onPlay(lang) } }

@@ -107,6 +107,26 @@ import XCTest
         shoot("words")
     }
 
+    func testThemes() throws {
+        for (theme, dark) in [("Gruvbox", false), ("Solarized", true), ("Catppuccin", true)] {
+            try launch(dark: dark, settings: #"{"name": "colors", "type": "string", "value": "\#(theme)"}"#)
+            shoot("\(theme)-home")
+            app.buttons["start"].tap()
+            shoot("\(theme)-question")
+            app.buttons["Show Meaning"].tap()
+            shoot("\(theme)-answer")
+            app.navigationBars.buttons.firstMatch.tap()
+            tab("On the Road")
+            shoot("\(theme)-road")
+            tab("Stats")
+            shoot("\(theme)-stats")
+        }
+        tab("Study")
+        app.buttons["Settings"].tap()
+        app.swipeUp()
+        shoot("themes-settings")
+    }
+
     private func tab(_ name: String) { app.tabBars.buttons[name].tap() }
 
     private func shoot(_ name: String) {

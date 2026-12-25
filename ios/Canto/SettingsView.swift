@@ -8,11 +8,16 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                sound
-                cards
-                BackupSection()
-                problems
+                Group {
+                    sound
+                    cards
+                    appearance
+                    BackupSection()
+                    problems
+                }
+                .listRowBackground(app.settings.look.row)
             }
+            .ground(app.settings.look)
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", systemImage: "checkmark") { dismiss() } } }
@@ -84,6 +89,14 @@ struct SettingsView: View {
             Picker("Mandarin Script", selection: binding(\.traditionalMandarin) { $0.with(traditionalMandarin: $1) }) {
                 Text(verbatim: "简体").tag(false)
                 Text(verbatim: "繁體").tag(true)
+            }
+        }
+    }
+
+    private var appearance: some View {
+        Section("Appearance") {
+            Picker("Colours", selection: Binding { app.settings.colors == .phone ? .neon : app.settings.colors } set: { app.change(app.settings.with(colors: $0)) }) {
+                ForEach(ColorTheme.choices, id: \.self) { Text($0.label) }
             }
         }
     }

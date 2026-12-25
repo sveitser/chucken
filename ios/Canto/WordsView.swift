@@ -21,7 +21,7 @@ struct WordsView: View {
                         .contentShape(.rect)
                         .onTapGesture { chosen = i }
                         .accessibilityAddTraits(.isButton)
-                        .listRowBackground(i == chosen ? Color.cantonesePanel : nil)
+                        .listRowBackground(i == chosen ? app.settings.look.cantonesePanel : app.settings.look.row)
                 }
                 .task {
                     words = await app.words(card)
@@ -30,13 +30,14 @@ struct WordsView: View {
                     if let chosen { scroll.scrollTo(max(0, chosen - 1), anchor: .top) }
                 }
             }
+            .ground(app.settings.look)
             .navigationTitle("Words")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", systemImage: "checkmark") { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
         // Glass would let the colours of the card through.
-        .presentationBackground(Color(.systemGroupedBackground))
+        .presentationBackground(app.settings.look.page ?? Color(.systemGroupedBackground))
     }
 
     private func row(_ word: Word, open: Bool) -> some View {

@@ -23,7 +23,7 @@ struct CantoApp: App {
                 Tab("Cards", systemImage: "list.bullet") { CardsView() }
                 Tab("Stats", systemImage: "chart.bar") { StatsView() }
             }
-            .tint(.accent)
+            .tint(app.settings.look.accent)
             .preferredColorScheme(dark ? .dark : nil)
             .environment(app)
             .onChange(of: phase) { if phase == .active { app.resume() } }

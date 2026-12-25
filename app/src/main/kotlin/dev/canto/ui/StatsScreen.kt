@@ -18,7 +18,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -35,7 +34,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.canto.DayStats
-import dev.canto.Kind
 import dev.canto.Stats
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -58,7 +56,7 @@ fun StatsScreen(stats: Stats?, onBack: () -> Unit) {
             Vocabulary(stats)
             val today = stats.days.last()
             Tiles(
-                Triple("Cards studied", "${stats.studied}", "of ${"%,d".format(Locale.ENGLISH, stats.kinds.values.sumOf { it.second })}"),
+                Triple("Cards studied", "${stats.studied}", "of ${"%,d".format(Locale.ENGLISH, stats.cards)}"),
                 Triple("Time studied", duration(stats.millis), "${duration(today.millis)} today"),
             )
             Tiles(
@@ -70,7 +68,6 @@ fun StatsScreen(stats: Stats?, onBack: () -> Unit) {
                 Triple("Due by tomorrow", "${stats.dueTomorrow}", "cards to review"),
             )
             Days(stats.days)
-            Kinds(stats.kinds)
         }
     }
 }
@@ -145,28 +142,6 @@ private fun Days(days: List<DayStats>) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
             listOf(days.first(), days.last()).forEach {
                 Text(name(it, days), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
-            }
-        }
-    }
-}
-
-@Composable
-private fun Kinds(kinds: Map<Kind, Pair<Int, Int>>) {
-    Panel {
-        Text("Deck covered", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        kinds.forEach { (kind, count) ->
-            val name = when (kind) { Kind.Sentence -> "Sentences"; Kind.Word -> "Words"; Kind.Slang -> "Slang"; Kind.Own -> "Your own" }
-            Column(Modifier.padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row {
-                    Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    Text("${count.first} of ${count.second}", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                LinearProgressIndicator(
-                    progress = { count.first.toFloat() / count.second },
-                    modifier = Modifier.fillMaxWidth().height(8.dp),
-                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    drawStopIndicator = {},
-                )
             }
         }
     }

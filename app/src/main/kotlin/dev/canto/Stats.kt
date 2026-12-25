@@ -40,6 +40,8 @@ data class Stats(
     /** The part of everyday speech those words make up. */
     val speech: Double,
     val studied: Int,
+    /** Cards in the deck, your own included. */
+    val cards: Int,
     /** Cards that should still be there in three weeks. */
     val solid: Int,
     val dueTomorrow: Int,
@@ -47,8 +49,6 @@ data class Stats(
     val millis: Long,
     val reviews: Int,
     val ticks: Int,
-    /** Studied and total cards, for each kind there is. */
-    val kinds: Map<Kind, Pair<Int, Int>>,
     /** The last two weeks, oldest first, today last. */
     val days: List<DayStats>,
 ) {
@@ -60,8 +60,11 @@ data class Stats(
         const val LONGEST_LOOK = 60_000L
 
         fun of(cards: List<Card>, reviews: List<Review>, answers: List<Answer>, frequency: Frequency, today: Long): Stats {
+            // Reviews of cards that have left the deck are kept, but only count as time and answers.
+            val keys = cards.mapTo(HashSet()) { it.key }
+            val current = reviews.filter { it.cardKey in keys }
             // A card learned in both directions counts once, at its better one.
-            val recall = reviews.groupBy { it.cardKey }.mapValues { (_, both) -> both.maxOf { recall(it, today) } }
+            val recall = current.groupBy { it.cardKey }.mapValues { (_, both) -> both.maxOf { recall(it, today) } }
             val known = HashMap<String, Double>()
             for (card in cards) {
                 val chance = recall[card.key] ?: continue
@@ -79,14 +82,14 @@ data class Stats(
             return Stats(
                 words = known.values.sum().toInt(),
                 speech = known.entries.sumOf { (word, chance) -> frequency.share(word) * chance },
-                studied = cards.count { it.key in recall },
-                solid = reviews.filter { it.dueDay > it.lastDay && it.stability >= SOLID_DAYS }.distinctBy { it.cardKey }.size,
-                dueTomorrow = reviews.count { it.dueDay <= today + 1 },
+                studied = recall.size,
+                cards = cards.size,
+                solid = current.filter { it.dueDay > it.lastDay && it.stability >= SOLID_DAYS }.distinctBy { it.cardKey }.size,
+                dueTomorrow = current.count { it.dueDay <= today + 1 },
                 streak = generateSequence(last) { it - 1 }.takeWhile { it in active }.count(),
                 millis = millis.values.sum(),
                 reviews = kept.size,
                 ticks = kept.count { it.knew },
-                kinds = cards.groupBy { it.kind }.toSortedMap().mapValues { (_, all) -> all.count { it.key in recall } to all.size },
                 days = (today - DAYS + 1..today).map { DayStats(it, counts[it] ?: 0, millis[it] ?: 0) },
             )
         }

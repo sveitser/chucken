@@ -93,7 +93,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
             store.settings.map { it.engine }.distinctUntilChanged().collect(speaker::start)
         }
         viewModelScope.launch {
-            combine(allCards, store.settings.map { Triple(it.front, it.newPerDay, it.kinds) }.distinctUntilChanged(), ::Pair)
+            combine(allCards, store.settings.map { it.front to it.newPerDay }.distinctUntilChanged(), ::Pair)
                 .collect { (cards, _) -> if (cards.isNotEmpty()) rebuild(cards) }
         }
     }
@@ -114,13 +114,13 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
                 done = old.session?.takeIf { it.day == session.day && it.front == session.front }?.done ?: 0,
             ),
             revealed = kept != null && old.revealed,
-            moreNew = hasMoreNew(session, settings, removed),
+            moreNew = hasMoreNew(session, removed),
         )
     }
 
-    private fun hasMoreNew(session: Session, settings: Settings, removed: Set<String>): Boolean {
+    private fun hasMoreNew(session: Session, removed: Set<String>): Boolean {
         val queued = session.queue.mapTo(HashSet()) { it.key }
-        return Session.studied(allCards.value, settings.kinds).any { it.key !in session.reviews && it.key !in queued && it.key !in removed }
+        return allCards.value.any { it.key !in session.reviews && it.key !in queued && it.key !in removed }
     }
 
     /** The app may sit in memory for days: pick up a new day and newly installed voices. */
@@ -225,30 +225,25 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         if (settings.value?.autoSpeak == true) speak(card, lang)
     }
 
-    /** A real person if there is one, unless [model] asks for the voice model. */
-    fun speak(card: Card, lang: Lang, model: Boolean = false) {
+    fun speak(card: Card, lang: Lang) {
         val settings = settings.value ?: Settings()
-        if (lang == Lang.Cantonese) heard = card.key to source(card, settings, model)
+        if (lang == Lang.Cantonese) heard = card.key to source(card, settings)
         speaker.speak(
             if (lang == Lang.Cantonese) Romanization.spoken(card.cantonese, card.jyutping) else card.simplified,
             lang,
             settings,
-            recording = (card.person.takeUnless { model } ?: card.model).takeIf { lang == Lang.Cantonese },
+            recording = card.recording.takeIf { lang == Lang.Cantonese },
         )
     }
 
     /** Someone tapped to hear it, as opposed to the card speaking by itself. */
-    fun play(card: Card, lang: Lang, model: Boolean = false) {
+    fun play(card: Card, lang: Lang) {
         plays++
-        speak(card, lang, model)
+        speak(card, lang)
     }
 
-    private fun source(card: Card, settings: Settings, model: Boolean) = when {
-        !settings.recordings -> Source.Phone
-        card.person != null && !model -> Source.Person
-        card.model != null -> Source.Model
-        else -> Source.Phone
-    }
+    private fun source(card: Card, settings: Settings) =
+        if (settings.recordings && card.recording != null) Source.Person else Source.Phone
 
     /** Keeps [uri] up to date from now on. */
     fun chooseBackupFile(uri: Uri) {
@@ -308,7 +303,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun heardOn(card: Card) =
-        heard?.takeIf { it.first == card.key }?.second ?: source(card, settings.value ?: Settings(), model = false)
+        heard?.takeIf { it.first == card.key }?.second ?: source(card, settings.value ?: Settings())
 
     /** Reports [card], keeping what an earlier report says. */
     fun report(card: Card) {

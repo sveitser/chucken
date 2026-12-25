@@ -21,8 +21,6 @@ enum class ThemeMode { System, Light, Dark }
 data class Settings(
     val front: Lang = Lang.Cantonese,
     val newPerDay: Int = 10,
-    /** What to study. Your own cards are always included. */
-    val kinds: Set<Kind> = setOf(Kind.Sentence, Kind.Slang),
     val yale: Boolean = false,
     val font: CardFont = CardFont.Sans,
     val traditionalMandarin: Boolean = false,
@@ -128,7 +126,6 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         return Settings(
             front = prefs[FRONT].toEnum(default.front),
             newPerDay = prefs[NEW_PER_DAY] ?: default.newPerDay,
-            kinds = prefs[KINDS]?.let { names -> Kind.entries.filter { it.name in names }.toSet() } ?: default.kinds,
             yale = prefs[YALE] ?: default.yale,
             font = prefs[FONT].toEnum(default.font),
             traditionalMandarin = prefs[TRADITIONAL] ?: default.traditionalMandarin,
@@ -148,7 +145,6 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         }
         prefs[FRONT] = s.front.name
         prefs[NEW_PER_DAY] = s.newPerDay
-        prefs[KINDS] = s.kinds.map { it.name }.toSet()
         prefs[YALE] = s.yale
         prefs[FONT] = s.font.name
         prefs[TRADITIONAL] = s.traditionalMandarin
@@ -167,7 +163,6 @@ class SettingsStore(private val store: DataStore<Preferences>) {
     private companion object {
         val FRONT = stringPreferencesKey("front")
         val NEW_PER_DAY = intPreferencesKey("newPerDay")
-        val KINDS = stringSetPreferencesKey("kinds")
         val YALE = booleanPreferencesKey("yale")
         val FONT = stringPreferencesKey("font")
         val TRADITIONAL = booleanPreferencesKey("traditionalMandarin")

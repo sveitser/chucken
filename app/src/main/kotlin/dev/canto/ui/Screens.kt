@@ -61,7 +61,6 @@ fun Screens(model: CantoViewModel, settings: Settings) {
                     onGrade = model::grade,
                     onUndo = model::undo,
                     onSpeak = { card, lang -> model.play(card, lang) },
-                    onModel = { card -> model.play(card, Lang.Cantonese, model = true) },
                     problems = problems,
                     onReport = model::report,
                     onMark = model::mark,

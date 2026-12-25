@@ -43,7 +43,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import dev.canto.CardFont
 import dev.canto.Lang
-import dev.canto.Kind
 import dev.canto.Settings
 import dev.canto.Speaker
 import dev.canto.SpeechState
@@ -90,16 +89,6 @@ fun SettingsScreen(
             }
             Group("Learning") {
                 Choice("New cards a day", listOf(5, 10, 20), settings.newPerDay, Int::toString) { v -> onChange { it.copy(newPerDay = v) } }
-                Options(
-                    "Study", listOf(Kind.Sentence, Kind.Word, Kind.Slang), { it in settings.kinds },
-                    label = { when (it) { Kind.Sentence -> "Sentences"; Kind.Word -> "Words"; else -> "Slang" } },
-                ) { kind ->
-                    onChange {
-                        val kinds = if (kind in it.kinds) it.kinds - kind else it.kinds + kind
-                        // Switching the last one off would leave nothing to learn.
-                        if (kinds.isEmpty()) it else it.copy(kinds = kinds)
-                    }
-                }
                 LinkRow("All cards, and your own", onCards)
             }
             Group("Card") {

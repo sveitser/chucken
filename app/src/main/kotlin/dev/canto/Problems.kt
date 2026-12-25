@@ -1,6 +1,6 @@
 package dev.canto
 
-/** What plays a card's Cantonese. */
+/** What plays a card's Cantonese. [Model] is only in reports from when the deck also had a voice model. */
 enum class Source { Person, Model, Phone }
 
 /** Something on a card that can be wrong. */

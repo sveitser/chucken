@@ -41,7 +41,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.dp
 import dev.canto.Card
-import dev.canto.Kind
 import dev.canto.Lang
 import dev.canto.Romanization
 import dev.canto.Settings
@@ -127,7 +126,6 @@ private fun CardRow(card: Card, settings: Settings, onSpeak: () -> Unit, onEdit:
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (card.kind == Kind.Slang) Text("slang", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         if (onPutBack != null) TextButton(onPutBack) { Text("Put back") }
         if (onEdit != null) IconButton(onEdit) { Icon(Icons.Edit, "Edit") }
     } }

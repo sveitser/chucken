@@ -15,7 +15,7 @@ import org.robolectric.shadows.ShadowMediaPlayer
 @Config(sdk = [36], application = Application::class)
 class RecordingTest {
     private val speaker = Speaker(ApplicationProvider.getApplicationContext())
-    private val recording = Deck.load(ApplicationProvider.getApplicationContext()).first { it.model != null }.model
+    private val recording = Deck.load(ApplicationProvider.getApplicationContext()).first().recording
 
     private fun speak(settings: Settings = Settings(), asset: String? = recording): MediaPlayer? {
         var started: MediaPlayer? = null

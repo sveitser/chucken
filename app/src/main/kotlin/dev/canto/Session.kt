@@ -57,9 +57,7 @@ data class Session(
         /** A missed card comes back after this many others. */
         private const val REPEAT_AFTER = 5
 
-        /** Next to other cards, every fourth new one is slang. */
-        private const val SLANG_EVERY = 4
-
+        /** New cards come in the order of [cards]. */
         fun build(
             cards: List<Card>,
             reviews: List<Review>,
@@ -70,31 +68,10 @@ data class Session(
             random: Random = Random.Default,
         ): Session {
             val byKey = reviews.associateBy { it.cardKey }
-            val studied = studied(cards, settings.kinds)
-            val due = studied.filter { card -> byKey[card.key]?.let { it.dueDay <= day } == true }.shuffled(random)
+            val due = cards.filter { card -> byKey[card.key]?.let { it.dueDay <= day } == true }.shuffled(random)
             val room = (maxOf(settings.newPerDay, allowed) - introduced(reviews, day)).coerceAtLeast(0)
-            val fresh = newOrder(studied.filter { it.key !in byKey }).take(room)
+            val fresh = cards.filter { it.key !in byKey }.take(room)
             return Session(day, settings.front, due + fresh, byKey)
-        }
-
-        fun studied(cards: List<Card>, kinds: Set<Kind>) = cards.filter { it.kind == Kind.Own || it.kind in kinds }
-
-        /** Your own cards first, then the overheard ones, then sentences and words taking turns, with slang in between. */
-        fun newOrder(cards: List<Card>): List<Card> {
-            val (overheard, others) = cards.partition { it.overheard }
-            val of = others.groupBy { it.kind }.withDefault { emptyList() }
-            val plain = alternate(of.getValue(Kind.Sentence), of.getValue(Kind.Word), every = 2)
-            return of.getValue(Kind.Own) + overheard + alternate(plain, of.getValue(Kind.Slang), SLANG_EVERY)
-        }
-
-        /** Puts one of [guests] at every [every]th place, until either list runs out. */
-        private fun alternate(hosts: List<Card>, guests: List<Card>, every: Int): List<Card> = buildList {
-            val host = hosts.iterator()
-            val guest = guests.iterator()
-            while (host.hasNext() || guest.hasNext()) {
-                val guestTurn = size % every == every - 1
-                add(if (guest.hasNext() && (guestTurn || !host.hasNext())) guest.next() else host.next())
-            }
         }
     }
 }

@@ -23,7 +23,6 @@ object Icons {
     val Flag = icon("Flag", "M6 21V4", "M6 4.5h12l-3 4.5 3 4.5H6")
     val Flagged = icon("Flagged", "M6 21V4", filled = "M6 4.5h12l-3 4.5 3 4.5H6z")
     val Remove = icon("Remove", "M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0M6 6l12 12")
-    val Model = icon("Model", "M4 10.5v3M8 7.5v9M12 4v16M16 7.5v9M20 10.5v3")
 
     private fun icon(name: String, vararg paths: String, filled: String? = null, stroke: Float = 2f): ImageVector =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {

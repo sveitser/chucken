@@ -1,0 +1,68 @@
+package dev.canto
+
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import dev.canto.ui.CantoTheme
+import dev.canto.ui.StudyScreen
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Every card shows whole, without scrolling. The heights are what the status and navigation bars leave. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36])
+class CardFitTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val cards = File("src/main/assets/${Deck.ASSET}").useLines { Deck.parse(it) } + listOf(
+        Card("user-1", "Umbrella", "伞", "傘", "sǎn", "遮", "ze1"),
+        Card("user-2", "It's raining", "下雨了", "下雨了", "xiàyǔ le", "落雨喇", "lok6 jyu5 laa3"),
+        Card("user-3", "Can you help me?", "你可以帮我吗？", "你可以幫我嗎？", "nǐ kěyǐ bāng wǒ ma?", "你可唔可以幫我呀？", "nei5 ho2 m4 ho2 ji5 bong1 ngo5 aa3"),
+        // Readings that do not fit the characters.
+        Card("user-4", "Octopus", "章鱼", "章魚", "zhāngyú", "八爪魚", "baat3"),
+    )
+
+    private fun cutOff(front: Lang): List<String> {
+        var shown by mutableStateOf(cards[0] to false)
+        val speech = SpeechState(ready = true, voices = Lang.entries.associateWith { listOf(VoiceOption("a", "Voice", false, true)) })
+        compose.setContent {
+            val (card, revealed) = shown
+            CantoTheme(false) {
+                StudyScreen(
+                    StudyState(Session(100, front, listOf(card), emptyMap(), done = 3), revealed), speech, Settings(front = front, autoSpeak = false),
+                    {}, {}, {}, { _, _ -> }, emptyMap(), {}, { _, _ -> }, {}, {}, {}, {}, {},
+                )
+            }
+        }
+        val scrolls = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+        return cards.flatMap { card ->
+            listOf(false, true).mapNotNull { revealed ->
+                shown = card to revealed
+                compose.waitForIdle()
+                val hidden = compose.onAllNodes(scrolls).fetchSemanticsNodes().maxOf { it.config[SemanticsProperties.VerticalScrollAxisRange].maxValue() }
+                "${card.key} ${if (revealed) "back" else "front"}: $hidden px of ${card.cantonese}".takeIf { hidden > 0 }
+            }
+        }
+    }
+
+    private fun check(front: Lang = Lang.Cantonese) = assertEquals("", cutOff(front).joinToString("\n"))
+
+    @Test @Config(qualifiers = "w448dp-h884dp-xhdpi") fun largePhone() = check()
+    @Test @Config(qualifiers = "w448dp-h884dp-xhdpi") fun largePhoneMandarinFirst() = check(Lang.Mandarin)
+    @Test @Config(qualifiers = "w411dp-h800dp-xhdpi") fun phone() = check()
+    @Test @Config(qualifiers = "w411dp-h800dp-xhdpi", fontScale = 1.3f) fun largeText() = check()
+    @Test @Config(qualifiers = "w360dp-h690dp-xhdpi") fun smallPhone() = check()
+    @Test @Config(qualifiers = "w360dp-h690dp-xhdpi", fontScale = 1.5f) fun smallPhoneLargeText() = check()
+}

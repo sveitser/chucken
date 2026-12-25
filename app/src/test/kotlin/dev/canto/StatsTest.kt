@@ -7,7 +7,8 @@ import org.junit.Test
 
 class StatsTest {
     private val frequency = Frequency.parse(File("src/main/assets/frequency.tsv").readLines().asSequence())
-    private val deck = File("src/main/assets/${Deck.ASSET}").useLines { Deck.parse(it) }
+    private val deck = File("src/main/assets/${Deck.ASSET}").useLines { Deck.parse(it) } +
+        listOf("我", "我都係").map { Card(it, "", "", "", "", it, "") }
     private fun card(text: String) = deck.single { it.cantonese == text }
 
     private fun review(text: String, last: Long = 100, stability: Double = 30.0, due: Long = last + 30, front: Lang = Lang.Cantonese) =
@@ -22,7 +23,7 @@ class StatsTest {
         assertEquals(listOf(0, 0, 0, 0, 0), listOf(stats.words, stats.studied, stats.solid, stats.streak, stats.dueTomorrow))
         assertEquals(0.0, stats.speech, 0.0)
         assertEquals(Stats.DAYS, stats.days.size)
-        assertEquals(0 to 486, stats.kinds[Kind.Sentence])
+        assertEquals(deck.size, stats.cards)
     }
 
     @Test
@@ -35,11 +36,18 @@ class StatsTest {
     }
 
     @Test
+    fun leavesOutCardsThatAreGone() {
+        val gone = Review("deck-w1", Lang.Cantonese, 30.0, 5.0, 100, 101, 100)
+        val stats = stats(listOf(gone, review("我都係")))
+        assertEquals(listOf(1, 1, 0), listOf(stats.studied, stats.solid, stats.dueTomorrow))
+    }
+
+    @Test
     fun forgettingLowersTheEstimate() {
         val all = deck.map { Review(it.key, Lang.Cantonese, 5.0, 5.0, 100, 105, 100) }
         val now = stats(all)
-        assertTrue("${now.words}", now.words in 700..1500)
-        assertTrue("${now.speech}", now.speech in 0.6..0.95)
+        assertTrue("${now.words}", now.words in 250..600)
+        assertTrue("${now.speech}", now.speech in 0.5..0.85)
         val later = stats(all, today = 200)
         assertTrue(later.words < now.words && later.speech < now.speech)
         // Missed today, so not known.

@@ -51,7 +51,7 @@ class AppTest {
     @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
-    private val order by lazy { Session.newOrder(Deck.load(ApplicationProvider.getApplicationContext()).filter { it.kind in Settings().kinds }) }
+    private val order by lazy { Deck.load(ApplicationProvider.getApplicationContext()) }
     private val first get() = order[0]
 
     private fun reviews(front: Lang = Lang.Cantonese) = runBlocking {
@@ -123,17 +123,17 @@ class AppTest {
         assertTrue(answers().all { it.at > 0 && it.totalMillis >= it.revealMillis })
     }
 
-    /** As after a day of extra slang and an app update: more met today than the daily amount. */
+    /** As after a day of many cards and an app update that dropped them: more met today than the daily amount. */
     @Test
     fun learnMoreGivesTenHoweverManyWereMetToday() {
         startStudy()
         val app = ApplicationProvider.getApplicationContext<CantoApp>()
         val today = studyDay()
         runBlocking {
-            Deck.load(app).filter { it.kind == Kind.Slang }.take(27).forEach {
-                app.database.dao().save(Review(it.key, Lang.Cantonese, 5.0, 5.0, today, today + 3, today))
+            repeat(27) {
+                app.database.dao().save(Review("deck-w$it", Lang.Cantonese, 5.0, 5.0, today, today + 3, today))
             }
-            SettingsStore(app).update { it.copy(kinds = setOf(Kind.Sentence)) }
+            SettingsStore(app).update { it.copy(newPerDay = 5) }
         }
         waitFor("Learn 10 more")
         compose.onNodeWithText("Learn 10 more").performClick()
@@ -183,6 +183,7 @@ class AppTest {
     @Test
     fun readsOldReports() {
         assertEquals(Problem(Source.Model), Problem.parse("Model"))
+        assertEquals("deck-p1\tmodel", Problems.export(mapOf("deck-p1" to Problem(Source.Model)), emptyList(), "1").lines().last())
         val problem = Problem(Source.Person, setOf(Part(Field.Cantonese, 12), Part(Field.Note)))
         assertEquals(problem, Problem.parse("$problem"))
     }

@@ -92,7 +92,7 @@ def main():
         if cantonese in known:
             continue
         n += 1
-        new.append([f"y{n}", english, simplified, s2t.convert(simplified), pinyin(simplified), cantonese, jyutping(cantonese), "sentence", note])
+        new.append([f"y{n}", english, simplified, s2t.convert(simplified), pinyin(simplified), cantonese, jyutping(cantonese), note])
         jobs.append((clip, f"y{n}"))
     with concurrent.futures.ThreadPoolExecutor(4) as e:
         list(e.map(encode, jobs))

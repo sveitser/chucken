@@ -59,6 +59,7 @@ class ScreenshotTest {
     @Test fun latinBack() = study("latin-back", card("到咗send個message俾我"), true, dark = true)
     @Test fun sentenceBack() = study("sentence-back", card("點解你唔話我知呀？"), true)
     @Test fun done() = study("done", null, false)
+    @Test fun doneDark() = study("done-dark", null, false, dark = true)
 
     @Test
     @Config(fontScale = 1.5f, qualifiers = "w360dp-h700dp-xhdpi")
@@ -79,6 +80,7 @@ class ScreenshotTest {
     @Test fun home() = home("home", 18)
     @Test fun homeDark() = home("home-dark", 18, dark = true)
     @Test fun homeDone() = home("home-done", 0)
+    @Test fun homeDoneDark() = home("home-done-dark", 0, dark = true)
     @Test @Config(fontScale = 1.5f, qualifiers = "w360dp-h700dp-xhdpi") fun homeCramped() = home("home-cramped", 18)
     @Test fun stats() = shoot("stats") { StatsScreen(stats, {}) }
     @Test fun statsDark() = shoot("stats-dark", dark = true) { StatsScreen(stats, {}) }

@@ -9,3 +9,4 @@ They make the files in `app/src/main/assets`, which both apps use.
 
 `font.py` cuts the Kai font down to the characters in use. Run it again after adding cards.
 `screens.py` puts screenshots side by side. `gradle recordRoborazziDebug` makes them in `app/build/screens`.
+`signing-key.sh` makes the key for the releases, keeps it in `pass` and gives it to GitHub.

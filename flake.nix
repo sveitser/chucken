@@ -1,5 +1,5 @@
 {
-  description = "Canto: Cantonese flashcards for Mandarin speakers";
+  description = "Chucken: Cantonese flashcards for Mandarin speakers";
 
   inputs.nixpkgs.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.xz";
 

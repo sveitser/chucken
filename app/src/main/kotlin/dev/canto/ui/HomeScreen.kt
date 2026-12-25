@@ -43,7 +43,7 @@ fun HomeScreen(
     onSettings: () -> Unit,
 ) {
     Scaffold(topBar = {
-        TopAppBar(title = { Text("Canto") }, actions = { IconButton(onSettings) { Icon(Icons.Tune, strings.settings) } })
+        TopAppBar(title = { Text("Chucken") }, actions = { IconButton(onSettings) { Icon(Icons.Tune, strings.settings) } })
     }) { insets ->
         val session = study.session ?: return@Scaffold
         Column(

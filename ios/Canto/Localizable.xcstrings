@@ -296,7 +296,7 @@
         }
       }
     },
-    "Canto" : {
+    "Chucken" : {
       "shouldTranslate" : false
     },
     "Cantonese" : {
@@ -1726,18 +1726,18 @@
         }
       }
     },
-    "That file is not a Canto backup, or it was cut short. Nothing was changed." : {
+    "That file is not a Chucken backup, or it was cut short. Nothing was changed." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这个文件不是 Canto 的备份，或者不完整。没有作任何更改。"
+            "value" : "这个文件不是 Chucken 的备份，或者不完整。没有作任何更改。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這個檔案不是 Canto 的備份，或者不完整。沒有作任何更改。"
+            "value" : "這個檔案不是 Chucken 的備份，或者不完整。沒有作任何更改。"
           }
         }
       }

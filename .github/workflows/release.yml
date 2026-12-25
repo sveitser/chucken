@@ -1,0 +1,50 @@
+# Tests and builds the Android app, and publishes the APK as a release named after the version in app/build.gradle.kts.
+# Started by hand, on a version that has no release yet.
+name: Release
+
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  android:
+    # Comes with JDK 21, Gradle and the Android SDK.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Read the version
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          version=$(sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
+          awk -v head="## $version" '$0 == head { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then echo "::error::CHANGELOG.md says nothing about $version"; exit 1; fi
+          if gh release view "v$version" > /dev/null 2>&1; then echo "::error::v$version is out already. Raise versionName and versionCode."; exit 1; fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Test
+        run: gradle :app:testDebugUnitTest :shared:jvmTest
+      # An APK with another signature could not be installed over the ones people have.
+      - name: Fetch the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PROPERTIES: ${{ secrets.KEYSTORE_PROPERTIES }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PROPERTIES" ]; then echo "::error::The signing key is missing, see README.md"; exit 1; fi
+          printf %s "$KEYSTORE_PROPERTIES" > keystore.properties
+          printf %s "$KEYSTORE_BASE64" | base64 --decode > "$(sed -n 's/^storeFile=//p' keystore.properties)"
+      - name: Build
+        run: gradle assembleRelease
+      - name: Check the signature
+        run: |
+          mv app/build/outputs/apk/release/app-release.apk "chucken-$VERSION.apk"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "chucken-$VERSION.apk" | tee "$RUNNER_TEMP/certs"
+          grep -q 2d2168f165f238fa1027abe32ae25b3d10f10213ed3f4ae3c69f7a5532629425 "$RUNNER_TEMP/certs"
+      - name: Publish
+        run: gh release create "v$VERSION" "chucken-$VERSION.apk" --target "$GITHUB_SHA" --title "Chucken $VERSION" --notes-file "$RUNNER_TEMP/notes.md"

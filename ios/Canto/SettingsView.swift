@@ -115,7 +115,7 @@ private struct BackupSection: View {
     var body: some View {
         Section {
             Button("Save a Backup", systemImage: "square.and.arrow.up") { saving = JSONFile(text: app.backup().toJson()) }
-                .fileExporter(isPresented: shown($saving), document: saving, contentType: .json, defaultFilename: "canto-backup") { _ in }
+                .fileExporter(isPresented: shown($saving), document: saving, contentType: .json, defaultFilename: "chucken-backup") { _ in }
             Button("Restore from a File", systemImage: "square.and.arrow.down") { opening = true }
                 .fileImporter(isPresented: $opening, allowedContentTypes: [.json]) { result in
                     if let url = try? result.get() { read(url) }
@@ -143,7 +143,7 @@ private struct BackupSection: View {
         do {
             found = try Backup.companion.parse(text: String(contentsOf: url, encoding: .utf8))
         } catch {
-            message = "That file is not a Canto backup, or it was cut short. Nothing was changed."
+            message = "That file is not a Chucken backup, or it was cut short. Nothing was changed."
         }
     }
 

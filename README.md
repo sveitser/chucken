@@ -1,6 +1,17 @@
-# Canto
+# Chucken
 
 Cantonese flashcards for Mandarin speakers. Android 16 or iOS 26, or later.
+
+Chicken + duck, after 雞同鴨講 `gai1 tung4 aap3 gong2`, "a chicken talking to a duck": two people talking and neither understanding the other.
+
+<p>
+  <img src="design/screens/home.png" width="24%" alt="Home page: 18 cards left today">
+  <img src="design/screens/back.png" width="24%" alt="A card with its meaning in English and Mandarin">
+  <img src="design/screens/road.png" width="24%" alt="On the road, playing cards one after another">
+  <img src="design/screens/stats-dark.png" width="24%" alt="Statistics in the dark, with the estimated vocabulary">
+</p>
+
+Get the APK from the [releases](https://github.com/sveitser/chucken/releases).
 
 Spaced repetition with a tick and a cross, and sentences overheard in Hong Kong videos, swearing included,
 from easy to hard. You can add your own cards. Tap a panel to hear it, hold it to copy.
@@ -24,6 +35,14 @@ gradle recordRoborazziDebug   # screenshots in app/build/screens
 `gradle assembleRelease` signs with `keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`)
 if present, otherwise with the debug key.
 
+To release, raise `versionName` and `versionCode`, describe the version in `CHANGELOG.md`, and run the Release workflow on GitHub.
+It needs the key as two secrets:
+
+```sh
+base64 < canto-release.jks | gh secret set KEYSTORE_BASE64 -R sveitser/chucken
+gh secret set KEYSTORE_PROPERTIES -R sveitser/chucken < keystore.properties
+```
+
 `app` is the Android app, `ios` the iOS app, and `shared` the Kotlin code without screens that both use.
 
 ## iOS
@@ -36,7 +55,7 @@ xcodegen --spec ios/project.yml
 open ios/Canto.xcodeproj
 ```
 
-Xcode builds the shared code by itself. To run it on your iPhone, choose your team under Signing & Capabilities of the Canto target,
+Xcode builds the shared code by itself. To run it on your iPhone, choose your team under Signing & Capabilities of the Canto target (the app's first name, still used inside the code),
 and trust yourself on the phone under Settings, General, VPN & Device Management. With a free Apple account that lasts a week.
 Run XcodeGen again when files are added; it forgets the team, so choose that again too.
 

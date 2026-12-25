@@ -37,7 +37,7 @@ fun PlayOrCopy(playLabel: String, onPlay: (() -> Unit)?, texts: List<String>, mo
                     text = { Text(strings.copyText(text)) },
                     onClick = {
                         open = false
-                        scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Canto", text))) }
+                        scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Chucken", text))) }
                     },
                 )
             }

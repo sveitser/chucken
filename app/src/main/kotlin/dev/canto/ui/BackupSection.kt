@@ -51,7 +51,7 @@ fun BackupSection(
     }
     Group(strings.backup) {
         Row(
-            Modifier.fillMaxWidth().clickable { create.launch("canto-backup.json") }.heightIn(min = 60.dp),
+            Modifier.fillMaxWidth().clickable { create.launch("chucken-backup.json") }.heightIn(min = 60.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f).padding(vertical = 8.dp)) {

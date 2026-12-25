@@ -40,6 +40,7 @@ targets:
     info:
       path: Canto/Info.plist
       properties:
+        CFBundleDisplayName: Chucken
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleLocalizations: [en, zh-Hans, zh-Hant]

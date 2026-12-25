@@ -21,7 +21,7 @@ struct HomeView: View {
                     }
                 }
             }
-            .navigationTitle("Canto")
+            .navigationTitle("Chucken")
             .toolbar { Button("Settings", systemImage: "gearshape") { showsSettings = true } }
             .navigationDestination(isPresented: $studying) { StudyView() }
             .sheet(isPresented: $showsSettings) { SettingsView() }

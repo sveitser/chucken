@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.14.0
+
+- The app is now called Chucken: chicken + duck, after 雞同鴨講. Your progress and old backups still work.
+
 ## 1.13.0
 
 - 263 new sentences, 1,000 in all: more people talking to each other, fewer vlogs. Download their recordings from the home page.

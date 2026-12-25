@@ -27,6 +27,7 @@ data class Backup(
     private class Header(val app: String, val version: Int)
 
     companion object {
+        /** The app's first name, kept so that old and new backups can be read. */
         private const val APP = "canto"
         private const val VERSION = 1
         private val JSON = Json { encodeDefaults = true; ignoreUnknownKeys = true }
@@ -35,8 +36,8 @@ data class Backup(
         @Throws(IllegalArgumentException::class)
         fun parse(text: String): Backup {
             val header = JSON.decodeFromString<Header>(text)
-            require(header.app == APP) { "Not a Canto backup" }
-            require(header.version <= VERSION) { "Made by a newer version of Canto" }
+            require(header.app == APP) { "Not a Chucken backup" }
+            require(header.version <= VERSION) { "Made by a newer version of Chucken" }
             val file = JSON.decodeFromString<File>(text)
             return Backup(file.reviews, file.cards, file.answers, file.settings.toValues())
         }

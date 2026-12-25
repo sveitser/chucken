@@ -37,7 +37,7 @@ object Problems {
             val card = byKey[key] ?: return@map "$key\t$voice"
             listOf(key, voice, wrong(problem.parts, card), card.cantonese, card.jyutping, card.simplified, card.pinyin, card.english).joinToString("\t")
         }
-        return (listOf("Canto $version problems: ${reported.size}", "card\tvoice\twrong\tcantonese\tjyutping\tmandarin\tpinyin\tenglish") + lines)
+        return (listOf("Chucken $version problems: ${reported.size}", "card\tvoice\twrong\tcantonese\tjyutping\tmandarin\tpinyin\tenglish") + lines)
             .joinToString("\n")
     }
 

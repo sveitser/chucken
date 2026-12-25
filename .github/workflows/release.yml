@@ -1,9 +1,11 @@
 # Tests and builds the Android app, and publishes the APK as a release named after the version in app/build.gradle.kts.
 # To release, raise versionName and versionCode, describe the version in CHANGELOG.md, and start this by hand.
 #
-# It needs the signing key as two secrets:
-#   base64 < canto-release.jks | gh secret set KEYSTORE_BASE64
-#   gh secret set KEYSTORE_PROPERTIES < keystore.properties
+# It needs the signing key as two secrets. Make the key once, on your own computer, and keep it and its password safe:
+# without them no update can be installed over the app.
+#   keytool -genkeypair -keystore chucken.jks -alias chucken -keyalg RSA -keysize 4096 -validity 20000 -dname CN=Chucken
+#   base64 < chucken.jks | gh secret set KEYSTORE_BASE64 -R sveitser/chucken
+#   gh secret set KEYSTORE_PASSWORD -R sveitser/chucken
 name: Release
 
 on: workflow_dispatch
@@ -38,17 +40,19 @@ jobs:
       - name: Fetch the signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PROPERTIES: ${{ secrets.KEYSTORE_PROPERTIES }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PROPERTIES" ]; then echo "::error::The signing key is missing, see the top of release.yml"; exit 1; fi
-          printf %s "$KEYSTORE_PROPERTIES" > keystore.properties
-          printf %s "$KEYSTORE_BASE64" | base64 --decode > "$(sed -n 's/^storeFile=//p' keystore.properties)"
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then echo "::error::The signing key is missing, see the top of release.yml"; exit 1; fi
+          printf %s "$KEYSTORE_BASE64" | base64 --decode > chucken.jks
+          # Java reads a backslash in this file as an escape.
+          password=$(printf %s "$KEYSTORE_PASSWORD" | sed 's/\\/&&/g')
+          printf '%s\n' storeFile=chucken.jks keyAlias=chucken "storePassword=$password" "keyPassword=$password" > keystore.properties
       - name: Build
         run: gradle assembleRelease
       - name: Check the signature
         run: |
           mv app/build/outputs/apk/release/app-release.apk "chucken-$VERSION.apk"
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "chucken-$VERSION.apk" | tee "$RUNNER_TEMP/certs"
-          grep -q 2d2168f165f238fa1027abe32ae25b3d10f10213ed3f4ae3c69f7a5532629425 "$RUNNER_TEMP/certs"
+          grep -q "certificate DN: CN=Chucken$" "$RUNNER_TEMP/certs"
       - name: Publish
         run: gh release create "v$VERSION" "chucken-$VERSION.apk" --target "$GITHUB_SHA" --title "Chucken $VERSION" --notes-file "$RUNNER_TEMP/notes.md"

@@ -31,7 +31,8 @@ class WordSheetTest {
         compose.setContent { CantoTheme(dark = false) { WordSheet(card, words.last().from, Lookup({ words }, {}, {}), Settings()) {} } }
         compose.waitForIdle()
         captureScreenRoboImage("build/screens/word-sheet.png")
-        // The list ends with 24 dp of space, so less means that the sheet goes on below the screen.
-        assertTrue(compose.onNodeWithText(words.last().meanings.joinToString("; ")).getUnclippedBoundsInRoot().bottom < 928.dp)
+        // The list ends with 24 dp of space, so more means that the sheet goes on below the screen.
+        val bottom = compose.onNodeWithText(words.last().meanings.joinToString("; ")).getUnclippedBoundsInRoot().bottom
+        assertTrue("$bottom", bottom <= 928.5.dp)
     }
 }

@@ -1,6 +1,7 @@
 package dev.canto
 
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
@@ -379,7 +380,10 @@ class AppTest {
         // The cards stay as they are.
         compose.onNodeWithText("顯示意思").performClick()
         compose.onNodeWithText(first.english).assertIsDisplayed()
-        compose.onNodeWithText(first.simplified, substring = true).assertExists()
+        // Which may be broken into lines between its clauses.
+        compose.onNode(SemanticsMatcher("simplified") { node ->
+            node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text.replace("\n", "") == first.simplified }
+        }).assertExists()
     }
 
     @Test

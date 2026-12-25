@@ -1,4 +1,4 @@
-"""cut.py <clips> <asr> <out>: cut each clip to the words on its card, save it as <out>/<clip>.mp3, then listen again and compare.
+"""cut.py <clips> <asr> <out> [cards]: cut each clip to the words on its card, save it as <out>/<clip>.mp3, then listen again and compare.
 
 Where it cut and how much louder it made each clip goes to <out>/report.json, for build.py.
 
@@ -104,7 +104,7 @@ def cut(rec, clip, text):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    cards = [l.rstrip("\n").split("|") for l in open(f"{HERE}/cards.txt")]
+    cards = [l.rstrip("\n").split("|") for l in open(CARDS)]
 
     def some(k):
         rec = sherpa_onnx.OfflineRecognizer.from_sense_voice(model=f"{ASR}/model.int8.onnx", tokens=f"{ASR}/tokens.txt", language="yue", num_threads=1)
@@ -120,4 +120,5 @@ def main():
 
 if __name__ == "__main__":
     CLIPS, ASR, OUT = sys.argv[1:4]
+    CARDS = sys.argv[4] if len(sys.argv) > 4 else f"{HERE}/cards.txt"
     main()

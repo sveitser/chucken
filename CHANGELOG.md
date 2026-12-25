@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.11.0
+
+- 93 new sentences, 193 in all.
+- The word list no longer hides words below the screen.
+- The app is a third smaller.
+- The stats say when the vocabulary graph starts: after two days of study.
+- Traditional Mandarin uses the common forms, such as 吃 and 裡.
+
 ## 1.10.0
 
 - Tap a Cantonese character after the answer shows to see the words of the sentence and what they mean. Tap a word to hear it, or open it in Pleco.

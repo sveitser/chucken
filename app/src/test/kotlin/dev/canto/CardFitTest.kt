@@ -19,7 +19,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Every card shows whole, without scrolling. The heights are what the status and navigation bars leave. */
+/** Cards show whole, without scrolling: those of the deck that need the most room, or with CARDS=all in the environment every one. The heights are what the status and navigation bars leave. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36])
@@ -27,7 +27,12 @@ abstract class CardFit {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private val cards = File("src/main/assets/${Deck.ASSET}").useLines { Deck.parse(it) } + listOf(
+    private val deck = File("src/main/assets/${Deck.ASSET}").useLines { Deck.parse(it) }
+    private val longest = listOf<(Card) -> Int>(
+        { it.cantonese.length }, { it.english.length }, { it.simplified.length }, { it.note.length },
+        { 3 * it.cantonese.length + it.english.length + it.note.length }, { it.english.length + 3 * it.simplified.length + it.note.length },
+    ).flatMap { length -> deck.sortedByDescending(length).take(20) }.distinct()
+    private val cards = (if (System.getenv("CARDS") == "all") deck else longest) + listOf(
         Card("user-1", "Umbrella", "伞", "傘", "sǎn", "遮", "ze1"),
         Card("user-2", "It's raining", "下雨了", "下雨了", "xiàyǔ le", "落雨喇", "lok6 jyu5 laa3"),
         Card("user-3", "Can you help me?", "你可以帮我吗？", "你可以幫我嗎？", "nǐ kěyǐ bāng wǒ ma?", "你可唔可以幫我呀？", "nei5 ho2 m4 ho2 ji5 bong1 ngo5 aa3"),

@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,7 +38,8 @@ class MainActivity : ComponentActivity() {
                 val style = SystemBarStyle.auto(clear, clear) { dark }
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
-            CantoTheme(dark, loaded.language) { Screens(model, loaded) }
+            // The surface is what shows between two screens. The window behind it is always neon.
+            CantoTheme(dark, loaded.language, loaded.colors) { Surface { Screens(model, loaded) } }
         }
     }
 

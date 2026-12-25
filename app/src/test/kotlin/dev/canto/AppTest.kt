@@ -403,6 +403,18 @@ class AppTest {
     }
 
     @Test
+    fun remembersTheColors() {
+        val store = SettingsStore(ApplicationProvider.getApplicationContext<CantoApp>())
+        waitFor("Study")
+        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.onNodeWithContentDescription("Neon").performScrollTo().assertIsSelected()
+        compose.onNodeWithContentDescription("Rosé Pine").performClick()
+        waitFor("Rosé Pine")
+        compose.onNodeWithContentDescription("Rosé Pine").assertIsSelected()
+        assertEquals("RosePine", runBlocking { store.export() }["colors"])
+    }
+
+    @Test
     fun showsOnlyTheMeaningYouWant() {
         val store = SettingsStore(ApplicationProvider.getApplicationContext<CantoApp>())
         fun waitForMeaning(english: Boolean, mandarin: Boolean) =

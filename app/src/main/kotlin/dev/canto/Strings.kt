@@ -97,6 +97,15 @@ interface Strings {
     val language: String
     val theme: String
     fun theme(theme: ThemeMode): String
+    val colors: String
+    fun colors(colors: ColorTheme) = when (colors) {
+        ColorTheme.Neon -> neon
+        ColorTheme.Phone -> phoneColors
+        ColorTheme.RosePine -> "Rosé Pine"
+        else -> colors.name
+    }
+    val neon: String
+    val phoneColors: String
     val noneInstalled: String
     val loading: String
     fun voiceOf(lang: Lang): String
@@ -261,6 +270,9 @@ private object EnglishStrings : Strings {
     override val language = "Language"
     override val theme = "Theme"
     override fun theme(theme: ThemeMode) = theme.name
+    override val colors = "Colours"
+    override val neon = "Neon"
+    override val phoneColors = "Phone's own"
     override val noneInstalled = "None installed"
     override val loading = "Loading"
     override fun voiceOf(lang: Lang) = "${lang.name} voice"
@@ -423,6 +435,9 @@ private object SimplifiedStrings : Strings {
     override val language = "界面语言"
     override val theme = "主题"
     override fun theme(theme: ThemeMode) = when (theme) { ThemeMode.System -> "系统"; ThemeMode.Light -> "浅色"; ThemeMode.Dark -> "深色" }
+    override val colors = "配色"
+    override val neon = "霓虹"
+    override val phoneColors = "跟随手机"
     override val noneInstalled = "未安装"
     override val loading = "加载中"
     override fun voiceOf(lang: Lang) = "${lang(lang)}语音"
@@ -585,6 +600,9 @@ private object TraditionalStrings : Strings {
     override val language = "介面語言"
     override val theme = "主題"
     override fun theme(theme: ThemeMode) = when (theme) { ThemeMode.System -> "系統"; ThemeMode.Light -> "淺色"; ThemeMode.Dark -> "深色" }
+    override val colors = "配色"
+    override val neon = "霓虹"
+    override val phoneColors = "跟隨手機"
     override val noneInstalled = "未安裝"
     override val loading = "載入中"
     override fun voiceOf(lang: Lang) = "${lang(lang)}語音"

@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.map
 
 enum class CardFont { Sans, Serif, Kai }
 enum class ThemeMode { System, Light, Dark }
+enum class ColorTheme { Neon, Phone, Catppuccin, RosePine, Gruvbox, Solarized }
 
 data class Settings(
     val front: Lang = Lang.Cantonese,
@@ -31,6 +32,7 @@ data class Settings(
     /** Not the phone's language, so that it only changes when asked to. */
     val language: Interface = Interface.English,
     val theme: ThemeMode = ThemeMode.System,
+    val colors: ColorTheme = ColorTheme.Neon,
     val autoSpeak: Boolean = true,
     val speed: Float = 0.8f,
     /** Play the deck's recordings rather than the phone's Cantonese voice. */
@@ -170,6 +172,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             mandarin = prefs[MANDARIN] ?: default.mandarin,
             language = prefs[LANGUAGE].toEnum(default.language),
             theme = prefs[THEME].toEnum(default.theme),
+            colors = prefs[COLORS].toEnum(default.colors),
             autoSpeak = prefs[AUTO_SPEAK] ?: default.autoSpeak,
             speed = prefs[SPEED] ?: default.speed,
             recordings = prefs[RECORDINGS] ?: default.recordings,
@@ -199,6 +202,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         prefs[MANDARIN] = s.mandarin
         prefs[LANGUAGE] = s.language.name
         prefs[THEME] = s.theme.name
+        prefs[COLORS] = s.colors.name
         prefs[AUTO_SPEAK] = s.autoSpeak
         prefs[SPEED] = s.speed
         prefs[RECORDINGS] = s.recordings
@@ -223,6 +227,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val MANDARIN = booleanPreferencesKey("mandarin")
         val LANGUAGE = stringPreferencesKey("language")
         val THEME = stringPreferencesKey("theme")
+        val COLORS = stringPreferencesKey("colors")
         val AUTO_SPEAK = booleanPreferencesKey("autoSpeak")
         val SPEED = floatPreferencesKey("speed")
         val RECORDINGS = booleanPreferencesKey("recordings")

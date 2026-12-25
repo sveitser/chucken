@@ -32,6 +32,8 @@ Characters are coloured by tone, in the hues Pleco gives Cantonese. Mandarin's t
 They hold at least 3:1 on both panels and in the word list, enough for characters that are always large and bold, which leaves the light theme its colour. Other text holds at least 6:1 on its ground in both themes. Tick and cross differ by icon and place as well as hue.
 No large area is bright in the dark theme.
 
+This is the Neon theme. The others are in `Palettes.kt`: each puts its own accents into the same roles and keeps the hues of the tones. Their text holds 4.5:1, as Solarized and Rosé Pine are soft by design.
+
 ## Layout
 
 - The card is one panel. Revealing shrinks the front to a strip and the answer rises beneath it, so both languages stay in view.

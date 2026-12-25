@@ -35,8 +35,8 @@ class ScreenshotTest {
     )
     private val speech = SpeechState(ready = true, voices = Lang.entries.associateWith { voices })
 
-    private fun shoot(name: String, dark: Boolean = false, language: Interface = Interface.English, content: @Composable () -> Unit) =
-        captureRoboImage("build/screens/$name.png") { CantoTheme(dark, language, content) }
+    private fun shoot(name: String, dark: Boolean = false, language: Interface = Interface.English, colors: ColorTheme = ColorTheme.Neon, content: @Composable () -> Unit) =
+        captureRoboImage("build/screens/$name.png") { CantoTheme(dark, language, colors, content) }
 
     private fun card(id: String) = deck.single { it.key == "deck-$id" }
 
@@ -48,7 +48,7 @@ class ScreenshotTest {
         val queue = listOfNotNull(card) + if (card == null) emptyList() else deck.take(6)
         val session = Session(100, settings.front, queue, emptyMap(), done = 3)
         val problems = if (card != null && revealed) mapOf(card.key to Problem(Source.Person)) else emptyMap()
-        shoot(name, dark, language) {
+        shoot(name, dark, language, settings.colors) {
             StudyScreen(StudyState(session, revealed, canUndo = true, moreNew = true), speech, settings, recorded, Lookup({ emptyList() }, null, null), {}, {}, {}, { _, _ -> }, problems, {}, { _, _ -> }, {}, {}, {}, {}, {})
         }
     }
@@ -88,8 +88,15 @@ class ScreenshotTest {
     fun cramped() = study("cramped", card("y4"), true)
 
     @Test @Config(qualifiers = "w427dp-h1900dp-xxhdpi") fun settings() = settings("settings", Interface.English)
-    private fun settings(name: String, language: Interface, dark: Boolean = false) = shoot(name, dark, language) { SettingsScreen(Settings(), speech, if (dark) none else all, {}, {}, { _, _ -> }, {}, 3, {}, {}, {}, { BackupSection(BackupFile("", 1_798_000_000_000, false), {}, {}, { null }, {}) }) }
+    private fun settings(name: String, language: Interface, dark: Boolean = false, colors: ColorTheme = ColorTheme.Neon) = shoot(name, dark, language, colors) { SettingsScreen(Settings(colors = colors), speech, if (dark) none else all, {}, {}, { _, _ -> }, {}, 3, {}, {}, {}, { BackupSection(BackupFile("", 1_798_000_000_000, false), {}, {}, { null }, {}) }) }
     @Test fun settingsDark() = settings("settings-dark", Interface.English, dark = true)
+    private fun themes(shoot: (String, ColorTheme, Boolean) -> Unit) = ColorTheme.entries.forEach { colors ->
+        for (dark in listOf(false, true)) shoot("theme-${colors.name.lowercase()}" + if (dark) "-dark" else "", colors, dark)
+    }
+    @Test fun themes() = themes { name, colors, dark -> study(name, card("y4"), true, Settings(colors = colors), dark) }
+    @Test @Config(qualifiers = "w427dp-h1900dp-xhdpi") fun themesOfSettings() = themes { name, colors, dark ->
+        settings(name.replace("theme-", "theme-settings-"), Interface.English, dark, colors)
+    }
     private val stats = Stats(
         words = 143, speech = 0.41, studied = 87, cards = 100, solid = 12, dueTomorrow = 9, streak = 6, millis = 4_320_000, reviews = 312, ticks = 281,
         days = listOf(0, 0, 12, 18, 0, 0, 0, 25, 31, 22, 40, 64, 58, 42).mapIndexed { i, n -> DayStats(20_798L + i, n, n * 14_000L) },

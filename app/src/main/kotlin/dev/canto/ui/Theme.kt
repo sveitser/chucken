@@ -8,8 +8,10 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -19,6 +21,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.LocaleList
 import dev.canto.CardFont
+import dev.canto.ColorTheme
 import dev.canto.Interface
 import dev.canto.Lang
 import dev.canto.R
@@ -106,6 +109,8 @@ private val LocalTones = staticCompositionLocalOf { Light.tones }
 val toneColors: ToneColors
     @Composable @ReadOnlyComposable get() = LocalTones.current
 
+internal val LocalDark = staticCompositionLocalOf { false }
+
 private val LocalStrings = staticCompositionLocalOf { Interface.English.strings }
 
 /** What the app says, in the language chosen for it. */
@@ -113,9 +118,10 @@ val strings: Strings
     @Composable @ReadOnlyComposable get() = LocalStrings.current
 
 @Composable
-fun CantoTheme(dark: Boolean, language: Interface = Interface.English, content: @Composable () -> Unit) {
-    val palette = if (dark) Dark else Light
-    CompositionLocalProvider(LocalStrings provides language.strings, LocalTones provides palette.tones) {
+fun CantoTheme(dark: Boolean, language: Interface = Interface.English, colors: ColorTheme = ColorTheme.Neon, content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val palette = remember(context, colors, dark) { colors.palette(context, dark) }
+    CompositionLocalProvider(LocalStrings provides language.strings, LocalTones provides palette.tones, LocalDark provides dark) {
         MaterialExpressiveTheme(colorScheme = palette.scheme, content = content)
     }
 }

@@ -1,6 +1,8 @@
 package dev.canto.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,9 +12,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonGroupDefaults
@@ -32,16 +37,22 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import dev.canto.CardFont
+import dev.canto.ColorTheme
 import dev.canto.Interface
 import dev.canto.Lang
 import dev.canto.RecordingsState
@@ -151,8 +162,38 @@ fun SettingsScreen(
             Group(strings.appearance) {
                 Choice(strings.language, Interface.entries, settings.language, Interface::label) { v -> onChange { it.copy(language = v) } }
                 Choice(strings.theme, ThemeMode.entries, settings.theme, strings::theme) { v -> onChange { it.copy(theme = v) } }
+                ColorPicker(settings.colors) { v -> onChange { it.copy(colors = v) } }
             }
         }
+    }
+}
+
+@Composable
+private fun ColorPicker(selected: ColorTheme, onSelect: (ColorTheme) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        Text(strings.colors, style = MaterialTheme.typography.bodyLarge)
+        Text(strings.colors(selected), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).selectableGroup(), Arrangement.SpaceBetween) {
+        ColorTheme.entries.forEach { theme ->
+            val name = strings.colors(theme)
+            Swatch(theme, Modifier.clip(CircleShape).selectable(theme == selected, role = Role.RadioButton) { onSelect(theme) }
+                .semantics { contentDescription = name }
+                .border(2.dp, if (theme == selected) MaterialTheme.colorScheme.onSurface else Color.Transparent, CircleShape))
+        }
+    }
+}
+
+/** A sample of [theme], light or dark like the rest of the app. */
+@Composable
+private fun Swatch(theme: ColorTheme, modifier: Modifier) {
+    val context = LocalContext.current
+    val dark = LocalDark.current
+    val colors = remember(context, theme, dark) {
+        theme.palette(context, dark).scheme.run { listOf(if (dark) secondary else secondaryContainer, primary, tertiary, surface) }
+    }
+    Canvas(modifier.size(48.dp).padding(5.dp)) {
+        colors.forEachIndexed { i, color -> drawArc(color, i * 90f, 90f, useCenter = true) }
     }
 }
 

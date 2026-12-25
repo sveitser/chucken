@@ -7,7 +7,7 @@ Chicken + duck, after 雞同鴨講, "a chicken talking to a duck".
 <p>
   <img src="design/screens/home.png" width="24%" alt="Home page: 18 cards left today">
   <img src="design/screens/back.png" width="24%" alt="A card with its meaning in English and Mandarin">
-  <img src="design/screens/road.png" width="24%" alt="On the road, playing cards one after another">
+  <img src="design/screens/road-dark.png" width="24%" alt="On the road in the dark, playing cards one after another">
   <img src="design/screens/stats-dark.png" width="24%" alt="Statistics in the dark, with the estimated vocabulary">
 </p>
 

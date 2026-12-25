@@ -38,7 +38,9 @@ gradle testDebugUnitTest :shared:jvmTest
 
 `app` is Android, `ios` is iOS, `shared` is what both use, and [tools](tools/README.md) makes the deck.
 
-## Credits
+## Licence and credits
+
+The code is under the [MIT licence](LICENSE). These are not ours and keep their own terms:
 
 - [YouTube-Cantonese-Emilia](https://huggingface.co/datasets/Scicom-intl/YouTube-Cantonese-Emilia): sentences and recordings
 - [CC-Canto](https://cccanto.org) (Pleco, CC BY-SA 3.0) and [CC-CEDICT](https://cc-cedict.org) (MDBG, CC BY-SA 4.0): dictionary, combined in `dictionary.tsv` under CC BY-SA 4.0

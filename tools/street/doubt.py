@@ -12,7 +12,7 @@ WAYS = ["anull", "volume=2", "highpass=f=120", "atempo=0.85", "atempo=0.75"]
 
 
 def load(path, way):
-    raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", path, "-af", way, "-ar", str(cut.RATE), "-ac", "1", "-f", "f32le", "-"], capture_output=True, check=True, timeout=30).stdout
+    raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", path, "-af", way, "-ar", str(cut.RATE), "-ac", "1", "-f", "f32le", "-"], capture_output=True, check=True, timeout=300).stdout
     return np.frombuffer(raw, np.float32)
 
 

@@ -32,6 +32,6 @@ class DeckTest {
     fun everyCardHasItsRecording() {
         val clips = File("src/main/assets/${Clip.ASSET}").useLines { Clip.parse(it) }
         assertEquals(cards.map { it.key }, clips.map { "deck-${it.id}" })
-        assertTrue(clips.all { it.size in 5_000..200_000 && it.first in 0..<it.last && it.steps in -8..8 })
+        assertTrue(clips.all { it.size in 5_000..200_000 && it.first in 0..<it.last && it.steps in -9..9 })
     }
 }

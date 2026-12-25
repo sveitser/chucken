@@ -52,7 +52,7 @@ def hear(rec, audio):
 
 def level_steps(path):
     """Steps of 1.5 dB that bring a clip to -17 LUFS, or as near as its peaks allow."""
-    said = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-i", path, "-af", "loudnorm=print_format=json", "-f", "null", "-"], capture_output=True, text=True, timeout=30).stderr
+    said = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-i", path, "-af", "loudnorm=print_format=json", "-f", "null", "-"], capture_output=True, text=True, timeout=300).stderr
     found = json.loads(said[said.rindex("{") :])
     return round(min(-17 - float(found["input_i"]), -1.5 - float(found["input_tp"])) / 1.505)
 

@@ -29,7 +29,7 @@ if present, otherwise with the debug key.
 `app/src/main/assets/deck.tsv`, in teaching order. Progress is stored under the `id` column, so never change or reuse one.
 `sources.tsv` next to it says where the app finds each recording and how to cut it.
 [tools/street](tools/street/README.md) finds the sentences and makes both files. `tools/frequency.py`
-counts the words of HKCanCor for the vocabulary estimate. `tools/dictionary.py` makes the dictionary; `tools/words.tsv` holds our corrections to it. `tools/font.py` cuts the Kai font down to common characters.
+counts the words of HKCanCor for the vocabulary estimate. `tools/dictionary.py` makes the dictionary; `tools/words.tsv` holds our corrections to it. `tools/font.py` cuts the Kai font down to common characters and those of the deck, so run it again after adding cards.
 
 ## Credits
 

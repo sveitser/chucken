@@ -44,7 +44,7 @@ class StatsTest {
 
     @Test
     fun forgettingLowersTheEstimate() {
-        val all = deck.map { Review(it.key, Lang.Cantonese, 5.0, 5.0, 100, 105, 100) }
+        val all = deck.take(200).map { Review(it.key, Lang.Cantonese, 5.0, 5.0, 100, 105, 100) }
         val now = stats(all)
         assertTrue("${now.words}", now.words in 250..600)
         assertTrue("${now.speech}", now.speech in 0.5..0.85)

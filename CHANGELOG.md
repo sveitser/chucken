@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.12.0
+
+- 544 new sentences, 737 in all. Download their recordings from the home page.
+- Colour themes in the settings: Neon, your phone's own colours, Catppuccin, Rosé Pine, Gruvbox and Solarized, each light and dark.
+- Corrected readings: 下 after a verb is haa5, as in 睇下; pinyin of 混蛋 and 切.
+
 ## 1.11.0
 
 - 93 new sentences, 193 in all.

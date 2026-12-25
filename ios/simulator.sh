@@ -4,7 +4,15 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-command -v xcodebuild > /dev/null || { echo "Install Xcode from the App Store first" >&2; exit 1; }
+# Apple's own tools, and not those of a Nix shell.
+unset DEVELOPER_DIR SDKROOT
+PATH=/usr/bin:$PATH
+# The Mac may be set to use the small Command Line Tools, which have no simulator, although Xcode is there.
+if ! xcrun --find simctl > /dev/null 2>&1; then
+  for xcode in /Applications/Xcode*.app; do export DEVELOPER_DIR=$xcode/Contents/Developer; done
+  xcrun --find simctl > /dev/null 2>&1 ||
+    { echo "Xcode is not in /Applications, or was never opened. Get it from the App Store and open it once." >&2; exit 1; }
+fi
 
 # An iPhone that is running already, else the first one of the newest iOS.
 devices=$(xcrun simctl list devices available)

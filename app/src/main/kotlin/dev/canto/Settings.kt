@@ -35,9 +35,9 @@ data class Settings(
     val speed: Float = 0.8f,
     /** Play the deck's recordings rather than the phone's Cantonese voice. */
     val recordings: Boolean = true,
-    /** The languages played on the road, at least one, and which of two comes first. */
-    val roadPlays: Set<Lang> = Lang.entries.toSet(),
-    val roadFirst: Lang = Lang.Cantonese,
+    /** The languages played on the road, at least one, and the order of all of them. */
+    val roadPlays: Set<Lang> = Lang.sides.toSet(),
+    val roadOrder: List<Lang> = Lang.entries,
     /** Null means the phone's preferred speech engine. */
     val engine: String? = null,
     /** Null means the best installed voice. */
@@ -45,12 +45,33 @@ data class Settings(
     val mandarinVoice: String? = null,
 ) {
     /** The languages to play on the road, in order. */
-    val road get() = Lang.entries.filter { it in roadPlays && (mandarin || it != Lang.Mandarin) }.sortedBy { it != roadFirst }.ifEmpty { listOf(Lang.Cantonese) }
+    val road get() = roadOrder.filter { it in roadPlays && speaks(it) }.ifEmpty { listOf(Lang.Cantonese) }
 
-    /** Mandarin that is not on the cards is not spoken either. */
-    fun speaks(lang: Lang) = lang == Lang.Cantonese || mandarin
+    /** Plays it on the road or not, unless there would be nothing left to hear. */
+    fun toggleRoad(lang: Lang): Settings {
+        val plays = if (lang in road) roadPlays - lang else roadPlays + lang
+        return if (plays.none(::speaks)) this else copy(roadPlays = plays)
+    }
 
-    fun voice(lang: Lang) = if (lang == Lang.Cantonese) cantoneseVoice else mandarinVoice
+    /** [order] has the languages that are on the cards. The others keep their places. */
+    fun orderRoad(order: List<Lang>): Settings {
+        val next = order.iterator()
+        return copy(roadOrder = roadOrder.map { if (it in order) next.next() else it })
+    }
+
+    /** What is not on the cards is not spoken either. */
+    fun speaks(lang: Lang) = when (lang) {
+        Lang.Cantonese -> true
+        Lang.Mandarin -> mandarin
+        Lang.English -> english
+    }
+
+    /** English is spoken with the voice set on the phone. */
+    fun voice(lang: Lang) = when (lang) {
+        Lang.Cantonese -> cantoneseVoice
+        Lang.Mandarin -> mandarinVoice
+        Lang.English -> null
+    }
 
     fun withVoice(lang: Lang, name: String?) =
         if (lang == Lang.Cantonese) copy(cantoneseVoice = name) else copy(mandarinVoice = name)
@@ -153,7 +174,11 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             speed = prefs[SPEED] ?: default.speed,
             recordings = prefs[RECORDINGS] ?: default.recordings,
             roadPlays = prefs[ROAD_PLAYS].orEmpty().let { names -> Lang.entries.filter { it.name in names }.toSet() }.ifEmpty { default.roadPlays },
-            roadFirst = prefs[ROAD_FIRST].toEnum(default.roadFirst),
+            // Up to 1.10 there was only a choice of which comes first.
+            roadOrder = (prefs[ROAD_ORDER] ?: prefs[ROAD_FIRST]).orEmpty().split(",").let { names ->
+                val known = names.mapNotNull { name -> Lang.entries.find { it.name == name } }
+                (known + default.roadOrder).distinct()
+            },
             engine = prefs[ENGINE],
             cantoneseVoice = prefs[CANTONESE_VOICE],
             mandarinVoice = prefs[MANDARIN_VOICE],
@@ -178,7 +203,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         prefs[SPEED] = s.speed
         prefs[RECORDINGS] = s.recordings
         prefs[ROAD_PLAYS] = s.roadPlays.map { it.name }.toSet()
-        prefs[ROAD_FIRST] = s.roadFirst.name
+        prefs[ROAD_ORDER] = s.roadOrder.joinToString(",") { it.name }
         put(ENGINE, s.engine)
         put(CANTONESE_VOICE, s.cantoneseVoice)
         put(MANDARIN_VOICE, s.mandarinVoice)
@@ -202,6 +227,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val SPEED = floatPreferencesKey("speed")
         val RECORDINGS = booleanPreferencesKey("recordings")
         val ROAD_PLAYS = stringSetPreferencesKey("roadPlays")
+        val ROAD_ORDER = stringPreferencesKey("roadOrder")
         val ROAD_FIRST = stringPreferencesKey("roadFirst")
         val ALLOWED = stringPreferencesKey("allowed")
         val PROBLEMS = stringPreferencesKey("problems")

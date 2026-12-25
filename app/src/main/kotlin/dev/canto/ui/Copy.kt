@@ -51,5 +51,5 @@ fun PlayOrCopy(playLabel: String, onPlay: (() -> Unit)?, texts: List<String>, mo
 
 fun Card.texts(lang: Lang, settings: Settings): List<String> = when (lang) {
     Lang.Cantonese -> listOf(cantonese, Romanization.show(jyutping, settings.yale))
-    Lang.Mandarin -> mandarin(settings).let { listOf(it, if (it.isEmpty()) "" else pinyin, english(settings)) }
+    Lang.Mandarin, Lang.English -> mandarin(settings).let { listOf(it, if (it.isEmpty()) "" else pinyin, english(settings)) }
 }.filter { it.isNotBlank() }

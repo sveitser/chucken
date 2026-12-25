@@ -33,7 +33,7 @@ data class SpeechState(
     fun lacks(lang: Lang) = ready && voices[lang].orEmpty().none { it.installed }
 }
 
-/** Plays the recordings, and Android's text to speech, narrowed to Cantonese and Mandarin, for the rest. */
+/** Plays the recordings, and Android's text to speech, narrowed to the languages of the cards, for the rest. */
 class Speaker(private val context: Context) {
     private val _state = MutableStateFlow(SpeechState())
     val state: StateFlow<SpeechState> = _state.asStateFlow()
@@ -111,7 +111,7 @@ class Speaker(private val context: Context) {
 
     /** Sets the voice and speed, or returns false if there is no voice. */
     private fun TextToSpeech.choose(lang: Lang, settings: Settings): Boolean {
-        val chosen = pick(_state.value.voices[lang].orEmpty(), settings.voice(lang))
+        val chosen = if (lang == Lang.English) null else pick(_state.value.voices[lang].orEmpty(), settings.voice(lang))
         val found = chosen?.let { c -> voices.orEmpty().find { it.name == c.name } }
         if (found != null) voice = found else if (setLanguage(lang.locale) < 0) return false
         setSpeechRate(settings.speed)
@@ -206,10 +206,15 @@ class Speaker(private val context: Context) {
         fun sample(lang: Lang) = when (lang) {
             Lang.Cantonese -> "你好呀！我係香港人，最鍾意食牛腩麵。你今晚得唔得閒，我哋一齊去旺角吖？"
             Lang.Mandarin -> "你好！今天天气真热，我们一会儿去吃牛肉面，好不好？"
+            Lang.English -> "Hello! It's really hot today. Shall we go and have beef noodles?"
         }
 
         private val Lang.locale: Locale
-            get() = if (this == Lang.Cantonese) Locale.forLanguageTag("yue-HK") else Locale.SIMPLIFIED_CHINESE
+            get() = when (this) {
+                Lang.Cantonese -> Locale.forLanguageTag("yue-HK")
+                Lang.Mandarin -> Locale.SIMPLIFIED_CHINESE
+                Lang.English -> Locale.getDefault().takeIf { it.language == "en" } ?: Locale.US
+            }
 
         /** Engines disagree on codes: Cantonese is yue or zh-HK, Mandarin is cmn or zh. */
         fun langOf(locale: Locale): Lang? {
@@ -218,6 +223,7 @@ class Speaker(private val context: Context) {
                 "yue" -> Lang.Cantonese
                 "zh", "zho", "chi" -> if (cantonese) Lang.Cantonese else Lang.Mandarin
                 "cmn" -> Lang.Mandarin
+                "en", "eng" -> Lang.English
                 else -> null
             }
         }

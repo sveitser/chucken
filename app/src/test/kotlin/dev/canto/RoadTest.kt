@@ -34,14 +34,38 @@ class RoadTest {
 
     @Test
     fun playsWhatIsChosenInTheChosenOrder() = drive { road ->
-        settings = Settings(roadFirst = Lang.Mandarin)
+        settings = Settings(roadOrder = listOf(Lang.Mandarin, Lang.Cantonese))
         road.start(cards)
         assertEquals("aM aC bM", hear(3))
         // The other side of this card still comes, then the change counts.
         settings = Settings(roadPlays = setOf(Lang.Mandarin))
         assertEquals("bC cM aM", hear(3))
-        settings = Settings(roadPlays = setOf(Lang.Cantonese), roadFirst = Lang.Mandarin)
+        settings = Settings(roadPlays = setOf(Lang.Cantonese), roadOrder = listOf(Lang.Mandarin, Lang.Cantonese))
         assertEquals("bC cC aC", hear(3))
+    }
+
+    @Test
+    fun playsEnglishIfAsked() = drive { road ->
+        settings = Settings(roadPlays = Lang.entries.toSet())
+        road.start(cards)
+        assertEquals("aC aM", hear(2))
+        settings = Settings(roadPlays = Lang.entries.toSet(), roadOrder = listOf(Lang.English, Lang.Mandarin, Lang.Cantonese), mandarin = false)
+        assertEquals("aE bE", hear(2))
+        // Without English on the cards, the choice made before is kept, but not played.
+        settings = settings.copy(english = false, mandarin = true)
+        assertEquals("bC cM cC", hear(3))
+    }
+
+    @Test
+    fun keepsOneTickAndThePlacesOfHiddenLanguages() {
+        val (c, m, e) = Lang.entries
+        val all = Settings()
+        assertEquals(listOf(c), all.toggleRoad(m).road)
+        assertEquals(listOf(c), all.toggleRoad(m).toggleRoad(c).road)
+        assertEquals(listOf(c, m, e), all.toggleRoad(e).road)
+        val english = all.copy(mandarin = false)
+        assertEquals(listOf(c), english.toggleRoad(c).road)
+        assertEquals(listOf(e, m, c), english.orderRoad(listOf(e, c)).roadOrder)
     }
 
     @Test

@@ -75,7 +75,9 @@ class ScreenshotTest {
         RoadScreen(RoadState(card, playing, settings.road.first().takeIf { playing }), speech, settings, true, {}, {}, {}, {}, {}, {})
     }
     @Test fun road() = road("road", card("y4"))
-    @Test fun roadDark() = road("road-dark", card("y19"), Settings(roadFirst = Lang.Mandarin), dark = true, playing = false)
+    @Test fun roadDark() = road("road-dark", card("y19"), Settings(roadOrder = listOf(Lang.Mandarin, Lang.Cantonese, Lang.English)), dark = true, playing = false)
+    @Test @Config(qualifiers = "w360dp-h690dp-xhdpi") fun roadEnglish() = road("road-english", card("y4"), Settings(roadPlays = Lang.entries.toSet(), roadOrder = Lang.entries.reversed()))
+    @Test fun roadWithoutMandarin() = road("road-without-mandarin", card("y4"), Settings(roadPlays = setOf(Lang.Cantonese, Lang.English), mandarin = false))
     @Test @Config(qualifiers = "w360dp-h690dp-xhdpi") fun roadSmall() = road("road-small", card("y4"), Settings(roadPlays = setOf(Lang.Cantonese)))
 
     @Test fun done() = study("done", null, false)

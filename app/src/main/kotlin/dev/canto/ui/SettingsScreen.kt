@@ -104,7 +104,7 @@ fun SettingsScreen(
                         }
                     }
                 }
-                Lang.entries.forEach { lang -> VoicePicker(lang, settings, speech, onVoice) }
+                Lang.sides.forEach { lang -> VoicePicker(lang, settings, speech, onVoice) }
                 Choice(strings.speed, listOf(0.6f, 0.8f, 1f), settings.speed, { if (it == 1f) "1×" else "$it×" }) { v -> onChange { it.copy(speed = v) } }
                 SwitchRow(strings.autoSpeak, settings.autoSpeak) { v -> onChange { it.copy(autoSpeak = v) } }
             }
@@ -115,7 +115,7 @@ fun SettingsScreen(
             Group(strings.card) {
                 val name = strings::lang
                 val english = strings.english
-                Choice(strings.front, Lang.entries, settings.front, { if (it == Lang.Mandarin && !settings.mandarin) english else name(it) }) { v -> onChange { it.copy(front = v) } }
+                Choice(strings.front, Lang.sides, settings.front, { if (it == Lang.Mandarin && !settings.mandarin) english else name(it) }) { v -> onChange { it.copy(front = v) } }
                 // One of them always stays on.
                 Options(strings.meaning, listOf(false, true), { if (it) settings.mandarin else settings.english }, { if (it) name(Lang.Mandarin) else english }) { mandarin ->
                     onChange {

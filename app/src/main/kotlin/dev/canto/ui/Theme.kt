@@ -125,7 +125,7 @@ data class LangColors(val panel: Color, val ink: Color, val button: Color, val o
 
 fun ColorScheme.of(lang: Lang) = when (lang) {
     Lang.Cantonese -> LangColors(tertiaryContainer, onTertiaryContainer, tertiary, onTertiary)
-    Lang.Mandarin -> LangColors(primaryContainer, onPrimaryContainer, primary, onPrimary)
+    Lang.Mandarin, Lang.English -> LangColors(primaryContainer, onPrimaryContainer, primary, onPrimary)
 }
 
 private val Kai = FontFamily(Font(R.font.lxgw_wenkai_tc_bold, FontWeight.Bold))

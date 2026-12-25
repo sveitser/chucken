@@ -4,6 +4,7 @@
 
 - 93 new sentences, 193 in all.
 - Characters are coloured by tone, much like in Pleco. A switch in the settings turns that off.
+- On the road can also speak English. Tap a language to turn it on or off, drag it to change the order.
 - The word list no longer hides words below the screen.
 - The app is a third smaller.
 - The stats say when the vocabulary graph starts: after two days of study.

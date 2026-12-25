@@ -1,5 +1,6 @@
 package dev.canto
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -15,6 +16,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -337,13 +340,17 @@ class AppTest {
         compose.onNodeWithContentDescription("Pause").performClick()
         compose.onNodeWithContentDescription("Play").assertIsDisplayed()
 
-        // The first row says what to play, the second what comes first.
         waitForRoad(Lang.Cantonese, Lang.Mandarin)
-        compose.onAllNodes(hasText("Mandarin"))[1].performClick()
+        fun drag(name: String, places: Int) = compose.onNodeWithText(name).performTouchInput { swipe(center, center + Offset(places * width * 1.05f, 0f), 300) }
+        drag("Mandarin", -1)
         waitForRoad(Lang.Mandarin, Lang.Cantonese)
-        compose.onAllNodes(hasText("Mandarin"))[0].performClick()
+        compose.onNodeWithText("English").performClick()
+        waitForRoad(Lang.Mandarin, Lang.Cantonese, Lang.English)
+        drag("Mandarin", 2)
+        waitForRoad(Lang.Cantonese, Lang.English, Lang.Mandarin)
+        compose.onNodeWithText("Mandarin").performClick()
+        compose.onNodeWithText("English").performClick()
         waitForRoad(Lang.Cantonese)
-        compose.onNodeWithText("First").assertDoesNotExist()
         // One always stays on.
         compose.onNodeWithText("Cantonese").performClick()
         waitForRoad(Lang.Cantonese)

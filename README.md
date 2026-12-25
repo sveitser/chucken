@@ -8,7 +8,7 @@ Once the answer shows, tapping a Cantonese character lists the words of the sent
 The recordings are not part of the app. A button fetches them from the dataset below; until then the phone's Cantonese voice speaks.
 Characters are coloured by tone, much as Pleco colours Cantonese, unless you turn that off.
 The interface is in English, simplified or traditional Chinese, and the meaning in English, Mandarin or both.
-On the road plays card after card with the phone locked: Cantonese, Mandarin or both, in the order you choose.
+On the road plays card after card with the phone locked: Cantonese, Mandarin and English, those you tick, in the order you drag them into.
 The flag reports a bad card, and then you can tap what is wrong on it, down to one character. The crossed circle removes a card, until you put it back under Cards; Settings exports the reports and keeps a backup file.
 
 ## Build

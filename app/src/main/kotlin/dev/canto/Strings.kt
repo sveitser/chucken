@@ -70,8 +70,8 @@ interface Strings {
     val pause: String
     val play: String
     val next: String
-    val roadPlays: String
-    val roadFirst: String
+    val earlier: String
+    val later: String
 
     // Settings
     val recorded: String
@@ -235,8 +235,8 @@ private object EnglishStrings : Strings {
     override val pause = "Pause"
     override val play = "Play"
     override val next = "Next card"
-    override val roadPlays = "Play"
-    override val roadFirst = "First"
+    override val earlier = "Play earlier"
+    override val later = "Play later"
 
     override val recorded = "Recorded Cantonese"
     override val engine = "Speech engine"
@@ -340,7 +340,7 @@ private object EnglishStrings : Strings {
 }
 
 private object SimplifiedStrings : Strings {
-    override fun lang(lang: Lang) = if (lang == Lang.Cantonese) "粤语" else "普通话"
+    override fun lang(lang: Lang) = when (lang) { Lang.Cantonese -> "粤语"; Lang.Mandarin -> "普通话"; Lang.English -> "英语" }
     override val english = "英语"
     override val back = "返回"
     override val settings = "设置"
@@ -397,8 +397,8 @@ private object SimplifiedStrings : Strings {
     override val pause = "暂停"
     override val play = "播放"
     override val next = "下一张"
-    override val roadPlays = "播放"
-    override val roadFirst = "先播"
+    override val earlier = "提前"
+    override val later = "延后"
 
     override val recorded = "粤语真人录音"
     override val engine = "语音引擎"
@@ -502,7 +502,7 @@ private object SimplifiedStrings : Strings {
 }
 
 private object TraditionalStrings : Strings {
-    override fun lang(lang: Lang) = if (lang == Lang.Cantonese) "粵語" else "普通話"
+    override fun lang(lang: Lang) = when (lang) { Lang.Cantonese -> "粵語"; Lang.Mandarin -> "普通話"; Lang.English -> "英語" }
     override val english = "英文"
     override val back = "返回"
     override val settings = "設定"
@@ -559,8 +559,8 @@ private object TraditionalStrings : Strings {
     override val pause = "暫停"
     override val play = "播放"
     override val next = "下一張"
-    override val roadPlays = "播放"
-    override val roadFirst = "先播"
+    override val earlier = "提前"
+    override val later = "延後"
 
     override val recorded = "粵語真人錄音"
     override val engine = "語音引擎"

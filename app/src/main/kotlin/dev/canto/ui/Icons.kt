@@ -28,6 +28,7 @@ object Icons {
     val Skip = icon("Skip", "M18 6v12", filled = "M6 6.5v11l8.5-5.5z")
     val Previous = icon("Previous", "M6 6v12", filled = "M18 6.5v11L9.5 12z")
     val Download = icon("Download", "M12 4v11M7 10.5l5 5 5-5M5 20h14")
+    val Drag = icon("Drag", "M9 6v.01M15 6v.01M9 12v.01M15 12v.01M9 18v.01M15 18v.01", stroke = 2.8f)
     val Remove = icon("Remove", "M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0M6 6l12 12")
 
     private fun icon(name: String, vararg paths: String, filled: String? = null, stroke: Float = 2f): ImageVector =

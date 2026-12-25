@@ -2,7 +2,19 @@ package dev.canto
 
 import android.content.Context
 
-enum class Lang { Cantonese, Mandarin }
+enum class Lang {
+    Cantonese, Mandarin,
+    /** Only ever spoken, on the road. On a card it stands with the Mandarin, as its meaning. */
+    English;
+
+    /** The side of a card it is on. */
+    val side get() = if (this == Cantonese) Cantonese else Mandarin
+
+    companion object {
+        /** Those a card can start with. */
+        val sides = listOf(Cantonese, Mandarin)
+    }
+}
 
 data class Card(
     /** Stable across releases: review history hangs off it. */
@@ -28,7 +40,11 @@ data class Card(
     fun note(settings: Settings) = if (settings.english) note else ""
 
     /** What a phone's voice should say. */
-    fun spoken(lang: Lang) = if (lang == Lang.Cantonese) Romanization.spoken(cantonese, jyutping) else simplified
+    fun spoken(lang: Lang) = when (lang) {
+        Lang.Cantonese -> Romanization.spoken(cantonese, jyutping)
+        Lang.Mandarin -> simplified
+        Lang.English -> english
+    }
 }
 
 /** The built-in deck: sentences overheard in Hong Kong videos, one per line, in teaching order. */

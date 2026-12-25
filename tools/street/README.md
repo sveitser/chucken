@@ -8,7 +8,8 @@ voice model, and the app teaches them before other new cards.
 2. Add the good ones to `cards.txt`: clip, Cantonese, English, simplified Mandarin, note. The Cantonese is what is said, in the deck's spelling.
    It can be part of the clip. If `cut.py` reports a loud edge, the cut is inside running speech, so take in the words before or after.
 3. `cut.py clips asr cut` cuts each clip to its card, listens again and lists the worst matches first (`asr/` as in
-   [tools/voice](../voice/README.md)). Much of what differs is only spelling.
+   [tools/voice](../voice/README.md)). Much of what differs is only spelling. A word that
+   comes back different and also makes sense needs somebody to listen: 抵 went in as 大 that way.
 4. `build.py cut` adds the cards that are not in the deck yet, with readings and audio. Proofread those; later corrections go in `deck.tsv`.
 
 `find.py clips` without a pattern downloads the clips of `cards.txt` again.

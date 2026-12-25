@@ -2,7 +2,7 @@
 
 The `y…` cards are short cuts of Hong Kong videos, from `Scicom-intl/YouTube-Cantonese-Emilia` on Hugging Face. They are the whole deck.
 
-`pool.py clips asr 7000` lists clips that two recognisers agree on in `pool.tsv`, easiest first: common words, short, slowly spoken.
+`pool.py clips asr 7000` lists clips that two recognisers agree on in `pool.tsv`, easiest first: common words, short, slowly spoken. It stays out of git, being thousands of transcripts that are not ours.
 Pick new cards from there, or look for a topic:
 
 1. `find.py clips '仆街|埋單' 100` downloads clips by transcript. The transcripts are poor: before using one, compare it with what

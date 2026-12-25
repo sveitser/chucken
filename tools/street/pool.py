@@ -1,8 +1,9 @@
 """pool.py <clips> <asr> [count]: list usable clips from easy to hard in pool.tsv, for picking new cards from.
 
 Takes complete, clear, short sentences whose transcript a second recogniser agrees with, <count> clips from the easier half of
-what is left. Difficulty, clip, seconds, the transcript, and what the second one heard. Clips already in cards.txt or pool.tsv are skipped, so it can run again for more. Needs what find.py and cut.py need."""
-import concurrent.futures, difflib, math, os, random, re, sys
+what is left. Difficulty, clip, seconds, the transcript, and what the second one heard. Clips already in cards.txt or pool.tsv are skipped, so it can run again for more. What it hears is kept in <clips>/heard.tsv, so a run
+that was stopped goes on where it was. Needs what find.py and cut.py need."""
+import concurrent.futures, difflib, math, os, random, re, sys, threading
 
 import opencc
 import pyarrow.parquet as pq
@@ -72,14 +73,24 @@ def eligible(clips, done):
                 yield difficulty(text, seconds), name, clip, text, round(seconds, 1)
 
 
-def heard(clips, asr, chosen):
-    """What the second recogniser hears in each clip."""
-    def some(k):
-        rec = sherpa_onnx.OfflineRecognizer.from_sense_voice(model=f"{asr}/model.int8.onnx", tokens=f"{asr}/tokens.txt", language="yue", num_threads=1)
-        return [(c, "".join(cut.hear(rec, cut.load(f"{clips}/{c[1].rsplit('/', 1)[1]}"))[0])) for c in chosen[k::4]]
+def recall(clips):
+    path = f"{clips}/heard.tsv"
+    return dict(l.rstrip("\n").split("\t") for l in open(path)) if os.path.exists(path) else {}
 
-    with concurrent.futures.ThreadPoolExecutor(4) as e:
-        return [x for part in e.map(some, range(4)) for x in part]
+
+def heard(clips, asr, chosen):
+    """Writes down what the second recogniser hears in each clip."""
+    lock, workers = threading.Lock(), 2
+    with open(f"{clips}/heard.tsv", "a", buffering=1) as out:
+        def some(k):
+            rec = sherpa_onnx.OfflineRecognizer.from_sense_voice(model=f"{asr}/model.int8.onnx", tokens=f"{asr}/tokens.txt", language="yue", num_threads=1)
+            for _, name, clip, _, _ in chosen[k::workers]:
+                text = "".join(cut.hear(rec, cut.load(f"{clips}/{name.rsplit('/', 1)[1]}"))[0])
+                with lock:
+                    out.write(f"{clip}\t{text}\n")
+
+        with concurrent.futures.ThreadPoolExecutor(workers) as e:
+            list(e.map(some, range(workers)))
 
 
 def main():
@@ -94,11 +105,20 @@ def main():
             print(*all[i][::3], all[i][4])
         return
     # The harder half can wait until the easier one is used up.
-    chosen = {c[1]: c for c in random.sample(all[: max(count, len(all) // 2)], min(count, len(all)))}
+    known = recall(clips)
+    left = [c for c in all if c[2] not in known]
+    print(len(left), "not heard yet")
+    easier = left[: max(count, len(left) // 2)]
+    random.shuffle(easier)
+    # Those that a stopped run has downloaded come first.
+    easier.sort(key=lambda c: not os.path.exists(f"{clips}/{c[1].rsplit('/', 1)[1]}"))
+    chosen = {c[1]: c for c in easier[:count]}
     chosen = [chosen[n] for n in find.download(clips, chosen)]
     print(len(chosen), "downloaded", flush=True)
-    new = []
-    for (hard, _, clip, text, seconds), other in heard(clips, asr, chosen):
+    heard(clips, asr, chosen)
+    new, known = [], recall(clips)
+    for hard, _, clip, text, seconds in all:
+        other = known.get(clip, "")
         agree = difflib.SequenceMatcher(None, cut.units(text), cut.units(other), autojunk=False).ratio()
         if agree >= AGREE:
             new.append([str(hard), clip, str(seconds), text.replace("\t", " "), other])

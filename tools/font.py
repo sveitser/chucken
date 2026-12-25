@@ -21,7 +21,7 @@ def level(encoding, rows):
 
 
 simplified = "".join(level("gb2312", ((a, b) for a in range(0xB0, 0xD8) for b in range(0xA1, 0xFF))))
-used = "".join(open(f, encoding="utf-8").read() for f in (f"{APP}/assets/deck.tsv", f"{APP}/assets/frequency.tsv", f"{HERE}/street/pool.tsv", f"{HERE}/words.tsv"))
+used = "".join(open(f, encoding="utf-8").read() for f in (f"{APP}/assets/deck.tsv", f"{APP}/assets/frequency.tsv", f"{HERE}/words.tsv"))
 text = simplified + opencc.OpenCC("s2t").convert(simplified) + opencc.OpenCC("s2hk").convert(simplified) + used
 marks = "".join(map(chr, [*range(0x20, 0x250), *range(0x2010, 0x2040), *range(0x3000, 0x3020), *range(0xFF00, 0xFF60)]))
 

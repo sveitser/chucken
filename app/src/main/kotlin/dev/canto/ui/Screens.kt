@@ -64,6 +64,7 @@ fun Screens(model: CantoViewModel, settings: Settings) {
                     onModel = { card -> model.play(card, Lang.Cantonese, model = true) },
                     problems = problems.keys,
                     onProblem = model::toggleProblem,
+                    onRemove = model::remove,
                     onMore = model::learnMore,
                     onStats = { open(StatsRoute) },
                     onBack = ::back,
@@ -100,12 +101,15 @@ fun Screens(model: CantoViewModel, settings: Settings) {
             entry<CardsRoute> {
                 val cards by model.allCards.collectAsStateWithLifecycle()
                 val own by model.userCards.collectAsStateWithLifecycle()
+                val removed by model.removed.collectAsStateWithLifecycle()
                 CardsScreen(
                     cards = cards,
                     own = own,
+                    removed = removed,
                     settings = settings,
                     onSpeak = { card, lang -> model.speak(card, lang) },
                     onEdit = { open(EditRoute(it)) },
+                    onPutBack = model::putBack,
                     onBack = ::back,
                 )
             }

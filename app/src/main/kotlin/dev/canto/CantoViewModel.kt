@@ -41,6 +41,9 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
 
     val problems: StateFlow<Map<String, Source>> = store.problems.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
+    /** Cards taken out of the deck. They stay in [allCards], so that they can be put back. */
+    val removed: StateFlow<Set<String>> = store.removed.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
     /** The card and voice last played, to say in a report which of a card's voices was wrong. */
     private var heard: Pair<String, Source>? = null
 
@@ -66,7 +69,8 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     /** What the backup file holds, to skip writing the same again. */
     private var backedUp: String? = null
 
-    private data class Step(val session: Session, val key: String, val previous: Review?)
+    /** What [undo] takes back: a grade, or the card's [removal] from the deck. */
+    private data class Step(val session: Session, val key: String, val previous: Review?, val revealed: Boolean = true, val removal: Boolean = false)
 
     private val history = ArrayDeque<Step>()
     private val writes = Mutex()
@@ -96,9 +100,9 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun rebuild(cards: List<Card> = allCards.value) {
         val settings = store.settings.first()
-        val reviews = writes.withLock { dao.reviews(settings.front) }
+        val (reviews, removed) = writes.withLock { dao.reviews(settings.front) to store.removed.first() }
         val day = studyDay()
-        val session = Session.build(cards, reviews, settings, day, store.allowed(settings.front, day))
+        val session = Session.build(cards.filter { it.key !in removed }, reviews, settings, day, store.allowed(settings.front, day))
         // Adding a card or changing the daily amount should not swap the card on screen.
         val old = _study.value
         val current = old.session?.takeIf { it.front == session.front && it.day == session.day }?.current
@@ -110,13 +114,13 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
                 done = old.session?.takeIf { it.day == session.day && it.front == session.front }?.done ?: 0,
             ),
             revealed = kept != null && old.revealed,
-            moreNew = hasMoreNew(session, settings),
+            moreNew = hasMoreNew(session, settings, removed),
         )
     }
 
-    private fun hasMoreNew(session: Session, settings: Settings): Boolean {
+    private fun hasMoreNew(session: Session, settings: Settings, removed: Set<String>): Boolean {
         val queued = session.queue.mapTo(HashSet()) { it.key }
-        return Session.studied(allCards.value, settings.kinds).any { it.key !in session.reviews && it.key !in queued }
+        return Session.studied(allCards.value, settings.kinds).any { it.key !in session.reviews && it.key !in queued && it.key !in removed }
     }
 
     /** The app may sit in memory for days: pick up a new day and newly installed voices. */
@@ -166,12 +170,37 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
 
     fun undo() {
         val step = history.removeLastOrNull() ?: return
-        _study.value = _study.value.copy(session = step.session, revealed = true, canUndo = history.isNotEmpty())
+        _study.value = _study.value.copy(session = step.session, revealed = step.revealed, canUndo = history.isNotEmpty())
         speaker.stop()
         startLook()
         write {
+            if (step.removal) {
+                store.setRemoved(step.key, false)
+                return@write
+            }
             if (step.previous != null) dao.save(step.previous) else dao.forget(step.key, step.session.front)
             dao.undoLast(step.key, step.session.front)
+        }
+    }
+
+    /** Takes the card on screen out of the deck for good. Its progress is kept, in case it is put back. */
+    fun remove() {
+        val state = _study.value
+        val session = state.session ?: return
+        val card = session.current ?: return
+        history.addLast(Step(session, card.key, session.reviews[card.key], state.revealed, removal = true))
+        val next = session.removed()
+        _study.value = state.copy(session = next, revealed = false, canUndo = true)
+        speaker.stop()
+        startLook()
+        write { store.setRemoved(card.key, true) }
+        if (next.current != null) autoSpeak(next.front)
+    }
+
+    fun putBack(card: Card) {
+        viewModelScope.launch {
+            writes.withLock { store.setRemoved(card.key, false) }
+            rebuild()
         }
     }
 
@@ -215,9 +244,10 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun source(card: Card, settings: Settings, model: Boolean) = when {
-        !settings.recordings || card.model == null -> Source.Phone
+        !settings.recordings -> Source.Phone
         card.person != null && !model -> Source.Person
-        else -> Source.Model
+        card.model != null -> Source.Model
+        else -> Source.Phone
     }
 
     /** Keeps [uri] up to date from now on. */

@@ -3,6 +3,7 @@ package dev.canto.ui
 import android.icu.text.Transliterator
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -50,13 +51,16 @@ import dev.canto.UserCard
 fun CardsScreen(
     cards: List<Card>,
     own: List<UserCard>,
+    removed: Set<String>,
     settings: Settings,
     onSpeak: (Card, Lang) -> Unit,
     onEdit: (Long) -> Unit,
+    onPutBack: (Card) -> Unit,
     onBack: () -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    val shown = remember(cards, query) { cards.filter { it.matches(query.trim()) } }
+    // Removed cards come first, where they can be found again.
+    val shown = remember(cards, query, removed) { cards.filter { it.matches(query.trim()) }.sortedBy { it.key !in removed } }
     val ownKeys = remember(own) { own.associate { it.key to it.id } }
     Scaffold(
         topBar = {
@@ -86,7 +90,7 @@ fun CardsScreen(
             if (shown.isEmpty()) Text("No card matches.", Modifier.padding(32.dp))
             LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp)) {
                 items(shown, key = { it.key }) { card ->
-                    CardRow(card, settings, { onSpeak(card, Lang.Cantonese) }, ownKeys[card.key]?.let { id -> { onEdit(id) } })
+                    CardRow(card, settings, { onSpeak(card, Lang.Cantonese) }, ownKeys[card.key]?.let { id -> { onEdit(id) } }, if (card.key in removed) ({ onPutBack(card) }) else null)
                 }
             }
         }
@@ -101,14 +105,14 @@ internal fun Card.matches(query: String): Boolean {
 }
 
 @Composable
-private fun CardRow(card: Card, settings: Settings, onSpeak: () -> Unit, onEdit: (() -> Unit)?) {
+private fun CardRow(card: Card, settings: Settings, onSpeak: () -> Unit, onEdit: (() -> Unit)?, onPutBack: (() -> Unit)?) {
     PlayOrCopy("Play Cantonese", onSpeak, card.texts(Lang.Cantonese, settings) + card.texts(Lang.Mandarin, settings)) { Row(
         Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), itemVerticalAlignment = Alignment.Bottom) {
                 Text(card.cantonese, style = MaterialTheme.typography.titleLarge.merge(hanStyle(settings.font, HONG_KONG)))
                 Text(
                     Romanization.show(card.jyutping, settings.yale),
@@ -124,6 +128,7 @@ private fun CardRow(card: Card, settings: Settings, onSpeak: () -> Unit, onEdit:
             )
         }
         if (card.kind == Kind.Slang) Text("slang", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+        if (onPutBack != null) TextButton(onPutBack) { Text("Put back") }
         if (onEdit != null) IconButton(onEdit) { Icon(Icons.Edit, "Edit") }
     } }
 }

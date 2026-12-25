@@ -22,7 +22,7 @@ class StatsTest {
         assertEquals(listOf(0, 0, 0, 0, 0), listOf(stats.words, stats.studied, stats.solid, stats.streak, stats.dueTomorrow))
         assertEquals(0.0, stats.speech, 0.0)
         assertEquals(Stats.DAYS, stats.days.size)
-        assertEquals(0 to 386, stats.kinds[Kind.Sentence])
+        assertEquals(0 to 486, stats.kinds[Kind.Sentence])
     }
 
     @Test

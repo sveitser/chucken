@@ -41,6 +41,7 @@ class AppTest {
             runBlocking {
                 store.update { Settings() }
                 store.clearProblems()
+                store.removed.first().forEach { store.setRemoved(it, false) }
                 store.setBackupFile(null)
                 store.allow(Lang.Cantonese, studyDay(), 0)
             }
@@ -49,6 +50,9 @@ class AppTest {
 
     @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
+
+    private val order by lazy { Session.newOrder(Deck.load(ApplicationProvider.getApplicationContext()).filter { it.kind in Settings().kinds }) }
+    private val first get() = order[0]
 
     private fun reviews(front: Lang = Lang.Cantonese) = runBlocking {
         ApplicationProvider.getApplicationContext<CantoApp>().database.dao().reviews(front)
@@ -100,14 +104,14 @@ class AppTest {
         startStudy()
         compose.onNodeWithText("10 left").assertIsDisplayed()
         compose.onNodeWithText("Show meaning").performClick()
-        compose.onNodeWithText("Me too").assertIsDisplayed()
+        compose.onNodeWithText(first.english).assertIsDisplayed()
         compose.onNodeWithContentDescription("Tick, I knew it").performClick()
         compose.onNodeWithText("9 left").assertIsDisplayed()
         compose.waitUntil(5_000) { reviews().size == 1 }
 
         compose.onNodeWithContentDescription("Undo last grade").performClick()
         compose.onNodeWithText("10 left").assertIsDisplayed()
-        compose.onNodeWithText("Me too").assertIsDisplayed()
+        compose.onNodeWithText(first.english).assertIsDisplayed()
         compose.waitUntil(5_000) { reviews().isEmpty() }
 
         compose.onNodeWithContentDescription("Cross, I missed it").performClick()
@@ -147,10 +151,45 @@ class AppTest {
         // Saving needs the main thread, so wait on the screen rather than on the store.
         compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription("Take back the report")).fetchSemanticsNodes().isNotEmpty() }
         val text = Problems.export(problems(), Deck.load(ApplicationProvider.getApplicationContext()), "1")
-        assertTrue(text, text.lines().last().startsWith("deck-p1\tmodel\t我都係\tngo5 dou1 hai6\t"))
+        assertTrue(text, text.lines().last().startsWith("${first.key}\tperson\t${first.cantonese}\t${first.jyutping}\t"))
         compose.onNodeWithContentDescription("Take back the report").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription("Report a problem")).fetchSemanticsNodes().isNotEmpty() }
         assertTrue(problems().isEmpty())
+    }
+
+    @Test
+    fun removesACardUndoesAndPutsItBack() {
+        startStudy()
+        val store = SettingsStore(ApplicationProvider.getApplicationContext<CantoApp>())
+        fun removed() = runBlocking { store.removed.first() }
+        compose.onNodeWithContentDescription("Remove from deck").performClick()
+        waitFor("9 left")
+        compose.onNodeWithContentDescription(order[1].cantonese).assertIsDisplayed()
+        compose.waitUntil(5_000) { compose.waitForIdle(); removed() == setOf(first.key) }
+
+        compose.onNodeWithContentDescription("Undo last grade").performClick()
+        waitFor("10 left")
+        compose.onNodeWithContentDescription(first.cantonese).assertIsDisplayed()
+        compose.onNodeWithText("Show meaning").assertIsDisplayed()
+        compose.waitUntil(5_000) { compose.waitForIdle(); removed().isEmpty() }
+
+        compose.onNodeWithContentDescription("Remove from deck").performClick()
+        waitFor("9 left")
+        // Another direction builds the day anew, still without it.
+        compose.waitUntil(5_000) { compose.waitForIdle(); removed().isNotEmpty() }
+        runBlocking { store.update { it.copy(front = Lang.Mandarin) } }
+        waitFor("Show Cantonese")
+        compose.onNodeWithText("10 left").assertIsDisplayed()
+        compose.onNodeWithText(order[1].english).assertIsDisplayed()
+        assertTrue(reviews().isEmpty() && answers().isEmpty())
+
+        back()
+        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.onNodeWithText("All cards, and your own").performScrollTo().performClick()
+        waitFor("Put back")
+        compose.onNodeWithText("Put back").performClick()
+        compose.waitUntil(5_000) { compose.waitForIdle(); removed().isEmpty() }
+        compose.onNodeWithText("Put back").assertDoesNotExist()
     }
 
     @Test
@@ -185,10 +224,10 @@ class AppTest {
     fun holdingAPanelCopiesItsText() {
         startStudy()
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick)).performSemanticsAction(SemanticsActions.OnLongClick)
-        waitFor("Copy  我都係")
-        compose.onNodeWithText("Copy  我都係").performClick()
+        waitFor("Copy  ${first.cantonese}")
+        compose.onNodeWithText("Copy  ${first.cantonese}").performClick()
         val clipboard = ApplicationProvider.getApplicationContext<CantoApp>().getSystemService(android.content.ClipboardManager::class.java)
-        compose.waitUntil(5_000) { clipboard.primaryClip?.getItemAt(0)?.text == "我都係" }
+        compose.waitUntil(5_000) { clipboard.primaryClip?.getItemAt(0)?.text == first.cantonese }
     }
 
     @Test
@@ -219,7 +258,7 @@ class AppTest {
         waitFor("Study")
         compose.onNodeWithText("Study").performClick()
         waitFor("Show Cantonese")
-        compose.onNodeWithText("Me too").assertIsDisplayed()
+        compose.onNodeWithText(first.english).assertIsDisplayed()
         compose.onNodeWithText("Show Cantonese").performClick()
         compose.onNodeWithContentDescription("Tick, I knew it").performClick()
         compose.onNodeWithText("9 left").assertIsDisplayed()

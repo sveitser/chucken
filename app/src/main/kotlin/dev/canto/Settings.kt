@@ -73,6 +73,13 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         store.edit { it.remove(PROBLEMS) }
     }
 
+    /** Keys of the deck's cards taken out of study for good. */
+    val removed: Flow<Set<String>> = store.data.map { it[REMOVED].orEmpty() }
+
+    suspend fun setRemoved(key: String, removed: Boolean) {
+        store.edit { it[REMOVED] = it[REMOVED].orEmpty().let { keys -> if (removed) keys + key else keys - key } }
+    }
+
     /** New cards allowed on [day] after asking for more, or 0. Kept here so that a restart does not forget it. */
     suspend fun allowed(front: Lang, day: Long): Int =
         store.data.first()[ALLOWED]?.split(' ')?.takeIf { it[0] == front.name && it[1] == "$day" }?.get(2)?.toInt() ?: 0
@@ -170,6 +177,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val RECORDINGS = booleanPreferencesKey("recordings")
         val ALLOWED = stringPreferencesKey("allowed")
         val PROBLEMS = stringPreferencesKey("problems")
+        val REMOVED = stringSetPreferencesKey("removed")
         val BACKUP_URI = stringPreferencesKey("backupUri")
         val BACKUP_SAVED = longPreferencesKey("backupSaved")
         val BACKUP_FAILED = booleanPreferencesKey("backupFailed")

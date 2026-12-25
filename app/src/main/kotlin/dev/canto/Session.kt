@@ -47,6 +47,9 @@ data class Session(
         )
     }
 
+    /** Without the current card, which was taken out of the deck. */
+    fun removed(): Session = copy(queue = queue.drop(1))
+
     companion object {
         /** How many cards were new on [day]. */
         fun introduced(reviews: Collection<Review>, day: Long) = reviews.count { it.introducedDay == day }
@@ -76,11 +79,12 @@ data class Session(
 
         fun studied(cards: List<Card>, kinds: Set<Kind>) = cards.filter { it.kind == Kind.Own || it.kind in kinds }
 
-        /** Your own cards first, then sentences and words taking turns, with slang in between. */
+        /** Your own cards first, then the overheard ones, then sentences and words taking turns, with slang in between. */
         fun newOrder(cards: List<Card>): List<Card> {
-            val of = cards.groupBy { it.kind }.withDefault { emptyList() }
+            val (overheard, others) = cards.partition { it.overheard }
+            val of = others.groupBy { it.kind }.withDefault { emptyList() }
             val plain = alternate(of.getValue(Kind.Sentence), of.getValue(Kind.Word), every = 2)
-            return of.getValue(Kind.Own) + alternate(plain, of.getValue(Kind.Slang), SLANG_EVERY)
+            return of.getValue(Kind.Own) + overheard + alternate(plain, of.getValue(Kind.Slang), SLANG_EVERY)
         }
 
         /** Puts one of [guests] at every [every]th place, until either list runs out. */

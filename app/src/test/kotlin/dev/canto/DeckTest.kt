@@ -7,7 +7,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DeckTest {
-    private val cards = File("src/main/assets/${Deck.ASSET}").useLines { Deck.parse(it) }
+    private fun files(folder: String) = File("src/main/assets/$folder").list().orEmpty().toSet()
+    private val cards = File("src/main/assets/${Deck.ASSET}").useLines { Deck.parse(it, files(Deck.PEOPLE), files(Deck.MODEL)) }
 
     @Test
     fun everyCardIsComplete() {
@@ -29,16 +30,19 @@ class DeckTest {
 
     @Test
     fun recordingsBelongToCards() {
-        val wanted = cards.map { it.model!!.substringAfterLast('/') }.toSet()
-        fun files(folder: String) = File("src/main/assets/$folder").list().orEmpty().toSet()
-        val model = files(Deck.MODEL)
-        val people = files(Deck.PEOPLE)
-        assertEquals("recordings without a card", emptySet<String>(), model + people - wanted)
-        // The button that offers the model needs both.
-        assertEquals("people without a model", emptySet<String>(), people - model)
+        val wanted = cards.map { it.key.removePrefix("deck-") + ".ogg" }.toSet()
+        assertEquals("recordings without a card", emptySet<String>(), files(Deck.MODEL) + files(Deck.PEOPLE) - wanted)
         // A card without one falls back to the phone's voice, which should stay rare.
-        assertTrue("${(wanted - model).size} cards have no recording", model.size > wanted.size * 0.97)
-        assertTrue(people.size > 100)
+        val silent = cards.filter { it.person == null && it.model == null }
+        assertTrue("no recording: $silent", silent.size <= 1)
+    }
+
+    @Test
+    fun overheardCardsComeFirst() {
+        val overheard = cards.filter { it.overheard }
+        assertTrue("${overheard.size}", overheard.size >= 90)
+        assertTrue(overheard.all { it.key.startsWith("deck-y") && it.kind == Kind.Sentence })
+        assertEquals(overheard, Session.newOrder(cards).take(overheard.size))
     }
 
     @Test

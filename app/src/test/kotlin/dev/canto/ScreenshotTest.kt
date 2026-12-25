@@ -22,7 +22,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w427dp-h952dp-xhdpi")
 class ScreenshotTest {
-    private val deck = File("src/main/assets/${Deck.ASSET}").useLines { Deck.parse(it) }
+    private val deck = File("src/main/assets/${Deck.ASSET}").useLines { Deck.parse(it, model = File("src/main/assets/${Deck.MODEL}").list()!!.toSet()) }
     private val voices = listOf(
         VoiceOption("a", "Voice 1", network = false, installed = true),
         VoiceOption("b", "Voice 2", network = false, installed = true),
@@ -39,7 +39,7 @@ class ScreenshotTest {
         val queue = listOfNotNull(card?.copy(person = "person.ogg".takeIf { person })) + if (card == null) emptyList() else deck.take(6)
         val session = Session(100, settings.front, queue, emptyMap(), done = 3)
         shoot(name, dark) {
-            StudyScreen(StudyState(session, revealed, canUndo = true, moreNew = true), speech, settings, {}, {}, {}, { _, _ -> }, {}, setOfNotNull(card?.key.takeIf { revealed }), {}, {}, {}, {})
+            StudyScreen(StudyState(session, revealed, canUndo = true, moreNew = true), speech, settings, {}, {}, {}, { _, _ -> }, {}, setOfNotNull(card?.key.takeIf { revealed }), {}, {}, {}, {}, {})
         }
     }
 
@@ -54,8 +54,10 @@ class ScreenshotTest {
     @Test fun mandarinFirst() = study("mandarin-first", card("跌嘢唔好搵"), true, Settings(front = Lang.Mandarin, font = CardFont.Kai, yale = true))
     @Test fun mandarinFirstFront() = study("mandarin-first-front", card("你做緊乜嘢？"), false, Settings(front = Lang.Mandarin, font = CardFont.Serif, traditionalMandarin = true), dark = true)
     @Test fun oneCharacter() = study("one-character", card("遮"), false, Settings(recordings = false), speech = SpeechState(ready = true))
-    @Test fun longestFront() = study("longest-front", card("可唔可以幫我哋影張相呀？"), false)
-    @Test fun longestBack() = study("longest-back", card("可唔可以幫我哋影張相呀？"), true)
+    @Test fun longestFront() = study("longest-front", deck.maxBy { it.cantonese.length }, false)
+    @Test fun longestBack() = study("longest-back", deck.maxBy { it.cantonese.length }, true)
+    @Test fun longNoteBack() = study("long-note-back", deck.first { it.key == "deck-y5" }, true)
+    @Test fun longDark() = study("long-dark", deck.first { it.key == "deck-y11" }, true, dark = true)
     @Test fun latinBack() = study("latin-back", card("到咗send個message俾我"), true, dark = true)
     @Test fun sentenceBack() = study("sentence-back", card("點解你唔話我知呀？"), true)
     @Test fun done() = study("done", null, false)
@@ -84,6 +86,6 @@ class ScreenshotTest {
     @Test @Config(fontScale = 1.5f, qualifiers = "w360dp-h700dp-xhdpi") fun homeCramped() = home("home-cramped", 18)
     @Test fun stats() = shoot("stats") { StatsScreen(stats, {}) }
     @Test fun statsDark() = shoot("stats-dark", dark = true) { StatsScreen(stats, {}) }
-    @Test fun cards() = shoot("cards") { CardsScreen(deck.takeLast(12), emptyList(), Settings(), { _, _ -> }, {}, {}) }
+    @Test fun cards() = shoot("cards") { CardsScreen(deck.takeLast(12), emptyList(), setOf(deck.last().key), Settings(), { _, _ -> }, {}, {}, {}) }
     @Test fun edit() = shoot("edit") { EditScreen(UserCard(id = 1, english = "Octopus", simplified = "章鱼"), {}, {}, {}) }
 }

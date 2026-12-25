@@ -85,6 +85,7 @@ fun StudyScreen(
     onModel: (Card) -> Unit,
     problems: Set<String>,
     onProblem: (Card) -> Unit,
+    onRemove: () -> Unit,
     onMore: () -> Unit,
     onStats: () -> Unit,
     onBack: () -> Unit,
@@ -92,8 +93,8 @@ fun StudyScreen(
     Surface(Modifier.fillMaxSize()) {
         val session = study.session ?: return@Surface
         Column(Modifier.safeDrawingPadding().padding(bottom = 8.dp)) {
-            TopBar(session, study.canUndo, onUndo, session.current?.let { it.key in problems }, { session.current?.let(onProblem) }, onBack)
-            if (speech.lacks(Lang.Cantonese) && !(settings.recordings && session.current?.model != null)) MissingVoice()
+            TopBar(session, study.canUndo, onUndo, session.current?.let { it.key in problems }, { session.current?.let(onProblem) }, onRemove, onBack)
+            if (speech.lacks(Lang.Cantonese) && !(settings.recordings && session.current?.let { it.person ?: it.model } != null)) MissingVoice()
             val card = session.current
             if (card == null) {
                 Done(session, study.moreNew, onMore, onStats, Modifier.weight(1f))
@@ -116,6 +117,7 @@ private fun TopBar(
     /** Whether the card on screen was reported, or null without one. */
     reported: Boolean?,
     onProblem: () -> Unit,
+    onRemove: () -> Unit,
     onBack: () -> Unit,
 ) {
     Row(
@@ -143,6 +145,7 @@ private fun TopBar(
                     if (reported) Icon(Icons.Flagged, "Take back the report", tint = MaterialTheme.colorScheme.error)
                     else Icon(Icons.Flag, "Report a problem")
                 }
+                IconButton(onRemove) { Icon(Icons.Remove, "Remove from deck") }
             }
         }
     }
@@ -188,7 +191,7 @@ private fun CardPanels(
 ) {
     val answer = if (front == Lang.Cantonese) Lang.Mandarin else Lang.Cantonese
     fun other(lang: Lang): (() -> Unit)? =
-        if (lang == Lang.Cantonese && settings.recordings && card.person != null) ({ onModel(card) }) else null
+        if (lang == Lang.Cantonese && settings.recordings && card.person != null && card.model != null) ({ onModel(card) }) else null
     // Starts settled, so undo and rotation show the answer at once.
     val fold = remember { Animatable(if (revealed) 1f else 0f) }
     val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
@@ -196,7 +199,7 @@ private fun CardPanels(
 
     BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         val full = maxHeight
-        val strip = minOf(STRIP, full * 0.4f)
+        val strip = if (card.long) full * 0.47f else minOf(STRIP, full * 0.4f)
         val lead = full - (full - strip) * fold.value.coerceIn(0f, 1f)
         val outer = 36.dp
         val seam = 12.dp
@@ -255,6 +258,9 @@ private fun Panel(
     }
 }
 
+/** Several sentences, too much for the panels at the usual sizes. */
+private val Card.long get() = cantonese.length > 22
+
 /** A language at full size. */
 @Composable
 private fun Face(
@@ -273,15 +279,16 @@ private fun Face(
         val room = (height - taken).coerceAtLeast(80.dp)
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.spacedBy(if (card.long) 12.dp else 20.dp, Alignment.CenterVertically),
         ) {
             if (lang == Lang.Cantonese) {
                 CantoneseText(card, settings, width, room, 200.dp)
             } else {
-                Text(card.english, style = MaterialTheme.typography.headlineMedium)
+                Text(card.english, style = if (card.long) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium)
                 MandarinText(card, settings, width, room, 150.dp)
                 // Clear of the speaker mark, which a long card reaches down to.
-                Text(card.pinyin, Modifier.padding(end = 32.dp), fontSize = 26.sp, lineHeight = 32.sp)
+                val pinyin = if (card.long) 18.sp else 26.sp
+                Text(card.pinyin, Modifier.padding(end = 32.dp), fontSize = pinyin, lineHeight = pinyin * 1.25f)
             }
             if (showNote) Text(card.note, style = MaterialTheme.typography.bodyLarge)
         }
@@ -340,7 +347,8 @@ private fun CantoneseText(card: Card, settings: Settings, width: Dp, height: Dp,
 @Composable
 private fun MandarinText(card: Card, settings: Settings, width: Dp, height: Dp, max: Dp) {
     val traditional = settings.traditionalMandarin && card.traditional.isNotBlank()
-    val phrases = (if (traditional) card.traditional else card.simplified).split(Regex("(?<=[，。？！])(?=.)"))
+    val text = if (traditional) card.traditional else card.simplified
+    val phrases = if (card.long) listOf(text) else text.split(Regex("(?<=[，。？！])(?=.)"))
     val size = fitGlyphs(phrases.map { it.length }, width, height, 0.dp, 1.16f, 0.dp, max)
     Text(
         phrases.joinToString("\n"),

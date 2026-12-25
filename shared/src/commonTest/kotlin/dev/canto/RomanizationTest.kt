@@ -1,9 +1,8 @@
 package dev.canto
 
-import java.text.Normalizer
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.Test
 
 class RomanizationTest {
     @Test
@@ -13,10 +12,10 @@ class RomanizationTest {
             "mei6" to "meih", "lai4" to "làih", "hai2" to "hái", "bin1" to "bīn", "dou6" to "douh",
             "nei5" to "néih", "zou6" to "jouh", "gan2" to "gán", "mat1" to "māt", "je5" to "yéh",
             "ze1" to "jē", "jyut6" to "yuht", "gwong2" to "gwóng", "waa2" to "wá", "hoeng1" to "hēung",
-            "ceot1" to "chēut", "syu1" to "syū", "caan1" to "chāan", "m4" to "m̀h", "ng5" to "ńgh", "ngo5" to "ngóh",
+            "ceot1" to "chēut", "syu1" to "syū", "caan1" to "chāan", "m4" to "m̀h", "ng5" to "ńgh", "ngo5" to "ngóh", "hng6" to "hngh",
         )
         for ((jyutping, yale) in expected) {
-            assertEquals(jyutping, Normalizer.normalize(yale, Normalizer.Form.NFC), Romanization.toYale(jyutping))
+            assertEquals(yale, Romanization.toYale(jyutping), jyutping)
         }
         assertEquals("hello", Romanization.toYale("hello"))
     }
@@ -53,7 +52,7 @@ class RomanizationTest {
 
     @Test
     fun findsTheTonesOfMandarin() {
-        fun check(text: String, pinyin: String, vararg tones: Int?) = assertEquals(text, tones.toList(), Romanization.mandarinTones(text, pinyin))
+        fun check(text: String, pinyin: String, vararg tones: Int?) = assertEquals(tones.toList(), Romanization.mandarinTones(text, pinyin), text)
         check("你们多久没喝早茶了？", "nǐmen duōjiǔ méi hē zǎochá le?", 3, 0, 1, 3, 2, 1, 3, 2, 0)
         check("等会儿", "děng huìr", 3, 4, 4)
         check("一点儿。那儿呢？", "yìdiǎnr. nàr ne?", 4, 3, 3, 4, 4, 0)
@@ -62,10 +61,11 @@ class RomanizationTest {
         check("翻过反感，绿色", "fānguò fǎngǎn, lǜsè", 1, 4, 3, 3, 4, 4)
         check("用WhatsApp找他", "yòng WhatsApp zhǎo tā", 4, null, 3, 1)
         check("10个T恤，3号", "10 gè T xù, sān hào", null, null, 4, null, 4, 1, 4)
+        check("侵略", "qīnlüè", 1, 4)
         check("嗯，我爱你", "ńg, wǒ ài nǐ", 2, 3, 4, 3)
         // As Android writes it.
         check("他在这儿，绿的。", "tā zài zhè ér， lǜ de。", 1, 4, 4, 2, 4, 0)
-        for (wrong in listOf("", "nǐ", "nǐ hǎo ma", "hello")) assertNull(wrong, Romanization.mandarinTones("你好", wrong))
+        for (wrong in listOf("", "nǐ", "nǐ hǎo ma", "hello")) assertNull(Romanization.mandarinTones("你好", wrong), wrong)
         assertNull(Romanization.mandarinTones("OK吗", "hǎo ma"))
     }
 

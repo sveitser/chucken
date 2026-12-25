@@ -1,0 +1,132 @@
+package dev.canto
+
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
+
+/** Everything kept by name, each a Boolean, Int, Float, String or Set<String>: settings, reports and removed cards. */
+data class Stored(val values: Map<String, Any> = emptyMap()) {
+    private fun with(vararg changes: Pair<String, Any?>) = Stored(
+        values.toMutableMap().apply { for ((name, value) in changes) if (value == null) remove(name) else put(name, value) }
+    )
+
+    val settings: Settings
+        get() {
+            val default = Settings()
+            return Settings(
+                front = enum("front", default.front),
+                newPerDay = values["newPerDay"] as? Int ?: default.newPerDay,
+                yale = values["yale"] as? Boolean ?: default.yale,
+                font = enum("font", default.font),
+                toneColors = values["toneColors"] as? Boolean ?: default.toneColors,
+                traditionalMandarin = values["traditionalMandarin"] as? Boolean ?: default.traditionalMandarin,
+                english = values["english"] as? Boolean ?: default.english,
+                mandarin = values["mandarin"] as? Boolean ?: default.mandarin,
+                language = enum("language", default.language),
+                theme = enum("theme", default.theme),
+                colors = enum("colors", default.colors),
+                autoSpeak = values["autoSpeak"] as? Boolean ?: default.autoSpeak,
+                speed = values["speed"] as? Float ?: default.speed,
+                recordings = values["recordings"] as? Boolean ?: default.recordings,
+                roadPlays = strings("roadPlays").let { names -> Lang.entries.filter { it.name in names }.toSet() }.ifEmpty { default.roadPlays },
+                // Up to 1.10 there was only a choice of which comes first.
+                roadOrder = ((values["roadOrder"] ?: values["roadFirst"]) as? String).orEmpty().split(",").let { names ->
+                    (names.mapNotNull { name -> Lang.entries.find { it.name == name } } + default.roadOrder).distinct()
+                },
+                engine = values["engine"] as? String,
+                cantoneseVoice = values["cantoneseVoice"] as? String,
+                mandarinVoice = values["mandarinVoice"] as? String,
+            )
+        }
+
+    fun with(settings: Settings): Stored = with(
+        "front" to settings.front.name,
+        "newPerDay" to settings.newPerDay,
+        "yale" to settings.yale,
+        "font" to settings.font.name,
+        "toneColors" to settings.toneColors,
+        "traditionalMandarin" to settings.traditionalMandarin,
+        "english" to settings.english,
+        "mandarin" to settings.mandarin,
+        "language" to settings.language.name,
+        "theme" to settings.theme.name,
+        "colors" to settings.colors.name,
+        "autoSpeak" to settings.autoSpeak,
+        "speed" to settings.speed,
+        "recordings" to settings.recordings,
+        "roadPlays" to settings.roadPlays.map { it.name }.toSet(),
+        "roadOrder" to settings.roadOrder.joinToString(",") { it.name },
+        "engine" to settings.engine,
+        "cantoneseVoice" to settings.cantoneseVoice,
+        "mandarinVoice" to settings.mandarinVoice,
+    )
+
+    /** Cards reported as wrong, oldest first. */
+    val problems: Map<String, Problem>
+        get() = (values["problems"] as? String).orEmpty().lines().filter { it.isNotEmpty() }
+            .associate { it.substringBefore(' ') to Problem.parse(it.substringAfter(' ')) }
+
+    /** With this report on a card, null being none. */
+    fun report(key: String, problem: Problem?): Stored =
+        with("problems" to (if (problem == null) problems - key else problems + (key to problem)).map { "${it.key} ${it.value}" }.joinToString("\n"))
+
+    fun clearProblems(): Stored = with("problems" to null)
+
+    /** Keys of the deck's cards taken out of study for good. */
+    val removed: Set<String> get() = strings("removed")
+
+    fun setRemoved(key: String, removed: Boolean): Stored =
+        with("removed" to if (removed) this.removed + key else this.removed - key)
+
+    /** New cards allowed on [day] after asking for more, or 0. Kept here so that a restart does not forget it. */
+    fun allowed(front: Lang, day: Long): Int =
+        (values["allowed"] as? String)?.split(' ')?.takeIf { it[0] == front.name && it[1] == "$day" }?.get(2)?.toInt() ?: 0
+
+    fun allow(front: Lang, day: Long, total: Int): Stored = with("allowed" to "${front.name} $day $total")
+
+    private fun strings(name: String) = (values[name] as? Set<*>).orEmpty().map { "$it" }.toSet()
+
+    private inline fun <reified T : Enum<T>> enum(name: String, default: T): T =
+        enumValues<T>().find { it.name == values[name] } ?: default
+
+    fun toJson(): String = Json.encodeToString(values.toItems())
+
+    companion object {
+        /** Reads what [toJson] wrote. */
+        @Throws(IllegalArgumentException::class)
+        fun parse(json: String) = Stored(Json.decodeFromString<List<Item>>(json).toValues())
+    }
+}
+
+/** One value with its type, which JSON alone would lose. */
+@Serializable
+internal class Item(val name: String, val type: String, val value: JsonElement)
+
+internal fun Map<String, Any>.toItems() = entries.sortedBy { it.key }.map { (name, value) ->
+    val type = when (value) {
+        is Boolean -> "boolean"
+        is Int -> "int"
+        is Float -> "float"
+        is String -> "string"
+        is Set<*> -> "set"
+        else -> error("Cannot store $value")
+    }
+    Item(name, type, if (value is Set<*>) JsonArray(value.map { "$it" }.sorted().map(::JsonPrimitive)) else JsonPrimitive("$value"))
+}
+
+internal fun List<Item>.toValues(): Map<String, Any> = associate { item ->
+    val text by lazy { item.value.jsonPrimitive.content }
+    item.name to when (item.type) {
+        "boolean" -> text.toBooleanStrict()
+        "int" -> text.toInt()
+        "float" -> text.toFloat()
+        "string" -> text
+        "set" -> item.value.jsonArray.map { it.jsonPrimitive.content }.toSet()
+        else -> throw SerializationException("Unknown type ${item.type}")
+    }
+}

@@ -1,0 +1,32 @@
+import SwiftUI
+
+@main
+struct CantoApp: App {
+    @State private var app = AppModel()
+    @Environment(\.scenePhase) private var phase
+    private var dark = false
+
+    init() {
+        #if DEBUG
+        // The UI tests bring a backup, to have something to show, and choose the look.
+        let test = ProcessInfo.processInfo.environment
+        if let json = test["BACKUP"] { app.restore(try! Backup.companion.parse(text: json)) }
+        dark = test["DARK"] != nil
+        #endif
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            TabView {
+                Tab("Study", systemImage: "rectangle.on.rectangle.angled") { HomeView() }
+                Tab("On the Road", systemImage: "headphones") { RoadView() }
+                Tab("Cards", systemImage: "list.bullet") { CardsView() }
+                Tab("Stats", systemImage: "chart.bar") { StatsView() }
+            }
+            .tint(.accent)
+            .preferredColorScheme(dark ? .dark : nil)
+            .environment(app)
+            .onChange(of: phase) { if phase == .active { app.resume() } }
+        }
+    }
+}

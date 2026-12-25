@@ -96,13 +96,6 @@ fun CardsScreen(
     }
 }
 
-/** Matches characters, English, or romanization typed with or without tones. */
-internal fun Card.matches(query: String): Boolean {
-    if (query.isEmpty()) return true
-    val plain = jyutping.filterNot { it.isDigit() }
-    return listOf(english, cantonese, simplified, traditional, jyutping, plain, pinyin).any { it.contains(query, ignoreCase = true) }
-}
-
 @Composable
 private fun CardRow(card: Card, settings: Settings, onSpeak: () -> Unit, onEdit: (() -> Unit)?, onPutBack: (() -> Unit)?) {
     PlayOrCopy(strings.playLang(Lang.Cantonese), onSpeak, card.texts(Lang.Cantonese, settings) + card.texts(Lang.Mandarin, settings)) { Row(

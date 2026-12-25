@@ -1,0 +1,167 @@
+import Foundation
+import Observation
+import SwiftData
+
+/// What the screens share: the cards, what is stored about them, and what can be heard.
+@MainActor @Observable final class AppModel {
+    private let database: ModelContainer
+    private let defaults: UserDefaults
+    let speaker = Speaker()
+    let recordings: Recordings
+    @ObservationIgnored private(set) var study: Study!
+    @ObservationIgnored private(set) var road: Road!
+
+    private let deck = Asset.deck()
+    private(set) var own: [UserCard] = []
+    /// Your own cards come first: you added them because you want them now.
+    private(set) var cards: [Card] = []
+    /// As of the last ``refreshStats()``.
+    private(set) var stats: Stats?
+
+    /// Settings, reports and removed cards. The shared code reads and changes them.
+    var stored: Stored { didSet { defaults.set(stored.toJson(), forKey: "stored") } }
+
+    @ObservationIgnored private lazy var frequency = Asset.frequency()
+    @ObservationIgnored private lazy var dictionary: Task<Shared.Dictionary, Never> = {
+        let frequency = frequency
+        return Task.detached { Asset.dictionary(frequency) }
+    }()
+    /// The card and voice last played, to say in a report which of a card's voices was wrong.
+    @ObservationIgnored private var heard: (key: String, source: Source)?
+
+    init(inMemory: Bool = false, defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        let schema = Schema([ReviewRow.self, AnswerRow.self, CardRow.self])
+        database = try! ModelContainer(for: schema, configurations: ModelConfiguration(isStoredInMemoryOnly: inMemory))
+        recordings = Recordings(Asset.clips())
+        stored = (try? defaults.string(forKey: "stored").map(Stored.companion.parse)) ?? Stored(values: [:])
+        study = Study(self)
+        road = Road(self)
+        reloadCards()
+    }
+
+    /// The phone has no room, or the database is broken. Better to stop than to lose answers without a word.
+    func write<Result>(_ body: (ModelContext) throws -> Result) -> Result {
+        do { return try body(database.mainContext) } catch { fatalError("Database: \(error)") }
+    }
+
+    // MARK: Settings
+
+    var settings: Settings { stored.settings }
+
+    func change(_ new: Settings) {
+        let old = settings
+        stored = stored.with(settings: new)
+        if new.front != old.front || new.newPerDay != old.newPerDay { study.rebuild() }
+    }
+
+    // MARK: Cards
+
+    private func reloadCards() {
+        own = write { try $0.cards() }.reversed()
+        cards = own.map { $0.toCard() } + deck
+        study.rebuild()
+    }
+
+    func save(_ card: UserCard) {
+        write { try $0.put(card) }
+        reloadCards()
+    }
+
+    func delete(_ card: UserCard) {
+        write { try $0.delete(card) }
+        reloadCards()
+    }
+
+    func setRemoved(_ card: Card, _ removed: Bool) {
+        stored = stored.setRemoved(key: card.key, removed: removed)
+        study.rebuild()
+    }
+
+    // MARK: Sound
+
+    /// Someone asked for it, or the card speaks by itself.
+    func speak(_ card: Card, _ lang: Lang) {
+        leaveRoad()
+        if lang == .cantonese { heard = (card.key, source(card)) }
+        Task { await say(card, lang) }
+    }
+
+    /// Returns once it has been said, and whether there was anything to hear.
+    @discardableResult func say(_ card: Card, _ lang: Lang) async -> Bool {
+        let recording = lang == .cantonese && settings.recordings ? recordings.file(card) : nil
+        return await speaker.say(card.spoken(lang: lang), lang, settings, recording: recording)
+    }
+
+    func speak(_ text: String, _ lang: Lang) {
+        leaveRoad()
+        Task { await speaker.say(text, lang, settings) }
+    }
+
+    private func leaveRoad() {
+        road.pause()
+        speaker.use(alone: false)
+    }
+
+    // MARK: Words
+
+    func words(_ card: Card) async -> [Word] { await dictionary.value.words(card: card) }
+
+    // MARK: Problems
+
+    private func source(_ card: Card) -> Source { settings.recordings && recordings.file(card) != nil ? .person : .phone }
+
+    private func heardOn(_ card: Card) -> Source { heard?.key == card.key ? heard!.source : source(card) }
+
+    /// Reports the card, keeping what an earlier report says.
+    func report(_ card: Card) {
+        if stored.problems[card.key] == nil { stored = stored.report(key: card.key, problem: Problem(source: heardOn(card), parts: [])) }
+    }
+
+    /// Marks a part of a reported card as wrong, or as fine after all.
+    func mark(_ card: Card, _ part: Part) {
+        guard let old = stored.problems[card.key] else { return }
+        // The voice that is wrong is the one just heard, not the one from when the card was reported.
+        let source = part.field == .voice && !old.parts.contains(part) ? heardOn(card) : old.source
+        stored = stored.report(key: card.key, problem: Problem(source: source, parts: old.parts.symmetricDifference([part])))
+    }
+
+    var problemsText: String {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as! String
+        return Problems.shared.export(reported: stored.problems, cards: cards, version: version)
+    }
+
+    // MARK: Stats
+
+    func refreshStats() async {
+        stats = await Self.stats(database, cards, frequency, Day.today)
+    }
+
+    /// Away from the screen, as years of answers take a moment.
+    @concurrent private nonisolated static func stats(_ container: ModelContainer, _ cards: [Card], _ frequency: Frequency, _ today: Int64) async -> Stats? {
+        let database = ModelContext(container)
+        guard let reviews = try? database.reviews(), let answers = try? database.answers() else { return nil }
+        return Stats.companion.of(cards: cards, reviews: reviews, answers: answers, frequency: frequency, today: today)
+    }
+
+    // MARK: Backup
+
+    func backup() -> Backup {
+        write { try Backup(reviews: $0.reviews(), cards: $0.cards(), answers: $0.answers(), settings: stored.values) }
+    }
+
+    /// Replaces everything here.
+    func restore(_ backup: Backup) {
+        speaker.stop()
+        write { try $0.replaceAll(with: backup) }
+        stored = Stored(values: backup.settings)
+        study.forget()
+        reloadCards()
+    }
+
+    /// The app may sit in memory for days: picks up a new day and newly installed voices.
+    func resume() {
+        speaker.refreshVoices()
+        study.resume()
+    }
+}

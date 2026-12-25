@@ -1,7 +1,5 @@
 package dev.canto
 
-import android.content.Context
-
 enum class Lang {
     Cantonese, Mandarin,
     /** Only ever spoken, on the road. On a card it stands with the Mandarin, as its meaning. */
@@ -45,14 +43,24 @@ data class Card(
         Lang.Mandarin -> simplified
         Lang.English -> english
     }
+
+    /** What is shown for a language, to copy it. */
+    fun texts(lang: Lang, settings: Settings): List<String> = when (lang) {
+        Lang.Cantonese -> listOf(cantonese, Romanization.show(jyutping, settings.yale))
+        Lang.Mandarin, Lang.English -> mandarin(settings).let { listOf(it, if (it.isEmpty()) "" else pinyin, english(settings)) }
+    }.filter { it.isNotBlank() }
+
+    /** Matches characters, English, or romanization typed with or without tones. */
+    fun matches(query: String): Boolean {
+        if (query.isEmpty()) return true
+        val plain = jyutping.filterNot { it.isDigit() }
+        return listOf(english, cantonese, simplified, traditional, jyutping, plain, pinyin).any { it.contains(query, ignoreCase = true) }
+    }
 }
 
 /** The built-in deck: sentences overheard in Hong Kong videos, one per line, in teaching order. */
 object Deck {
     const val ASSET = "deck.tsv"
-
-    fun load(context: Context): List<Card> =
-        context.assets.open(ASSET).bufferedReader().useLines { parse(it) }
 
     fun parse(lines: Sequence<String>): List<Card> = lines.drop(1).filter { it.isNotBlank() }.map { line ->
         val f = line.split('\t')

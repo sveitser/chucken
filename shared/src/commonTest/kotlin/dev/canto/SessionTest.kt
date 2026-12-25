@@ -1,11 +1,10 @@
 package dev.canto
 
-import java.time.LocalDateTime
 import kotlin.random.Random
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.test.Test
 
 class SessionTest {
     private fun card(key: String) = Card(key, key, key, key, key, key, "")
@@ -72,8 +71,9 @@ class SessionTest {
 
     @Test
     fun dayTurnsOverAtFour() {
-        val evening = studyDay(LocalDateTime.of(2026, 12, 24, 23, 0))
-        assertEquals(evening, studyDay(LocalDateTime.of(2026, 12, 25, 3, 59)))
-        assertEquals(evening + 1, studyDay(LocalDateTime.of(2026, 12, 25, 4, 0)))
+        val midnight = 20_812L * 86_400
+        assertEquals(20_811, studyDay(midnight - 3600))
+        assertEquals(20_811, studyDay(midnight + 4 * 3600 - 1))
+        assertEquals(20_812, studyDay(midnight + 4 * 3600))
     }
 }

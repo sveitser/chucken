@@ -212,8 +212,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         speaker.stop()
         roadStart = viewModelScope.launch {
             val met = writes.withLock { dao.reviews() }.mapTo(HashSet()) { it.cardKey }
-            val (old, new) = allCards.first { it.isNotEmpty() }.filter { it.key !in removed.value }.partition { it.key in met }
-            road.start(old.shuffled() + new)
+            road.start(roadOrder(allCards.first { it.isNotEmpty() }.filter { it.key !in removed.value }, met))
             if (road.state.value.card != null) getApplication<Application>().run { startForegroundService(Intent(this, RoadService::class.java)) }
         }
     }

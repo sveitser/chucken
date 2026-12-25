@@ -6,8 +6,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StatsTest {
-    private val frequency = Frequency.parse(File("src/main/assets/frequency.tsv").readLines().asSequence())
-    private val deck = File("src/main/assets/${Deck.ASSET}").useLines { Deck.parse(it) } +
+    private val frequency = Frequency.parse(File("../app/src/main/assets/frequency.tsv").readLines().asSequence())
+    private val deck = File("../app/src/main/assets/${Deck.ASSET}").useLines { Deck.parse(it) } +
         listOf("我", "我都係").map { Card(it, "", "", "", "", it, "") }
     private fun card(text: String) = deck.single { it.cantonese == text }
 

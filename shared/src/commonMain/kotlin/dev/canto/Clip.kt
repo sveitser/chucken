@@ -1,10 +1,5 @@
 package dev.canto
 
-import java.io.ByteArrayOutputStream
-import java.io.IOException
-import java.util.zip.Inflater
-import java.util.zip.InflaterInputStream
-
 /** Where one card's recording is in the dataset, which keeps its clips in big zip files, and how to cut it. */
 data class Clip(
     val id: String,
@@ -19,17 +14,21 @@ data class Clip(
     val steps: Int,
 ) {
     /** Changes with the cut, so that a corrected clip is fetched again. */
-    val file = "%s-%08x.mp3".format(id, hashCode())
+    val file = "$id-${hashCode().toUInt().toString(16).padStart(8, '0')}.mp3"
 
-    /** The recording, out of the clip's bytes in the zip. */
-    fun unpack(data: ByteArray): ByteArray {
-        // Without a zlib header the inflater wants a byte more than there is.
-        val mp3 = InflaterInputStream((data + 0).inputStream(), Inflater(true)).use { it.readBytes() }
+    /** The recording, out of the dataset's [mp3]. Throws [IllegalArgumentException] if it is not in there. */
+    fun cut(mp3: ByteArray): ByteArray {
         val frames = Mp3.frames(mp3)
-        if (first !in 0..<last || last > frames.size) throw IOException("$id has only ${frames.size} frames")
-        val out = frames.subList(first, last)
-        out.forEach { Mp3.louder(it, steps) }
-        return ByteArrayOutputStream().also { all -> out.forEach(all::write) }.toByteArray()
+        require(first in 0..<last && last <= frames.size) { "$id has only ${frames.size} frames" }
+        val kept = frames.subList(first, last)
+        kept.forEach { Mp3.louder(it, steps) }
+        return ByteArray(kept.sumOf { it.size }).also { out ->
+            var at = 0
+            for (frame in kept) {
+                frame.copyInto(out, at)
+                at += frame.size
+            }
+        }
     }
 
     companion object {
@@ -55,9 +54,7 @@ object Mp3 {
         while (at + 4 <= data.size) {
             fun byte(i: Int) = data[at + i].toInt() and 0xFF
             val rate = byte(2) shr 4
-            if (byte(0) != 0xFF || byte(1) != 0xF3 || byte(2) shr 2 and 3 != 1 || byte(3) shr 6 != 3 || rate !in 1..14) {
-                throw IOException("No frame at $at")
-            }
+            require(byte(0) == 0xFF && byte(1) == 0xF3 && byte(2) shr 2 and 3 == 1 && byte(3) shr 6 == 3 && rate in 1..14) { "No frame at $at" }
             val size = 3 * RATES[rate] + (byte(2) shr 1 and 1)
             if (at + size > data.size) break
             out += data.copyOfRange(at, at + size)

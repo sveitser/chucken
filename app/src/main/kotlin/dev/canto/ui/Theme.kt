@@ -27,6 +27,7 @@ import dev.canto.Lang
 import dev.canto.R
 import dev.canto.Romanization
 import dev.canto.Strings
+import dev.canto.strings
 
 /** The characters' colours: Mandarin's neutral tone, then the six tones of Cantonese in the hues of Pleco, where the low 4, 5 and 6 are darker than 1, 2 and 3. */
 class ToneColors(vararg colors: Long) {
@@ -149,8 +150,8 @@ internal fun toned(text: String, lang: Lang, tones: List<Int?>?): AnnotatedStrin
     val colors = toneColors
     return buildAnnotatedString {
         append(text)
-        Romanization.TOKEN.findAll(text).zip(tones.orEmpty().asSequence()).forEach { (token, tone) ->
-            colors.of(lang, tone)?.let { addStyle(SpanStyle(it), token.range.first, token.range.last + 1) }
+        Romanization.tokens(text).zip(tones.orEmpty()).forEach { (range, tone) ->
+            colors.of(lang, tone)?.let { addStyle(SpanStyle(it), range.first, range.last + 1) }
         }
     }
 }

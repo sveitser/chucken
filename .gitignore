@@ -8,4 +8,7 @@ keystore.properties
 *.apk
 .idea/
 __pycache__/
+ios/*.xcodeproj/
+ios/Canto/Info.plist
+ios/build/
 tools/street/pool.tsv

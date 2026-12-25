@@ -1,6 +1,6 @@
 # Canto
 
-Cantonese flashcards for Mandarin speakers. Android 16 or later.
+Cantonese flashcards for Mandarin speakers. Android 16 or iOS 26, or later.
 
 Spaced repetition with a tick and a cross, and sentences overheard in Hong Kong videos, swearing included,
 from easy to hard. You can add your own cards. Tap a panel to hear it, hold it to copy.
@@ -17,12 +17,30 @@ The flag reports a bad card, and then you can tap what is wrong on it, down to o
 ```sh
 nix develop
 gradle installDebug
-gradle testDebugUnitTest
+gradle testDebugUnitTest :shared:jvmTest
 gradle recordRoborazziDebug   # screenshots in app/build/screens
 ```
 
 `gradle assembleRelease` signs with `keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`)
 if present, otherwise with the debug key.
+
+`app` is the Android app, `ios` the iOS app, and `shared` the Kotlin code without screens that both use.
+
+## iOS
+
+On a Mac with Xcode 26 or later, [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`),
+and Gradle with JDK 21 and the Android SDK, or Nix, which brings those:
+
+```sh
+xcodegen --spec ios/project.yml
+open ios/Canto.xcodeproj
+```
+
+Xcode builds the shared code by itself. To run it on your iPhone, choose your team under Signing & Capabilities of the Canto target,
+and trust yourself on the phone under Settings, General, VPN & Device Management. With a free Apple account that lasts a week.
+Run XcodeGen again when files are added; it forgets the team, so choose that again too.
+
+The iOS workflow on GitHub builds it for the simulator, tests it and takes screenshots. It only starts by hand, as macOS minutes cost money.
 
 ## Deck
 

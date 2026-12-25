@@ -7,10 +7,10 @@ import org.junit.Test
 
 class DictionaryTest {
     private val dictionary = Dictionary(
-        File("src/main/assets/${Dictionary.ASSET}").readBytes(),
-        File("src/main/assets/frequency.tsv").useLines { Frequency.parse(it) },
+        File("../app/src/main/assets/${Dictionary.ASSET}").readBytes(),
+        File("../app/src/main/assets/frequency.tsv").useLines { Frequency.parse(it) },
     )
-    private val deck = File("src/main/assets/${Deck.ASSET}").useLines { Deck.parse(it) }
+    private val deck = File("../app/src/main/assets/${Deck.ASSET}").useLines { Deck.parse(it) }
 
     @Test
     fun splitsSentencesIntoWords() {
@@ -43,7 +43,7 @@ class DictionaryTest {
 
     @Test
     fun theFirstAndLastLinesAreFound() {
-        val lines = File("src/main/assets/${Dictionary.ASSET}").readLines()
+        val lines = File("../app/src/main/assets/${Dictionary.ASSET}").readLines()
         for (line in listOf(lines.first(), lines[1], lines[lines.size / 2], lines.last())) {
             val (word, reading, meanings) = line.split('\t')
             assertTrue(word, dictionary.meanings(word, reading).containsAll(meanings.split('/')))

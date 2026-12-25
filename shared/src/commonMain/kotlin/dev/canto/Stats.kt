@@ -1,7 +1,5 @@
 package dev.canto
 
-import android.content.Context
-
 /** How often everyday Hong Kong speech uses each word: counts from HKCanCor's recorded conversations. */
 class Frequency(private val counts: Map<String, Int>, private val total: Int) {
     private val longest = counts.keys.maxOfOrNull { it.length } ?: 0
@@ -23,7 +21,7 @@ class Frequency(private val counts: Map<String, Int>, private val total: Int) {
         /** Spellings of one word, folded the way the asset is. */
         private val SAME = mapOf('噉' to '咁', '啊' to '呀', '吖' to '呀', '架' to '㗎', '喀' to '㗎', '畀' to '俾')
 
-        fun load(context: Context) = context.assets.open("frequency.tsv").bufferedReader().useLines { parse(it) }
+        const val ASSET = "frequency.tsv"
 
         fun parse(lines: Sequence<String>): Frequency {
             val rows = lines.map { it.split('\t') }.map { it[0] to it[1].toInt() }.toList()
@@ -100,7 +98,7 @@ data class Stats(
         /** Every word with the chance that it is known, which is that of the best card it is on. */
         private fun known(recall: Map<String, Double>, words: Map<String, Set<String>>): Map<String, Double> {
             val known = HashMap<String, Double>()
-            for ((card, chance) in recall) words[card]?.forEach { known.merge(it, chance, ::maxOf) }
+            for ((card, chance) in recall) words[card]?.forEach { known[it] = maxOf(chance, known[it] ?: 0.0) }
             return known
         }
 
@@ -112,7 +110,8 @@ data class Stats(
             val memories = HashMap<Pair<String, Lang>, Review>()
             return (first..<today).mapNotNull { day ->
                 for (a in byDay[day].orEmpty()) {
-                    memories.compute(a.cardKey to a.front) { _, old -> Session.grade(a.cardKey, a.front, old, day, a.knew) }
+                    val card = a.cardKey to a.front
+                    memories[card] = Session.grade(a.cardKey, a.front, memories[card], day, a.knew)
                 }
                 // Counted back from today, so that the steps are even.
                 if ((today - day) % step != 0L) return@mapNotNull null

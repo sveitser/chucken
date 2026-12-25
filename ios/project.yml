@@ -1,0 +1,75 @@
+# `xcodegen` makes Canto.xcodeproj from this. Change it here, not in Xcode.
+name: Canto
+options:
+  bundleIdPrefix: dev.canto
+  deploymentTarget: { iOS: "26.0" }
+  developmentLanguage: en
+settings:
+  SWIFT_VERSION: 6.0
+  MARKETING_VERSION: 1.0.0
+  CURRENT_PROJECT_VERSION: 1
+  # The Kotlin framework is written outside of what a sandboxed script may touch.
+  ENABLE_USER_SCRIPT_SANDBOXING: NO
+  FRAMEWORK_SEARCH_PATHS: $(inherited) $(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
+targets:
+  Canto:
+    type: application
+    platform: iOS
+    sources:
+      - Canto
+      - path: ../app/src/main/assets
+        group: Assets
+        includes: [deck.tsv, sources.tsv, dictionary.tsv, frequency.tsv]
+        buildPhase: resources
+      - path: ../app/src/main/res/font/lxgw_wenkai_tc_bold.ttf
+        group: Assets
+        buildPhase: resources
+    preBuildScripts:
+      - name: Build the shared Kotlin code
+        basedOnDependencyAnalysis: false
+        script: |
+          cd "$SRCROOT/.."
+          export PATH="$PATH:/opt/homebrew/bin:/nix/var/nix/profiles/default/bin"
+          if command -v gradle >/dev/null; then run=gradle; else run="nix develop --command gradle"; fi
+          $run :shared:embedAndSignAppleFrameworkForXcode
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: dev.canto
+      TARGETED_DEVICE_FAMILY: 1
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      OTHER_LDFLAGS: $(inherited) -framework Shared
+    info:
+      path: Canto/Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, zh-Hans, zh-Hant]
+        UILaunchScreen: {}
+        UIAppFonts: [lxgw_wenkai_tc_bold.ttf]
+        UIBackgroundModes: [audio]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        # Asks whether Pleco is installed.
+        LSApplicationQueriesSchemes: [plecoapi]
+        ITSAppUsesNonExemptEncryption: false
+  CantoTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: Tests
+    dependencies: [target: Canto]
+    settings:
+      GENERATE_INFOPLIST_FILE: YES
+  CantoUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+      - path: ../app/src/main/assets/deck.tsv
+        buildPhase: resources
+    dependencies: [target: Canto]
+    settings:
+      GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Canto:
+    build:
+      targets: { Canto: all, CantoTests: [test], CantoUITests: [test] }
+    test:
+      targets: [CantoTests, CantoUITests]

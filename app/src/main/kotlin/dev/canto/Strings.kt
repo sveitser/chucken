@@ -5,12 +5,12 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** The language of the app itself. */
-enum class Interface(val label: String, val strings: Strings) {
-    English("English", EnglishStrings),
-    Simplified("简体", SimplifiedStrings),
-    Traditional("繁體", TraditionalStrings),
-}
+val Interface.strings: Strings
+    get() = when (this) {
+        Interface.English -> EnglishStrings
+        Interface.Simplified -> SimplifiedStrings
+        Interface.Traditional -> TraditionalStrings
+    }
 
 /** Everything the app says, so that a language missing something does not compile. */
 interface Strings {

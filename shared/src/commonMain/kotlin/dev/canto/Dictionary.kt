@@ -1,6 +1,5 @@
 package dev.canto
 
-import android.content.Context
 import kotlin.math.ln
 
 /** A word of a sentence: its syllables from [from] up to [to], how the card says it, and what the dictionary knows. */
@@ -28,7 +27,7 @@ class Dictionary(private val file: ByteArray, private val frequency: Frequency) 
         }
         syllables.forEachIndexed { i, syllable ->
             val found = card.cantonese.indexOf(syllable.text, at)
-            val character = syllable.text.length == 1 && Character.isIdeographic(syllable.text[0].code)
+            val character = syllable.text.length == 1 && Romanization.isHan(syllable.text[0])
             if (found > at || !character) close(i)
             if (character) text += syllable.text else run = i + 1
             at = found + syllable.text.length
@@ -64,7 +63,7 @@ class Dictionary(private val file: ByteArray, private val frequency: Frequency) 
 
     /** Readings and meanings of [word], found by halving the file. */
     private fun entries(word: String): List<Pair<String, List<String>>> {
-        val key = word.toByteArray() + TAB
+        val key = word.encodeToByteArray() + TAB
         var low = 0
         var high = file.size
         // The first line that does not come before the word starts at low.
@@ -114,7 +113,5 @@ class Dictionary(private val file: ByteArray, private val frequency: Frequency) 
         private const val WORD = 2e-4
         private const val ENDINGS = "呀㗎喇啦嘅咗"
         private val EXCLAMATIONS = setOf("哎呀")
-
-        fun load(context: Context, frequency: Frequency) = Dictionary(context.assets.open(ASSET).use { it.readBytes() }, frequency)
     }
 }

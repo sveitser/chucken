@@ -1,10 +1,9 @@
 package dev.canto
 
-import java.time.LocalDateTime
 import kotlin.random.Random
 
-/** Late-night reviews count towards the evening they belong to: the day turns over at 4 am. */
-fun studyDay(now: LocalDateTime = LocalDateTime.now()): Long = now.minusHours(4).toLocalDate().toEpochDay()
+/** Late-night reviews count towards the evening they belong to: the day turns over at 4 am. [now] is in seconds, by the clock on the wall. */
+fun studyDay(now: Long): Long = (now - 4 * 3600).floorDiv(86_400L)
 
 /**
  * Today's cards. Immutable, so undo is just going back to the previous value.

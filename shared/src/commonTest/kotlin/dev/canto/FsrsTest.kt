@@ -1,7 +1,7 @@
 package dev.canto
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.Test
 
 /** Expected values come from the reference scheduler, py-fsrs, with learning steps and fuzz off. */
 class FsrsTest {
@@ -11,8 +11,8 @@ class FsrsTest {
         var memory: Memory? = null
         for (step in steps) {
             memory = Fsrs.review(memory, step.days, step.knew)
-            assertEquals("$step", step.stability, memory.stability, 1e-5)
-            assertEquals("$step", step.difficulty, memory.difficulty, 1e-5)
+            assertEquals(step.stability, memory.stability, 1e-5, "$step")
+            assertEquals(step.difficulty, memory.difficulty, 1e-5, "$step")
         }
     }
 

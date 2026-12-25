@@ -1,0 +1,156 @@
+import SwiftUI
+
+struct StudyView: View {
+    @Environment(AppModel.self) private var app
+    @State private var tapped: Tapped?
+    @State private var reporting: Card?
+    /// Counted to feel each grade.
+    @State private var ticks = 0
+    @State private var crosses = 0
+
+    /// The syllable to look up.
+    private struct Tapped: Identifiable {
+        let card: Card
+        let id: Int
+    }
+
+    var body: some View {
+        Group {
+            if let card = app.study.card, let session = app.study.session {
+                study(card, session)
+            } else {
+                Done()
+            }
+        }
+        .toolbarVisibility(.hidden, for: .tabBar)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let session = app.study.session, let card = session.current {
+                ToolbarItem(placement: .principal) { Left(session: session) }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    undoButton
+                    menu(card)
+                }
+            } else {
+                ToolbarItem(placement: .topBarTrailing) { undoButton }
+            }
+        }
+        .sheet(item: $tapped) { WordsView(card: $0.card, syllable: $0.id) }
+        .sheet(item: $reporting) { ProblemView(card: $0) }
+        .sensoryFeedback(.success, trigger: ticks)
+        .sensoryFeedback(.error, trigger: crosses)
+        .onAppear { app.study.start() }
+        .onDisappear { app.speaker.stop() }
+    }
+
+    private func study(_ card: Card, _ session: Session) -> some View {
+        GeometryReader { space in
+            ScrollView {
+                CardPanels(
+                    card: card, front: session.front, revealed: app.study.revealed,
+                    onPlay: { app.study.play(card, $0) }, onLookUp: { tapped = Tapped(card: card, id: $0) }
+                )
+                .padding(.horizontal)
+                .frame(minHeight: space.size.height)
+                .id(app.study.turn)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 12) { actions(session).padding([.horizontal, .bottom]).background(.background) }
+        .animation(.snappy, value: app.study.revealed)
+    }
+
+    private var undoButton: some View {
+        Button("Undo Last Grade", systemImage: "arrow.uturn.backward") { app.study.undo() }.disabled(!app.study.canUndo)
+    }
+
+    private func menu(_ card: Card) -> some View {
+        let reported = app.stored.problems[card.key] != nil
+        return Menu("More", systemImage: reported ? "flag.fill" : "ellipsis") {
+            Button(reported ? "Mark What Is Wrong" : "Report a Problem", systemImage: "flag") {
+                app.report(card)
+                reporting = card
+            }
+            Button("Remove from Deck", systemImage: "minus.circle", role: .destructive) { app.study.remove() }
+        }
+    }
+
+    @ViewBuilder private func actions(_ session: Session) -> some View {
+        if app.study.revealed {
+            let days = Int(Fsrs.shared.intervalDays(memory: session.grade(knew: true).memory))
+            HStack(spacing: 12) {
+                gradeButton("xmark", "Again soon", .red) {
+                    app.study.grade(false)
+                    crosses += 1
+                }
+                .accessibilityLabel("Missed it")
+                gradeButton("checkmark", interval(days), .green) {
+                    app.study.grade(true)
+                    ticks += 1
+                }
+                .accessibilityLabel("Knew it")
+            }
+        } else {
+            Button { app.study.reveal() } label: {
+                Text(session.front == .cantonese ? "Show Meaning" : "Show Cantonese").font(.title3.bold()).frame(maxWidth: .infinity, minHeight: 60)
+            }
+            .buttonStyle(.borderedProminent)
+        }
+    }
+
+    private func gradeButton(_ icon: String, _ caption: LocalizedStringKey, _ tint: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                Image(systemName: icon).font(.title.bold())
+                Text(caption).font(.subheadline)
+            }
+            .frame(maxWidth: .infinity, minHeight: 60)
+        }
+        .buttonStyle(.bordered)
+        .tint(tint)
+    }
+
+    private func interval(_ days: Int) -> LocalizedStringKey {
+        switch days {
+        case 1: "Tomorrow"
+        case ..<60: "In \(days) days"
+        case ..<730: "In \(days / 30) months"
+        default: "In \(days / 365) years"
+        }
+    }
+}
+
+private struct Left: View {
+    let session: Session
+
+    var body: some View {
+        let left = session.queue.count
+        HStack {
+            ProgressView(value: Double(session.done), total: Double(max(1, Int(session.done) + left))).frame(width: 90)
+            Text("\(left) left").font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct Done: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        ContentUnavailableView {
+            Label("Done for Today", systemImage: "checkmark.circle")
+        } description: {
+            if let done = app.study.session?.done, done > 0 { Text("You studied \(Int(done)) cards.") }
+            if let next { Text("Next review: \(next, format: .dateTime.weekday(.wide).day().month())") }
+        } actions: {
+            if app.study.moreNew {
+                Button("Learn \(Int(Study.more)) More") { app.study.learnMore(); app.study.start() }.buttonStyle(.borderedProminent)
+            }
+        }
+    }
+
+    private var next: Date? {
+        guard let session = app.study.session else { return nil }
+        return session.reviews.values.map(\.dueDay).filter { $0 > session.day }.min().map(Day.date)
+    }
+}

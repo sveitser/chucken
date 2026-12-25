@@ -17,10 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.semantics.Role
-import dev.canto.Card
-import dev.canto.Lang
-import dev.canto.Romanization
-import dev.canto.Settings
 import kotlinx.coroutines.launch
 
 /** Plays when tapped, unless it has no voice; held down, offers each of [texts] to copy. Android itself confirms the copy. */
@@ -48,8 +44,3 @@ fun PlayOrCopy(playLabel: String, onPlay: (() -> Unit)?, texts: List<String>, mo
         }
     }
 }
-
-fun Card.texts(lang: Lang, settings: Settings): List<String> = when (lang) {
-    Lang.Cantonese -> listOf(cantonese, Romanization.show(jyutping, settings.yale))
-    Lang.Mandarin, Lang.English -> mandarin(settings).let { listOf(it, if (it.isEmpty()) "" else pinyin, english(settings)) }
-}.filter { it.isNotBlank() }

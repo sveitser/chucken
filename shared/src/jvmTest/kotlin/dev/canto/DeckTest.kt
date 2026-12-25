@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DeckTest {
-    private val cards = File("src/main/assets/${Deck.ASSET}").useLines { Deck.parse(it) }
+    private val cards = File("../app/src/main/assets/${Deck.ASSET}").useLines { Deck.parse(it) }
 
     @Test
     fun everyCardIsComplete() {
@@ -30,7 +30,7 @@ class DeckTest {
 
     @Test
     fun everyCardHasItsRecording() {
-        val clips = File("src/main/assets/${Clip.ASSET}").useLines { Clip.parse(it) }
+        val clips = File("../app/src/main/assets/${Clip.ASSET}").useLines { Clip.parse(it) }
         assertEquals(cards.map { it.key }, clips.map { "deck-${it.id}" })
         assertTrue(clips.all { it.size in 5_000..200_000 && it.first in 0..<it.last && it.steps in -9..9 })
     }

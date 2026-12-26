@@ -23,6 +23,8 @@ private val LATER_BASE = compareBy<Base>(
     { it.review.lastDay }, { it.review.dueDay }, { it.review.introducedDay }, { it.review.stability }, { it.review.difficulty },
 ).thenComparator { a, b -> a.covers.zip(b.covers).firstOrNull { it.first != it.second }?.let { it.first.compareTo(it.second) } ?: a.covers.size.compareTo(b.covers.size) }
 
+private val BY_SLOT = compareBy<Base>({ it.review.cardKey }, { it.review.front })
+
 /** Works out the state of a card from its answers. */
 private fun replay(base: Base?, answers: List<Answer>): Review? {
     val covered = base?.covers.orEmpty().toSet()
@@ -72,7 +74,12 @@ fun Backup.upgraded(): Backup {
  * Everything of both. Merging in another order, or the same again, gives the same: only the settings and reports stay this device's,
  * unless there is nothing here yet.
  */
-fun Backup.merged(other: Backup): Backup {
+fun Backup.merged(other: Backup) = with(other, takeSettings = reviews.isEmpty() && answers.isEmpty() && cards.isEmpty())
+
+/** The same, but the settings and reports always stay this device's. */
+fun Backup.synced(other: Backup) = with(other, takeSettings = false)
+
+private fun Backup.with(other: Backup, takeSettings: Boolean): Backup {
     val both = listOf(upgraded(), other.upgraded())
     val stores = both.map { Stored(it.settings) }
     fun ident(it: Answer) = Triple(it.at, it.cardKey, it.front)
@@ -103,10 +110,41 @@ fun Backup.merged(other: Backup): Backup {
     val own = cards.mapTo(HashSet()) { it.key }
     val logged = answers.groupBy { it.slot }
     val reviews = (logged.keys + bases.keys).filter { !UserCard.isKey(it.key) || it.key in own }.mapNotNull { replay(bases[it], logged[it].orEmpty()) }
-    val here = both[0]
-    val stored = if (here.reviews.isEmpty() && here.answers.isEmpty() && here.cards.isEmpty()) stores[1] else stores[0]
+    val stored = stores[if (takeSettings) 1 else 0]
     return Backup(
         reviews.sortedWith(compareBy({ it.cardKey }, { it.front })), cards, answers,
-        stored.with(bases.values.sortedWith(compareBy({ it.review.cardKey }, { it.review.front }))).with(removed.toSet(), removedTimes, cardTimes).values,
+        stored.with(bases.values.sortedWith(BY_SLOT)).with(removed.toSet(), removedTimes, cardTimes).values,
+    )
+}
+
+/** All but answers that merging needs, without the settings and what follows from the rest. In one order, to compare it. */
+internal fun Backup.rest(): Backup = Stored(settings).let { stored ->
+    Backup(emptyList(), cards.sortedBy { it.id }, emptyList(), Stored().with(stored.bases.orEmpty().sortedWith(BY_SLOT)).with(stored.removed, stored.removedTimes, stored.cardTimes).values)
+}
+
+/** What to store so that one backup becomes another. The settings are not in it, only whether [rest] differs. */
+class Changes(
+    val reviews: List<Review>, val noReviews: List<Review>, val cards: List<UserCard>, val noCards: List<UserCard>, val answers: List<Answer>,
+    /** With the ids that they have. */
+    val undone: List<Answer>,
+    private val rest: Boolean,
+) {
+    val isEmpty get() = !rest && listOf(reviews, noReviews, cards, noCards, answers, undone).all { it.isEmpty() }
+}
+
+/** To [new], in which nothing is missing but reviews and cards. */
+fun Backup.changesTo(new: Backup): Changes {
+    fun ident(it: Answer) = it.copy(id = 0, undone = false)
+    val answers = answers.mapTo(HashSet(), ::ident)
+    val undone = new.answers.filter { it.undone }.mapTo(HashSet(), ::ident)
+    val slots = new.reviews.mapTo(HashSet()) { it.slot }
+    val cards = new.cards.mapTo(HashSet()) { it.id }
+    val old = reviews.associateBy { it.slot }
+    return Changes(
+        // The same worked out on another device may differ in the last digit.
+        new.reviews.filter { !(old[it.slot] isLike it) }, reviews.filter { it.slot !in slots },
+        new.cards - this.cards.toSet(), this.cards.filter { it.id !in cards },
+        new.answers.filter { ident(it) !in answers }.map { it.copy(id = 0) }, this.answers.filter { !it.undone && ident(it) in undone },
+        rest() != new.rest(),
     )
 }

@@ -8,8 +8,8 @@ data class Now(val at: Long, val ticks: Long, val day: Long)
 /** Something to store. */
 sealed class Write {
     data class Graded(val review: Review, val answer: Answer) : Write()
-    /** The last answer on this card does not count. [previous] is the state before it, null if the card was new. */
-    data class TakenBack(val key: String, val front: Lang, val previous: Review?) : Write()
+    /** The answer to this card at [at] does not count. [previous] is the state before it, null if the card was new. */
+    data class TakenBack(val key: String, val front: Lang, val at: Long, val previous: Review?) : Write()
     data class Removal(val key: String, val removed: Boolean) : Write()
     data class Allowed(val front: Lang, val day: Long, val total: Int) : Write()
 }
@@ -63,8 +63,8 @@ data class Study internal constructor(
     private val revealedAt: Long = 0,
     private val plays: Int = 0,
 ) {
-    /** What [undo] takes back: a grade, or the current card's [removal] from the deck. */
-    internal data class Step(val session: Session, val revealed: Boolean, val removal: Boolean)
+    /** What [undo] takes back: the answer given at [at], or if null the current card's removal from the deck. */
+    internal data class Step(val session: Session, val revealed: Boolean, val at: Long?)
 
     val canUndo get() = history.isNotEmpty() && !asking
 
@@ -76,7 +76,7 @@ data class Study internal constructor(
 
     // What there is to study
 
-    /** All of it anew. */
+    /** What is stored: at first, or because another device's came to it. The card on screen stays, unless there is no need for it any more. */
     fun load(cards: List<Card>, reviews: List<Review>, stored: Stored, now: Now) =
         Outcome(copy(cards = cards, reviews = reviews.associateBy { it.slot }, stored = stored, settings = stored.settings).rebuilt(now))
 
@@ -151,7 +151,7 @@ data class Study internal constructor(
         val since = if (settings.mixTones) sinceTone + 1 else sinceTone
         val asking = since >= TonePractice.EVERY
         val next = copy(
-            session = session.after(review, knew), reviews = reviews + (review.slot to review), history = history + Step(session, revealed, removal = false),
+            session = session.after(review, knew), reviews = reviews + (review.slot to review), history = history + Step(session, revealed, now.at),
             asking = asking, sinceTone = if (asking) 0 else since,
         ).turned(now)
         return Outcome(next, Write.Graded(review, answer(review, session.day, knew, revealedAt, now)), hush = true, say = next.auto(session.front), ask = asking)
@@ -166,7 +166,7 @@ data class Study internal constructor(
     fun remove(now: Now): Outcome {
         val card = session?.current?.takeIf { !asking } ?: return Outcome(this)
         val next = copy(
-            session = session.removed(), stored = stored.setRemoved(card.key, true, now.at), history = history + Step(session, revealed, removal = true),
+            session = session.removed(), stored = stored.setRemoved(card.key, true, now.at), history = history + Step(session, revealed, at = null),
         ).turned(now)
         return Outcome(next, Write.Removal(card.key, true), hush = true, say = next.auto(session.front))
     }
@@ -176,10 +176,10 @@ data class Study internal constructor(
         val step = history.last()
         val slot = Slot(step.session.queue.first().key, step.session.front)
         val back = copy(session = step.session, history = history.dropLast(1)).turned(now, step.revealed)
-        if (step.removal) return Outcome(back.copy(stored = stored.setRemoved(slot.key, false, now.at)), Write.Removal(slot.key, false), hush = true)
+        if (step.at == null) return Outcome(back.copy(stored = stored.setRemoved(slot.key, false, now.at)), Write.Removal(slot.key, false), hush = true)
         val previous = step.session.reviews[slot.key]
         return Outcome(
-            back.copy(reviews = if (previous == null) reviews - slot else reviews + (slot to previous)), Write.TakenBack(slot.key, slot.front, previous), hush = true,
+            back.copy(reviews = if (previous == null) reviews - slot else reviews + (slot to previous)), Write.TakenBack(slot.key, slot.front, step.at, previous), hush = true,
         )
     }
 
@@ -237,8 +237,7 @@ fun Backup.with(write: Write): Backup = when (write) {
     )
     is Write.TakenBack -> {
         val slot = Slot(write.key, write.front)
-        val last = answers.indexOfLast { it.slot == slot && !it.undone }
-        copy(reviews = reviews.filter { it.slot != slot } + listOfNotNull(write.previous), answers = answers.mapIndexed { i, it -> if (i == last) it.copy(undone = true) else it })
+        copy(reviews = reviews.filter { it.slot != slot } + listOfNotNull(write.previous), answers = answers.map { if (it.slot == slot && it.at == write.at) it.copy(undone = true) else it })
     }
     is Write.Removal -> copy(settings = Stored(settings).setRemoved(write.key, write.removed).values)
     is Write.Allowed -> copy(settings = Stored(settings).allow(write.front, write.day, write.total).values)

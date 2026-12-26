@@ -34,11 +34,15 @@ data class History(val befores: List<Before>, val starts: List<Int>, val skews: 
 private val pick = Arb.int(0..5)
 private val phone = Arb.int(0..2)
 private val grade = Arb.bind(pick, Arb.int(0..1).map { Lang.sides[it] }, Arb.boolean(), Arb.int(0..3).map { it == 3 }, Move::Grade)
-private val move: Arb<Move> = Arb.choose(
+/** On one phone. */
+val moves: Arb<Move> = Arb.choose(
     3 to grade,
     1 to Arb.bind(pick.orNull(0.5), Arb.int(0..2), Move::Save),
     1 to pick.map(Move::Delete),
     1 to Arb.bind(pick, Arb.boolean(), Move::Remove),
+)
+private val move: Arb<Move> = Arb.choose(
+    6 to moves,
     1 to Arb.int(0..0).map { Move.Export },
     2 to Arb.int(0..30).map(Move::Merge),
 )
@@ -97,7 +101,7 @@ fun History.play(merged: (Phone) -> Unit = {}): List<Phone> {
     return phones
 }
 
-private fun Phone.make(move: Move, now: Long, number: Int, files: MutableList<Pair<Backup, Set<Event>>>) {
+internal fun Phone.make(move: Move, now: Long, number: Int, files: MutableList<Pair<Backup, Set<Event>>>) {
     val stored = Stored(backup.settings)
     val own = backup.cards
     when (move) {

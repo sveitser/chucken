@@ -462,7 +462,7 @@ structure World (Dev : Type) where
   seen : Dev → Log
   /-- Broken, stolen or wiped. A new or reinstalled app is another device, which knows nothing. -/
   lost : Dev → Bool
-  /-- Of a device and a month. -/
+  /-- Of a device, by the name of the file. -/
   drive : Nat → Nat → Log
   /-- Everything that ever happened. -/
   made : Log
@@ -474,23 +474,25 @@ def World.stored (w : World Dev) (e : Event) := ∃ i m, e ∈ w.drive i m
 
 def put {α β} [DecidableEq α] (f : α → β) (a : α) (b : β) : α → β := fun x => if x = a then b else f x
 
-/-- `ident` names a device's files, `month` says which of them an event goes in. -/
-inductive Sync (ident : Dev → Nat) (month : Event → Nat) : World Dev → World Dev → Prop
+/-- `ident` names a device's files. -/
+inductive Sync (ident : Dev → Nat) : World Dev → World Dev → Prop
   /-- An answer, an undo or an edit, also without a connection. -/
-  | make (w d e) : w.lost d = false → Sync ident month w { w with own := put w.own d (e :: w.own d), made := e :: w.made }
+  | make (w d e) : w.lost d = false → Sync ident w { w with own := put w.own d (e :: w.own d), made := e :: w.made }
   /-- A backup file, however old. Also what a device saw that is in no file any more. -/
-  | receive (w d) (s : Log) : w.lost d = false → (∀ e ∈ s, e ∈ w.made) → Sync ident month w { w with own := put w.own d (s ++ w.own d) }
-  /-- Replaces some of its files, without looking at them. Not all, if it is interrupted. -/
-  | upload (w d) (months : Nat → Bool) : w.lost d = false → Sync ident month w
-      { w with drive := fun i m => if i = ident d ∧ months m = true then (w.own d).filter (month · = m) else w.drive i m }
+  | receive (w d) (s : Log) : w.lost d = false → (∀ e ∈ s, e ∈ w.made) → Sync ident w { w with own := put w.own d (s ++ w.own d) }
+  /-- Replaces one of its files. What was in it is in the new one or in another one of its files already, so that answers can move
+  from the file for new ones to that of their month. It may be interrupted after any of them. -/
+  | upload (w d) (k : Nat) (s : Log) : w.lost d = false → (∀ e ∈ s, e ∈ w.own d) →
+      (∀ e ∈ w.drive (ident d) k, e ∈ s ∨ ∃ l, l ≠ k ∧ e ∈ w.drive (ident d) l) → Sync ident w
+      { w with drive := fun i m => if i = ident d ∧ m = k then s else w.drive i m }
   /-- Reads any part of what is there: a file may be missing, old or broken. -/
-  | download (w d) (s : Log) : w.lost d = false → (∀ e ∈ s, w.stored e) → Sync ident month w { w with seen := put w.seen d (s ++ w.seen d) }
-  | lose (w d) : Sync ident month w { w with lost := put w.lost d true }
+  | download (w d) (s : Log) : w.lost d = false → (∀ e ∈ s, w.stored e) → Sync ident w { w with seen := put w.seen d (s ++ w.seen d) }
+  | lose (w d) : Sync ident w { w with lost := put w.lost d true }
 
 /-- Also, somebody deletes the app's data in Drive, or changes to another account. -/
-inductive Step (ident : Dev → Nat) (month : Event → Nat) : World Dev → World Dev → Prop
-  | sync {w w'} : Sync ident month w w' → Step ident month w w'
-  | wipe (w) : Step ident month w { w with drive := fun _ _ => [] }
+inductive Step (ident : Dev → Nat) : World Dev → World Dev → Prop
+  | sync {w w'} : Sync ident w w' → Step ident w w'
+  | wipe (w) : Step ident w { w with drive := fun _ _ => [] }
 
 inductive Steps (r : World Dev → World Dev → Prop) : World Dev → World Dev → Prop
   | refl (w) : Steps r w w
@@ -502,21 +504,21 @@ theorem Steps.trans' {r : World Dev → World Dev → Prop} {u v w} (h : Steps r
   | refl => exact h
   | tail _ s ih => exact .tail ih s
 
-variable {ident : Dev → Nat} {month : Event → Nat}
+variable {ident : Dev → Nat}
 
-abbrev Reachable (ident : Dev → Nat) (month : Event → Nat) (w : World Dev) := Steps (Step ident month) World.start w
+abbrev Reachable (ident : Dev → Nat) (w : World Dev) := Steps (Step ident) World.start w
 
 /-- No two devices share files. -/
 def Unique (ident : Dev → Nat) := ∀ a b, ident a = ident b → a = b
 
-structure Good (ident : Dev → Nat) (month : Event → Nat) (w : World Dev) : Prop where
+structure Good (ident : Dev → Nat) (w : World Dev) : Prop where
   own_made : ∀ d, ∀ e ∈ w.own d, e ∈ w.made
   seen_made : ∀ d, ∀ e ∈ w.seen d, e ∈ w.made
   drive_made : ∀ e, w.stored e → e ∈ w.made
   /-- A device still has all that is in its files. -/
-  drive_own : ∀ d, w.lost d = false → ∀ m, ∀ e ∈ w.drive (ident d) m, e ∈ w.own d ∧ month e = m
+  drive_own : ∀ d, w.lost d = false → ∀ m, ∀ e ∈ w.drive (ident d) m, e ∈ w.own d
 
-theorem good_step (u : Unique ident) {w w' : World Dev} (g : Good ident month w) (s : Step ident month w w') : Good ident month w' := by
+theorem good_step (u : Unique ident) {w w' : World Dev} (g : Good ident w) (s : Step ident w w') : Good ident w' := by
   obtain ⟨g1, g2, g3, g4⟩ := g
   cases s with
   | wipe => exact ⟨g1, g2, by simp [World.stored], by simp⟩
@@ -530,16 +532,16 @@ theorem good_step (u : Unique ident) {w w' : World Dev} (g : Good ident month w)
       refine ⟨fun x a ha => ?_, g2, g3, fun x hx m a ha => ?_⟩
       · simp only [put] at ha; split at ha <;> grind
       · have := g4 x hx m a ha; simp only [put]; split <;> grind
-    | upload d months h =>
+    | upload d k s h hs hk =>
       refine ⟨g1, g2, fun a ha => ?_, fun x hx m a ha => ?_⟩
       · obtain ⟨i, m, ha⟩ := ha
         simp only at ha
         split at ha
-        · exact g1 d a (List.mem_filter.1 ha).1
+        · exact g1 d a (hs a ha)
         · exact g3 a ⟨i, m, ha⟩
       · simp only at ha
         split at ha
-        · next k => have := u _ _ k.1; subst this; simpa using ha
+        · next k => have := u _ _ k.1; subst this; exact hs a ha
         · exact g4 x hx m a ha
     | download d s h hs =>
       refine ⟨g1, fun x a ha => ?_, g3, g4⟩
@@ -548,16 +550,16 @@ theorem good_step (u : Unique ident) {w w' : World Dev} (g : Good ident month w)
       refine ⟨g1, g2, g3, fun x hx => g4 x ?_⟩
       simp only [put] at hx; split at hx <;> simp_all
 
-theorem good_steps (u : Unique ident) {v w : World Dev} (g : Good ident month v) (r : Steps (Step ident month) v w) : Good ident month w := by
+theorem good_steps (u : Unique ident) {v w : World Dev} (g : Good ident v) (r : Steps (Step ident) v w) : Good ident w := by
   induction r with
   | refl => exact g
   | tail _ s ih => exact good_step u ih s
 
-theorem good (u : Unique ident) {w : World Dev} (r : Reachable ident month w) : Good ident month w :=
+theorem good (u : Unique ident) {w : World Dev} (r : Reachable ident w) : Good ident w :=
   good_steps u ⟨by simp [World.start], by simp [World.start], by simp [World.start, World.stored], by simp [World.start]⟩ r
 
 /-- **No device ever forgets**, whatever the others or Drive do. -/
-theorem device_keeps {w w' : World Dev} (s : Steps (Step ident month) w w') {d e} (h : e ∈ w.knows d) : e ∈ w'.knows d := by
+theorem device_keeps {w w' : World Dev} (s : Steps (Step ident) w w') {d e} (h : e ∈ w.knows d) : e ∈ w'.knows d := by
   induction s with
   | refl => exact h
   | tail _ s ih =>
@@ -565,22 +567,23 @@ theorem device_keeps {w w' : World Dev} (s : Steps (Step ident month) w w') {d e
     | wipe => exact ih
     | sync s => cases s <;> simp only [World.knows, put] at * <;> grind
 
-/-- **No device ever removes anything from Drive.** So what was uploaded once outlives the device. -/
-theorem drive_keeps_one {w w' : World Dev} (g : Good ident month w) (s : Sync ident month w w') {i m e} (h : e ∈ w.drive i m) : e ∈ w'.drive i m := by
+/-- **No device ever removes anything from Drive.** So what was uploaded once outlives the device. It may move to another file. -/
+theorem drive_keeps_one {w w' : World Dev} (s : Sync ident w w') {e} (h : w.stored e) : w'.stored e := by
+  obtain ⟨i, m, h⟩ := h
   cases s with
-  | upload d months l =>
-    simp only
-    split
-    · next k => have := g.drive_own d l m e (k.1 ▸ h); simp [this]
-    · exact h
-  | _ => exact h
+  | upload d k s l hs hk =>
+    by_cases c : i = ident d ∧ m = k
+    · obtain ⟨rfl, rfl⟩ := c
+      rcases hk e h with h | ⟨l, n, h⟩
+      · exact ⟨ident d, m, by simpa using h⟩
+      · exact ⟨ident d, l, by simpa [n] using h⟩
+    · exact ⟨i, m, by simpa [c] using h⟩
+  | _ => exact ⟨i, m, h⟩
 
-theorem drive_keeps (u : Unique ident) {w w' : World Dev} (r : Reachable ident month w) (s : Steps (Sync ident month) w w') {i m e} (h : e ∈ w.drive i m) : e ∈ w'.drive i m := by
-  have : Good ident month w' ∧ e ∈ w'.drive i m := by
-    induction s with
-    | refl => exact ⟨good u r, h⟩
-    | tail _ s ih => exact ⟨good_step u ih.1 (.sync s), drive_keeps_one ih.1 s ih.2⟩
-  exact this.2
+theorem drive_keeps {w w' : World Dev} (s : Steps (Sync ident) w w') {e} (h : w.stored e) : w'.stored e := by
+  induction s with
+  | refl => exact h
+  | tail _ s ih => exact drive_keeps_one s ih
 
 /-- Everybody has uploaded what they know that is not there, and read what is. -/
 def Settled (w : World Dev) := ∀ d, w.lost d = false → ∀ e, e ∈ w.knows d ↔ w.stored e
@@ -590,24 +593,25 @@ omit [DecidableEq Dev] in
 theorem settled_agree {w : World Dev} (s : Settled w) {a b} (ha : w.lost a = false) (hb : w.lost b = false) : Agree (w.knows a) (w.knows b) :=
   agree fun e => (s a ha e).trans (s b hb e).symm
 
-theorem upload_all (u : Unique ident) (ds : List Dev) {w : World Dev} (g : Good ident month w) :
-    ∃ w', Steps (Sync ident month) w w' ∧ Good ident month w' ∧ w'.lost = w.lost ∧ (∀ d, ∀ e ∈ w.knows d, e ∈ w'.knows d) ∧
+theorem upload_all (u : Unique ident) (ds : List Dev) {w : World Dev} (g : Good ident w) :
+    ∃ w', Steps (Sync ident) w w' ∧ Good ident w' ∧ w'.lost = w.lost ∧ (∀ d, ∀ e ∈ w.knows d, e ∈ w'.knows d) ∧
       (∀ e, w.stored e → w'.stored e) ∧ ∀ d ∈ ds, w.lost d = false → ∀ e ∈ w'.knows d, w'.stored e := by
   induction ds with
   | nil => exact ⟨w, .refl w, g, rfl, fun _ _ h => h, fun _ h => h, by simp⟩
   | cons d ds ih =>
     obtain ⟨v, sv, gv, lv, kv, tv, uv⟩ := ih
     by_cases hd : w.lost d = false
-    · have s1 := Sync.receive (ident := ident) (month := month) v d (v.seen d) (by rw [lv, hd]) (gv.seen_made d)
+    · have s1 := Sync.receive (ident := ident) v d (v.seen d) (by rw [lv, hd]) (gv.seen_made d)
       have g1 := good_step u gv (.sync s1)
-      have s2 := Sync.upload (ident := ident) (month := month) { v with own := put v.own d (v.seen d ++ v.own d) } d (fun _ => true) (show v.lost d = false by rw [lv, hd])
+      have s2 := Sync.upload (ident := ident) { v with own := put v.own d (v.seen d ++ v.own d) } d 0 (v.seen d ++ v.own d) (show v.lost d = false by rw [lv, hd])
+        (by simp [put]) (fun e h => .inl (by simpa [put] using g1.drive_own d (show v.lost d = false by rw [lv, hd]) 0 e h))
       have g2 := good_step u g1 (.sync s2)
-      have keep : ∀ e, v.stored e → World.stored _ e := fun e ⟨i, m, h⟩ => ⟨i, m, drive_keeps_one g1 s2 (drive_keeps_one gv s1 h)⟩
+      have keep : ∀ e, v.stored e → World.stored _ e := fun e h => drive_keeps_one s2 (drive_keeps_one s1 h)
       refine ⟨_, .tail (.tail sv s1) s2, g2, lv, fun x e h => ?_, fun e h => keep e (tv e h), fun x hx l e h => ?_⟩
       · have := kv x e h; simp only [World.knows, put] at *; split <;> grind
       · by_cases hxd : x = d
         · subst hxd
-          refine ⟨ident x, month e, ?_⟩
+          refine ⟨ident x, 0, ?_⟩
           simp only [World.knows, put] at h ⊢
           simp at h ⊢
           grind
@@ -615,8 +619,8 @@ theorem upload_all (u : Unique ident) (ds : List Dev) {w : World Dev} (g : Good 
           simpa [World.knows, put, hxd] using h
     · exact ⟨v, sv, gv, lv, kv, tv, fun x hx l => uv x ((List.mem_cons.1 hx).resolve_left fun e => hd (e ▸ l)) l⟩
 
-theorem download_all (ds : List Dev) {w : World Dev} (g : Good ident month w) :
-    ∃ w', Steps (Sync ident month) w w' ∧ w'.lost = w.lost ∧ w'.own = w.own ∧ w'.drive = w.drive ∧
+theorem download_all (ds : List Dev) {w : World Dev} (g : Good ident w) :
+    ∃ w', Steps (Sync ident) w w' ∧ w'.lost = w.lost ∧ w'.own = w.own ∧ w'.drive = w.drive ∧
       (∀ d, ∀ e ∈ w.seen d, e ∈ w'.seen d) ∧ (∀ d, ∀ e ∈ w'.seen d, e ∈ w.seen d ∨ w.stored e) ∧
       ∀ d ∈ ds, w.lost d = false → ∀ e, w.stored e → e ∈ w'.seen d := by
   classical
@@ -626,7 +630,7 @@ theorem download_all (ds : List Dev) {w : World Dev} (g : Good ident month w) :
     obtain ⟨v, sv, lv, ov, dv, kv, bv, uv⟩ := ih
     by_cases hd : w.lost d = false
     · have st e : v.stored e ↔ w.stored e := by simp [World.stored, dv]
-      have s1 := Sync.download (ident := ident) (month := month) v d (w.made.filter fun e => decide (w.stored e)) (by rw [lv, hd]) (by simp [st])
+      have s1 := Sync.download (ident := ident) v d (w.made.filter fun e => decide (w.stored e)) (by rw [lv, hd]) (by simp [st])
       refine ⟨_, .tail sv s1, lv, ov, dv, fun x e h => ?_, fun x e h => ?_, fun x hx l e h => ?_⟩
       · have := kv x e h; simp only [put]; split <;> grind
       · simp only [put] at h
@@ -643,8 +647,8 @@ theorem download_all (ds : List Dev) {w : World Dev} (g : Good ident month w) :
 
 /-- **From any mess, one round of syncing settles everything**: each device uploads, then each downloads.
 All that a working device knew, and all that was in Drive, is then on every one of them. -/
-theorem can_settle (u : Unique ident) {w : World Dev} (r : Reachable ident month w) (ds : List Dev) (all : ∀ d, d ∈ ds) :
-    ∃ w', Steps (Sync ident month) w w' ∧ w'.lost = w.lost ∧ Settled w' ∧
+theorem can_settle (u : Unique ident) {w : World Dev} (r : Reachable ident w) (ds : List Dev) (all : ∀ d, d ∈ ds) :
+    ∃ w', Steps (Sync ident) w w' ∧ w'.lost = w.lost ∧ Settled w' ∧
       ∀ e, (w.stored e ∨ ∃ d, w.lost d = false ∧ e ∈ w.knows d) → ∀ d, w'.lost d = false → e ∈ w'.knows d := by
   obtain ⟨v, sv, gv, lv, kv, tv, uv⟩ := upload_all u ds (good u r)
   obtain ⟨x, sx, lx, ox, dx, kx, bx, ux⟩ := download_all ds gv
@@ -711,35 +715,25 @@ example : ∀ c, Log.card [.version ⟨1, 5, some 10⟩, .version ⟨1, 6, some 
   · subst h; decide
   · simp [Log.card, Log.versions, Ne.symm h, top, canon]
 
-/-- Two phones that share a name for their files, one being a copy of the other: the second upload replaces the first,
-and if the first phone is then lost, so is its answer. -/
-theorem shared_name_loses (month : Event → Nat) : ∃ w w' : World Bool, Reachable (fun _ => 0) month w ∧
-    Steps (Sync (fun _ => 0) month) w w' ∧ w.stored (.answer a1) ∧ ¬ w'.stored (.answer a1) ∧ ∀ d, w'.lost d = false → .answer a1 ∉ w'.knows d := by
-  refine ⟨_, _, .tail (.tail (.refl _) (.sync (.make _ true (.answer a1) rfl))) (.sync (.upload _ true (fun _ => true) rfl)),
-    .tail (.tail (.refl _) (.upload _ false (fun _ => true) rfl)) (.lose _ true), ⟨0, month (.answer a1), by simp [put]⟩, ?_, ?_⟩
-  · simp [World.stored, put, World.start]
-  · intro d; cases d <;> simp [put, World.knows, World.start]
+/-- Two phones that share a name for their files, one being a copy of the other: each writes the file as it last read it, with its own
+answer added. The first one's is gone, and `upload` cannot keep its promise about what was in the file. -/
+example : let file : Log := []; let first := .answer a1 :: file; let second := .answer a2 :: file
+    Event.answer a1 ∈ first ∧ Event.answer a1 ∉ second := by simp [a1, a2]
 
 /-- Uploading only what a device made itself: phone `true` is gone, and Drive is emptied. Phone `false` saw its answer,
 has nothing of its own to upload, and has uploaded everything, but no new phone will ever hear of it. -/
-theorem emptied_drive_forgets (month : Event → Nat) : ∃ w : World Bool, Reachable (fun d => if d then 1 else 0) month w ∧
+theorem emptied_drive_forgets : ∃ w : World Bool, Reachable (fun d => if d then 1 else 0) w ∧
     .answer a1 ∈ w.knows false ∧ w.own false = [] ∧ ¬ w.stored (.answer a1) := by
-  refine ⟨_, .tail (.tail (.tail (.tail (.tail (.refl _) (.sync (.make _ true (.answer a1) rfl))) (.sync (.upload _ true (fun _ => true) rfl)))
+  refine ⟨_, .tail (.tail (.tail (.tail (.tail (.refl _) (.sync (.make _ true (.answer a1) rfl))) (.sync (.upload _ true 0 [.answer a1] rfl (by simp [put]) (by simp [World.start]))))
     (.sync (.download _ false [.answer a1] rfl ?_))) (.sync (.lose _ true))) (.wipe _), ?_, ?_, ?_⟩
-  · intro e h; exact ⟨1, month e, by simp_all [put]⟩
+  · intro e h; exact ⟨1, 0, by simp_all⟩
   · simp [World.knows, put]
   · simp [put, World.start]
   · simp [World.stored]
 
-/-- Uploading only this month's file: an answer in a backup file from an earlier month never gets there. -/
-theorem old_month_stays_behind : ∃ w : World Unit, Reachable (fun _ => 0) (fun | .answer a => a.at_ | _ => 0) w ∧
-    .answer a1 ∈ w.own () ∧ .answer a2 ∈ w.own () ∧ w.stored (.answer a2) ∧ ¬ w.stored (.answer a1) := by
-  refine ⟨_, .tail (.tail (.tail (.refl _) (.sync (.make _ () (.answer a1) rfl))) (.sync (.make _ () (.answer a2) rfl)))
-    (.sync (.upload _ () (· = 2) rfl)), ?_, ?_, ⟨0, 2, ?_⟩, ?_⟩
-  · simp [put]
-  · simp [put]
-  · simp [put, a1, a2]
-  · rintro ⟨i, m, h⟩; simp only at h; split at h <;> simp_all [put, a1, a2, World.start]
+/-- Emptying the file for new answers before the file of the month has them, and being interrupted: only the device still has the answer. -/
+example : ∃ before after : Nat → Log, Event.answer a1 ∈ before 0 ∧ after = (fun m => if m = 0 then [] else before m) ∧ ∀ m, Event.answer a1 ∉ after m :=
+  ⟨fun m => if m = 0 then [.answer a1] else [], _, by simp, rfl, by intro m; by_cases h : m = 0 <;> simp [h]⟩
 
 /-! What the rules above do not solve either. -/
 

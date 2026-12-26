@@ -111,11 +111,22 @@ import Testing
         app.report(app.cards[1])
         app.change(app.settings.with(newPerDay: 20, yale: true, speed: 0.8))
         let json = app.backup().toJson()
-        app.restore(Backup(reviews: [], cards: [], answers: [], settings: [:]))
-        #expect(app.backup().reviews.isEmpty && app.stored.problems.isEmpty)
-        app.restore(try Backup.companion.parse(text: json))
-        #expect(app.backup().toJson() == json)
-        #expect(app.settings.newPerDay == 20 && app.settings.yale && app.settings.speed == 0.8)
+        let other = AppModel(inMemory: true, defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        other.merge(try Backup.companion.parse(text: json))
+        #expect(other.backup().reviews == app.backup().reviews && other.stored.problems == app.stored.problems)
+        #expect(other.settings.newPerDay == 20 && other.settings.yale && other.settings.speed == 0.8)
+    }
+
+    @Test func addsWhatAnotherPhoneDid() throws {
+        let other = AppModel(inMemory: true, defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        for phone in [app, other] {
+            phone.study.reveal()
+            phone.study.grade(phone === app)
+        }
+        app.merge(other.backup())
+        app.merge(other.backup())
+        #expect(app.backup().answers.map(\.knew).sorted { $0 && !$1 } == [true, false])
+        #expect(app.backup().reviews.count == 1)
     }
 
     @Test func refusesABrokenBackup() {

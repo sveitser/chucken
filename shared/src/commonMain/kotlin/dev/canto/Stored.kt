@@ -1,5 +1,6 @@
 package dev.canto
 
+import kotlin.time.Clock
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -86,8 +87,47 @@ data class Stored(val values: Map<String, Any> = emptyMap()) {
     /** Keys of the deck's cards taken out of study for good. */
     val removed: Set<String> get() = strings("removed")
 
-    fun setRemoved(key: String, removed: Boolean): Stored =
-        with("removed" to if (removed) this.removed + key else this.removed - key)
+    fun setRemoved(key: String, removed: Boolean): Stored = setRemoved(key, removed, now())
+
+    internal fun setRemoved(key: String, removed: Boolean, now: Long): Stored =
+        with(if (removed) this.removed + key else this.removed - key, removedTimes.touched(key, now), cardTimes)
+
+    // What merging with other devices needs, see Merge.kt.
+
+    /** Progress from before answers were logged, or null if nobody has looked yet. */
+    internal val bases: List<Base>? get() = (values["bases"] as? String)?.let { Json.decodeFromString(it) }
+
+    internal fun with(bases: List<Base>) = with("bases" to Json.encodeToString(bases))
+
+    /** When cards were last removed or put back. */
+    internal val removedTimes: Map<String, Long> get() = times("removedTimes")
+
+    /** When your own cards were last saved or deleted. */
+    internal val cardTimes: Map<String, Long> get() = times("cardTimes")
+
+    /** To call when a card of your own is saved or deleted. */
+    fun touch(key: String): Stored = touch(key, now())
+
+    internal fun touch(key: String, now: Long) = with(removed, removedTimes, cardTimes.touched(key, now))
+
+    internal fun with(removed: Set<String>, removedTimes: Map<String, Long>, cardTimes: Map<String, Long>) =
+        with("removed" to removed, "removedTimes" to removedTimes.toText(), "cardTimes" to cardTimes.toText())
+
+    /** With the keys of cards changed. */
+    internal fun renamed(new: (String) -> String): Stored {
+        val stored = with(removed.map(new).toSet(), removedTimes.mapKeys { new(it.key) }, cardTimes.mapKeys { new(it.key) })
+        return if ("problems" !in values) stored else stored.with("problems" to problems.map { "${new(it.key)} ${it.value}" }.joinToString("\n"))
+    }
+
+    /** Always later than the change before it, however wrong the clocks of your devices are. */
+    private fun Map<String, Long>.touched(key: String, now: Long) = this + (key to maxOf(now, (this[key] ?: 0) + 1))
+
+    private fun now() = Clock.System.now().toEpochMilliseconds()
+
+    private fun times(name: String) = (values[name] as? String).orEmpty().lines().filter { it.isNotEmpty() }
+        .associate { it.substringBefore(' ') to it.substringAfter(' ').toLong() }
+
+    private fun Map<String, Long>.toText() = entries.sortedBy { it.key }.joinToString("\n") { "${it.key} ${it.value}" }.ifEmpty { null }
 
     /** New cards allowed on [day] after asking for more, or 0. Kept here so that a restart does not forget it. */
     fun allowed(front: Lang, day: Long): Int =

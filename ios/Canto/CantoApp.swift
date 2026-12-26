@@ -10,7 +10,7 @@ struct CantoApp: App {
         #if DEBUG
         // The UI tests bring a backup, to have something to show, and choose the look.
         let test = ProcessInfo.processInfo.environment
-        if let json = test["BACKUP"] { app.restore(try! Backup.companion.parse(text: json)) }
+        if let json = test["BACKUP"] { app.replace(with: try! Backup.companion.parse(text: json).upgraded()) }
         dark = test["DARK"] != nil
         #endif
     }

@@ -1,12 +1,14 @@
 # How progress will sync
 
-`Sync.lean` models the rules and proves them, before there is any code. To check it, which takes seconds:
+`Sync.lean` models the rules and proves them. To check it, which takes seconds:
 
 ```sh
 nix shell --inputs-from . nixpkgs#lean4 -c lean proofs/Sync.lean
 ```
 
 It is right if it prints no error and no `sorryAx`.
+
+Merging backup files (`Merge.kt`) follows rules 1 to 4. Syncing through Drive is not built yet: that is rules 5 to 7.
 
 ## The rules
 
@@ -26,6 +28,7 @@ For any number of devices, with lost phones, no connection, interrupted uploads,
 - Every answer counts, once, unless it was taken back (`every_answer_counts`, `replayed_is_real`, `replayed_once`). Taken back stays taken back (`undo_stays`).
 - An edit or a deletion always takes effect, however wrong the clocks are (`edit_wins`).
 - No device forgets anything or removes anything from Drive (`device_keeps`, `drive_keeps`).
+- Of the versions of a card, keeping only the latest is enough (`latest_is_enough`).
 - One round of syncing settles any mess, and loses nothing that a working device or Drive still had (`can_settle`).
 
 `Traps` in the file has an example of what is lost without each rule.
@@ -37,10 +40,11 @@ For any number of devices, with lost phones, no connection, interrupted uploads,
 - Progress from before version 1.4 that differs between two devices: one is used.
 - An answer in an old schedule cannot be taken back.
 - An old backup file brings back a card deleted or changed before the update that adds syncing.
+- An answer given on a phone whose clock is behind counts at its wrong time after the next merge.
 - Devices with different versions of FSRS show different schedules until both are updated.
 
 ## Taken for granted
 
 - Drive replaces a file as a whole or not at all.
 - No two different answers to a card have the same millisecond.
-- The code does what the model does. Its tests have to check the same statements with random histories.
+- The code does what the model does. `ModelTest.kt` checks this: it plays random histories with the app's code, and `Sync.lean`, run as a program, says what must come out. 200 new ones run with the tests, more with `HISTORIES=4000 nix develop -c gradle :shared:jvmTest --rerun --tests '*ModelTest*'`.

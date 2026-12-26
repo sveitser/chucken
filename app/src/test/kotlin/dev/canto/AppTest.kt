@@ -352,7 +352,7 @@ class AppTest {
     }
 
     @Test
-    fun backsUpWhenLeftAndRestores() {
+    fun backsUpWhenLeftAndAddsAFile() {
         startStudy()
         compose.onNodeWithText("Show meaning").performClick()
         compose.onNodeWithContentDescription("Tick, I knew it").performClick()
@@ -374,10 +374,16 @@ class AppTest {
         compose.onNodeWithText("Show meaning").performClick()
         compose.onNodeWithContentDescription("Tick, I knew it").performClick()
         waitFor("7 left")
-        compose.activity.lifecycleScope.launch { model.restore(model.readBackup(android.net.Uri.fromFile(file))!!) }
-        waitFor("8 left")
-        assertEquals(2, reviews().size)
-        assertEquals(2, answers().size)
+        // The file has two of the three answers, and one of another phone.
+        val backup = Backup.parse(file.readText())
+        val there = backup.answers.last().copy(at = 5, cardKey = order[9].key)
+        file.writeText(backup.copy(answers = backup.answers + there.copy(id = 9), reviews = backup.reviews + Session.grade(there.cardKey, there.front, null, there.day, there.knew)).toJson())
+        repeat(2) {
+            compose.activity.lifecycleScope.launch { model.merge(model.readBackup(android.net.Uri.fromFile(file))!!) }
+            waitFor("6 left")
+            assertEquals(order.take(3).map { it.key }.toSet() + order[9].key, reviews().map { it.cardKey }.toSet())
+            assertEquals(4, answers().size)
+        }
     }
 
     @Test

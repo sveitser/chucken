@@ -92,6 +92,8 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch {
+            // Before there are cards to answer.
+            if (!store.isUpgraded()) replace { it.upgraded() }
             deck.value = withContext(Dispatchers.IO) { Deck.load(app) }
         }
         viewModelScope.launch {
@@ -368,7 +370,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun backUp() {
         val file = store.backupFile.first() ?: return
-        val json = writes.withLock { Backup(dao.reviews(), dao.allUserCards(), dao.answers(), store.export()) }.toJson()
+        val json = writes.withLock { everything() }.toJson()
         if (json == backedUp && !file.failed) return
         val saved = withContext(Dispatchers.IO) {
             runCatching {
@@ -385,15 +387,23 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
             .onFailure { Log.w("Canto", "Cannot read backup", it) }.getOrNull()
     }
 
-    /** Replaces everything here with [backup]. */
-    suspend fun restore(backup: Backup) {
+    private suspend fun everything() = Backup(dao.reviews(), dao.allUserCards(), dao.answers(), store.export())
+
+    /** Cut short, it can be done again: until the last step, nothing says that it was done. */
+    private suspend fun replace(change: (Backup) -> Backup): Backup = writes.withLock {
+        val old = everything()
+        val new = withContext(Dispatchers.Default) { change(old) }
+        dao.replaceAll(new)
+        store.change(old.settings, new.settings)
+        new
+    }
+
+    /** Adds [backup] to what is here. */
+    suspend fun merge(backup: Backup) {
         speaker.stop()
-        writes.withLock {
-            dao.replaceAll(backup)
-            store.restore(backup.settings)
-        }
+        val all = replace { it.merged(backup) }
         _study.value = StudyState()
-        rebuild(backup.cards.sortedByDescending { it.id }.map { it.toCard() } + deck.filterNotNull().first())
+        rebuild(all.cards.sortedByDescending { it.id }.map { it.toCard() } + deck.filterNotNull().first())
     }
 
     suspend fun refreshStats() = withContext(Dispatchers.Default) {
@@ -451,14 +461,18 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun save(card: UserCard) {
-        viewModelScope.launch { dao.save(card) }
+        // The time is a number that no card had before, here or on another device.
+        val numbered = if (card.id == 0L) card.copy(id = System.currentTimeMillis()) else card
+        write {
+            store.touch(numbered.key)
+            dao.save(numbered)
+        }
     }
 
-    fun delete(card: UserCard) {
-        viewModelScope.launch {
-            dao.delete(card)
-            writes.withLock { dao.forget(card.key) }
-        }
+    fun delete(card: UserCard) = write {
+        store.touch(card.key)
+        dao.delete(card)
+        dao.forget(card.key)
     }
 
     override fun onCleared() = speaker.shutdown()

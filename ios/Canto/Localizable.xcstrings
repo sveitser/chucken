@@ -232,6 +232,38 @@
         }
       }
     },
+    "Add" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入"
+          }
+        }
+      }
+    },
+    "Add a Backup File" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入备份文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入備份檔案"
+          }
+        }
+      }
+    },
     "Add Card" : {
       "localizations" : {
         "zh-Hans" : {
@@ -244,6 +276,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "加入卡片"
+          }
+        }
+      }
+    },
+    "Add this backup?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入这个备份？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入這個備份？"
           }
         }
       }
@@ -1886,38 +1934,6 @@
         }
       }
     },
-    "Replace" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "替换"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "取代"
-          }
-        }
-      }
-    },
-    "Replace your progress?" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "替换现有进度？"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "取代現有進度？"
-          }
-        }
-      }
-    },
     "Report a Problem" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1962,22 +1978,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已回報的問題"
-          }
-        }
-      }
-    },
-    "Restore from a File" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从文件恢复"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "從檔案還原"
           }
         }
       }
@@ -2286,18 +2286,18 @@
         }
       }
     },
-    "Studied cards in the backup: %lld. Your own cards: %lld. They replace everything in the app now." : {
+    "Studied cards in the backup: %lld. Your own cards: %lld. Your progress here is kept, and the two become one." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "备份里有 %1$lld 张学过的卡片和 %2$lld 张自制卡片，会替换应用里现有的全部内容。"
+            "value" : "备份里学过的卡片：%lld。自制卡片：%lld。这里的进度会保留，两边合并在一起。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "備份裏有 %1$lld 張學過的卡片和 %2$lld 張自製卡片，會取代應用程式裏現有的全部內容。"
+            "value" : "備份裏學過的卡片：%lld。自製卡片：%lld。這裏的進度會保留，兩邊合併在一起。"
           }
         }
       }
@@ -2346,6 +2346,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這個檔案不是 Chucken 的備份，或者不完整。沒有作任何更改。"
+          }
+        }
+      }
+    },
+    "The backup is added." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "备份已加入。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "備份已加入。"
           }
         }
       }
@@ -2668,22 +2684,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自製卡片"
-          }
-        }
-      }
-    },
-    "Your backup is restored." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "备份已恢复。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "備份已還原。"
           }
         }
       }

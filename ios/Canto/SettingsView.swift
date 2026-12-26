@@ -142,18 +142,18 @@ private struct BackupSection: View {
         Section {
             Button("Save a Backup", systemImage: "square.and.arrow.up") { saving = JSONFile(text: app.backup().toJson()) }
                 .fileExporter(isPresented: shown($saving), document: saving, contentType: .json, defaultFilename: "chucken-backup") { _ in }
-            Button("Restore from a File", systemImage: "square.and.arrow.down") { opening = true }
+            Button("Add a Backup File", systemImage: "square.and.arrow.down") { opening = true }
                 .fileImporter(isPresented: $opening, allowedContentTypes: [.json]) { result in
                     if let url = try? result.get() { read(url) }
                 }
-                .alert("Replace your progress?", isPresented: shown($found), presenting: found) { backup in
-                    Button("Replace", role: .destructive) {
-                        app.restore(backup)
-                        message = "Your backup is restored."
+                .alert("Add this backup?", isPresented: shown($found), presenting: found) { backup in
+                    Button("Add") {
+                        app.merge(backup)
+                        message = "The backup is added."
                     }
                 } message: { backup in
                     let studied = Set(backup.reviews.map(\.cardKey)).count
-                    Text("Studied cards in the backup: \(studied). Your own cards: \(backup.cards.count). They replace everything in the app now.")
+                    Text("Studied cards in the backup: \(studied). Your own cards: \(backup.cards.count). Your progress here is kept, and the two become one.")
                 }
         } header: {
             Text("Backup")

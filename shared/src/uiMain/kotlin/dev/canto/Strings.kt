@@ -147,13 +147,13 @@ interface Strings {
     /** At a day and a time like 09:05. */
     fun saved(month: Int, day: Int, time: String): String
     val stop: String
-    val restore: String
+    val merge: String
     val googleBackup: String
     val notABackup: String
-    val replaceTitle: String
-    fun replaceText(studied: Int, own: Int): String
-    val restored: String
-    val replace: String
+    val mergeTitle: String
+    fun mergeText(studied: Int, own: Int): String
+    val merged: String
+    val add: String
     val cancel: String
     val ok: String
 
@@ -359,13 +359,13 @@ private object EnglishStrings : Strings {
     override val saving = "Saving"
     override fun saved(month: Int, day: Int, time: String) = "Saved ${day(month, day)}, $time"
     override val stop = "Stop"
-    override val restore = "Restore from a file"
+    override val merge = "Add a backup file"
     override val googleBackup = "Android also saves your progress to your Google account about once a day, if backup is on in the phone's settings."
     override val notABackup = "That file is not a Chucken backup, or it was cut short. Nothing was changed."
-    override val replaceTitle = "Replace your progress?"
-    override fun replaceText(studied: Int, own: Int) = "The backup has $studied studied cards and $own of your own. It replaces everything in the app now."
-    override val restored = "Your backup is restored."
-    override val replace = "Replace"
+    override val mergeTitle = "Add this backup?"
+    override fun mergeText(studied: Int, own: Int) = "It has $studied studied cards and $own of your own. Your progress here is kept, and the two become one."
+    override val merged = "The backup is added."
+    override val add = "Add"
     override val cancel = "Cancel"
     override val ok = "OK"
 
@@ -565,13 +565,13 @@ private object SimplifiedStrings : Strings {
     override val saving = "正在保存"
     override fun saved(month: Int, day: Int, time: String) = "已保存：${day(month, day)} $time"
     override val stop = "停止"
-    override val restore = "从文件恢复"
+    override val merge = "加入备份文件"
     override val googleBackup = "如果手机设置里开启了备份，Android 也会大约每天一次把学习进度保存到你的 Google 账号。"
     override val notABackup = "这个文件不是 Chucken 的备份，或者不完整。没有作任何更改。"
-    override val replaceTitle = "替换现有进度？"
-    override fun replaceText(studied: Int, own: Int) = "备份里有 $studied 张学过的卡片和 $own 张自制卡片，会替换应用里现有的全部内容。"
-    override val restored = "备份已恢复。"
-    override val replace = "替换"
+    override val mergeTitle = "加入这个备份？"
+    override fun mergeText(studied: Int, own: Int) = "备份里有 $studied 张学过的卡片和 $own 张自制卡片。这里的进度会保留，两边合并在一起。"
+    override val merged = "备份已加入。"
+    override val add = "加入"
     override val cancel = "取消"
     override val ok = "好"
 
@@ -771,13 +771,13 @@ private object TraditionalStrings : Strings {
     override val saving = "正在儲存"
     override fun saved(month: Int, day: Int, time: String) = "已儲存：${day(month, day)} $time"
     override val stop = "停止"
-    override val restore = "從檔案還原"
+    override val merge = "加入備份檔案"
     override val googleBackup = "如果手機設定裏開啟了備份，Android 也會大約每天一次把學習進度儲存到你的 Google 帳戶。"
     override val notABackup = "這個檔案不是 Chucken 的備份，或者不完整。沒有作任何更改。"
-    override val replaceTitle = "取代現有進度？"
-    override fun replaceText(studied: Int, own: Int) = "備份裏有 $studied 張學過的卡片和 $own 張自製卡片，會取代應用程式裏現有的全部內容。"
-    override val restored = "備份已還原。"
-    override val replace = "取代"
+    override val mergeTitle = "加入這個備份？"
+    override fun mergeText(studied: Int, own: Int) = "備份裏有 $studied 張學過的卡片和 $own 張自製卡片。這裏的進度會保留，兩邊合併在一起。"
+    override val merged = "備份已加入。"
+    override val add = "加入"
     override val cancel = "取消"
     override val ok = "好"
 

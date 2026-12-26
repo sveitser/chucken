@@ -33,9 +33,16 @@ data class UserCard(
     val cantonese: String = "",
     val jyutping: String = "",
 ) {
-    val key get() = "user-$id"
+    val key get() = "$PREFIX$id"
 
     fun toCard() = Card(key, english, simplified, traditional, pinyin, cantonese, jyutping)
+
+    companion object {
+        private const val PREFIX = "user-"
+
+        /** Whether a [Card.key] is that of a card of your own. */
+        fun isKey(key: String) = key.startsWith(PREFIX)
+    }
 }
 
 /**

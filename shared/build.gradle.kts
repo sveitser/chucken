@@ -10,7 +10,8 @@ kotlin {
     // For the Android app.
     jvm()
     // For the web app.
-    js { nodejs() }
+    // MergeTest can take longer than the usual two seconds.
+    js { nodejs { testTask { useMocha { timeout = "60s" } } } }
     for (target in listOf(iosArm64(), iosSimulatorArm64())) target.binaries.framework {
         baseName = "Shared"
         isStatic = true
@@ -25,7 +26,11 @@ kotlin {
             implementation(libs.room.common)
             implementation(libs.serialization.json)
         }
-        commonTest.dependencies { implementation(kotlin("test")) }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+            implementation(libs.kotest.property)
+            implementation(libs.coroutines.test)
+        }
         jvmTest.dependencies { implementation(kotlin("test-junit")) }
     }
 }

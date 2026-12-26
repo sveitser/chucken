@@ -12,9 +12,11 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 /** The file kept up to date, and how the last write went. */
 data class BackupFile(val uri: String, val savedAt: Long, val failed: Boolean)
@@ -39,6 +41,9 @@ class SettingsStore(private val store: DataStore<Preferences>) {
 
     suspend fun setRemoved(key: String, removed: Boolean) = edit { it.setRemoved(key, removed) }
 
+    /** A card of your own is saved or deleted. */
+    suspend fun touch(key: String) = edit { it.touch(key) }
+
     suspend fun allowed(front: Lang, day: Long): Int = stored.first().allowed(front, day)
 
     suspend fun allow(front: Lang, day: Long, total: Int) = edit { it.allow(front, day, total) }
@@ -59,19 +64,28 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         }
     }
 
+    suspend fun isUpgraded() = stored.first().isUpgraded
+
     suspend fun export(): Map<String, Any> = stored.first().values
 
-    suspend fun restore(values: Map<String, Any>) = edit { Stored(values) }
+    /** Stores what differs between the two, leaving alone what else was changed since [before]. */
+    suspend fun change(before: Map<String, Any>, after: Map<String, Any>) = edit { now ->
+        Stored(buildMap {
+            for (name in now.values.keys + after.keys) (if (before[name] == after[name]) now.values[name] else after[name])?.let { put(name, it) }
+        })
+    }
 
     private fun read(prefs: Preferences) =
         Stored(prefs.asMap().filterKeys { it !in PHONE_ONLY }.map { (key, value) -> key.name to value }.toMap())
 
-    private suspend fun edit(change: (Stored) -> Stored) {
+    /** An edit runs on the thread it is asked from, and others wait for it. Not the main one, which may itself be waiting. */
+    private suspend fun edit(change: (Stored) -> Stored) = withContext(Dispatchers.Default) {
         store.edit { prefs ->
             val new = change(read(prefs))
             prefs.asMap().keys.filter { it !in PHONE_ONLY }.forEach { prefs.remove(it) }
             for ((name, value) in new.values) prefs.put(name, value)
         }
+        Unit
     }
 
     private fun MutablePreferences.put(name: String, value: Any) {

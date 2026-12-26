@@ -39,7 +39,7 @@ import SwiftData
         study = Study(self)
         tones = Tones(self)
         road = Road(self)
-        reloadCards()
+        if !stored.isUpgraded { replace(with: backup().upgraded()) } else { reloadCards() }
     }
 
     /// The phone has no room, or the database is broken. Better to stop than to lose answers without a word.
@@ -67,11 +67,13 @@ import SwiftData
     }
 
     func save(_ card: UserCard) {
+        stored = stored.touch(key: card.key)
         write { try $0.put(card) }
         reloadCards()
     }
 
     func delete(_ card: UserCard) {
+        stored = stored.touch(key: card.key)
         write { try $0.delete(card) }
         reloadCards()
     }
@@ -153,8 +155,10 @@ import SwiftData
         write { try Backup(reviews: $0.reviews(), cards: $0.cards(), answers: $0.answers(), settings: stored.values) }
     }
 
-    /// Replaces everything here.
-    func restore(_ backup: Backup) {
+    /// Adds it to what is here.
+    func merge(_ other: Backup) { replace(with: backup().merged(other: other)) }
+
+    func replace(with backup: Backup) {
         speaker.stop()
         write { try $0.replaceAll(with: backup) }
         stored = Stored(values: backup.settings)

@@ -55,6 +55,7 @@
               jdk
               python
               pkgs.nodejs # For the web app.
+              pkgs.lean4 # Its model of syncing judges the tests of it.
               (pkgs.gradle_9.override { java = jdk; })
             ]
             ++ pkgs.lib.optional pkgs.stdenv.hostPlatform.isDarwin pkgs.xcodegen;

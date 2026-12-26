@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.0
+
+- Bring together what you learned on two phones, also Android and iPhone: add a backup file of one on the other. It used to replace everything; now nothing is lost, in any order and however often. Both phones need this version.
+
 ## 1.17.0
 
 - Practise tones: a sentence hides the tone of one character, and you choose from the six. It grades itself and goes on by itself. The button is on the home page.

@@ -231,6 +231,49 @@ theorem top_of_max {l : List α} {a : α} (ha : a ∈ l) (h : ∀ b ∈ l, b = a
     rcases h y (by simp) with e | e
     · simp [e, irrefl] at k
     · have := trans k e; simp [irrefl] at this
+
+/-- **Keeping only the last of each list is enough**: merging those gives the last of both. -/
+theorem latest_is_enough (l m : List α) : top (l ++ m) = top ((top l).toList ++ (top m).toList) := by
+  have last {k : List α} {a} (h : top k = some a) : ∀ b ∈ k, b = a ∨ lt b a = true := fun b hb => by
+    have hs := sorted_canon k
+    obtain ⟨xs, e⟩ := List.getLast?_eq_some_iff.1 h
+    have hb := mem_canon.2 hb
+    rw [e] at hs hb
+    rcases List.mem_append.1 hb with x | x
+    · exact .inr ((List.pairwise_append.1 hs).2.2 b x a (by simp))
+    · exact .inl (by simpa using x)
+  have none {k : List α} (h : top k = none) : k = [] := by
+    have e : canon k = [] := List.getLast?_eq_none_iff.1 h
+    exact List.eq_nil_iff_forall_not_mem.2 fun x hx => by have := mem_canon.2 hx; simp [e] at this
+  have one (a : α) : top [a] = some a := rfl
+  cases hl : top l with
+  | none => cases hm : top m with
+    | none => simp [none hl, none hm, top, canon]
+    | some b => simp [none hl, hm, one]
+  | some a => cases hm : top m with
+    | none => simp [none hm, hl, one]
+    | some b =>
+      have ha := top_mem hl; have hb := top_mem hm
+      have most {c : α} (hc : c = a ∨ c = b) (h : a = c ∨ lt a c = true) (h' : b = c ∨ lt b c = true) :
+          top (l ++ m) = top ((some a).toList ++ (some b).toList) := by
+        have up {x y : α} (e : x = y ∨ lt x y = true) (e' : y = c ∨ lt y c = true) : x = c ∨ lt x c = true := by
+          rcases e with rfl | e
+          · exact e'
+          · rcases e' with rfl | e'
+            · exact .inr e
+            · exact .inr (trans e e')
+        rw [top_of_max (a := c) (l := l ++ m), top_of_max (a := c) (l := (some a).toList ++ (some b).toList)]
+        · rcases hc with rfl | rfl <;> simp
+        · intro x hx
+          have hx : x = a ∨ x = b := by simpa using hx
+          rcases hx with rfl | rfl <;> assumption
+        · rcases hc with rfl | rfl <;> simp [ha, hb]
+        · intro x hx
+          exact (List.mem_append.1 hx).elim (fun x' => up (last hl x x') h) (fun x' => up (last hm x x') h')
+      rcases tri a b with t | t | t
+      · exact most (.inr rfl) (.inr t) (.inl rfl)
+      · exact most (.inl rfl) (.inl rfl) (.inl t.symm)
+      · exact most (.inl rfl) (.inl rfl) (.inr t)
 end Canon
 
 /-! ## Part 1: what a device works out
@@ -723,3 +766,47 @@ end Traps
 #print axioms drive_keeps
 #print axioms settled_agree
 #print axioms can_settle
+#print axioms latest_is_enough
+
+/-! ## The model as a program
+
+`lean --run Sync.lean` reads one log a line and answers with what the definitions above make of it. `ModelTest.kt` compares the app with that. -/
+
+def Event.parse (text : String) : Option Event := do
+  match text.splitOn " " with
+  | "answer" :: l => match ← l.mapM (·.toNat?) with
+    | [at_, slot, day, knew, rest] => some (.answer ⟨at_, slot, day, knew = 1, rest⟩)
+    | _ => none
+  | "undo" :: l => match ← l.mapM (·.toNat?) with
+    | [at_, slot] => some (.undo at_ slot)
+    | _ => none
+  | "base" :: l => match ← l.mapM (·.toNat?) with
+    | slot :: lastDay :: memory :: covers => some (.base ⟨slot, lastDay, memory, covers⟩)
+    | _ => none
+  | "version" :: l => match ← l.mapM (·.toNat?) with
+    | [card, stamp] => some (.version ⟨card, stamp, none⟩)
+    | [card, stamp, text] => some (.version ⟨card, stamp, some text⟩)
+    | _ => none
+  | _ => none
+
+/-- Each slot as its base and the answers to replay, then each card as its text. -/
+def Log.show (s : Log) (slots cards : Nat) : String :=
+  let or (o : Option Nat) := (o.map toString).getD "-"
+  let slot k := " ".intercalate (or ((s.base? k).map (·.memory)) :: (s.replayed k).map fun a => s!"{a.at_},{a.day},{a.knew},{a.rest}")
+  ";".intercalate ((List.range slots).map slot ++ (List.range cards).map fun c => or (s.card c))
+
+partial def main : IO Unit := do
+  let input ← IO.getStdin
+  let output ← IO.getStdout
+  output.putStrLn "ready"
+  output.flush
+  let rec loop : IO Unit := do
+    let line := (← input.getLine).trimAscii.toString
+    if line.isEmpty then return
+    let answer := match line.splitOn ";" with
+      | slots :: cards :: events => do some (Log.show (← events.mapM Event.parse) (← slots.toNat?) (← cards.toNat?))
+      | _ => none
+    output.putStrLn (answer.getD "cannot read this")
+    output.flush
+    loop
+  loop

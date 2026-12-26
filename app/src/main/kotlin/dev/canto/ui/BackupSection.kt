@@ -36,7 +36,7 @@ fun BackupSection(
     onChoose: (Uri) -> Unit,
     onStop: () -> Unit,
     onRead: suspend (Uri) -> Backup?,
-    onRestore: suspend (Backup) -> Unit,
+    onMerge: suspend (Backup) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val strings = strings
@@ -70,7 +70,7 @@ fun BackupSection(
             }
             if (file != null) TextButton(onStop) { Text(strings.stop) }
         }
-        LinkRow(strings.restore) { open.launch(arrayOf("*/*")) }
+        LinkRow(strings.merge) { open.launch(arrayOf("*/*")) }
         Text(
             strings.googleBackup,
             Modifier.padding(top = 4.dp, bottom = 12.dp),
@@ -82,16 +82,16 @@ fun BackupSection(
         val studied = backup.reviews.distinctBy { it.cardKey }.size
         AlertDialog(
             onDismissRequest = { found = null },
-            title = { Text(strings.replaceTitle) },
-            text = { Text(strings.replaceText(studied, backup.cards.size)) },
+            title = { Text(strings.mergeTitle) },
+            text = { Text(strings.mergeText(studied, backup.cards.size)) },
             confirmButton = {
                 TextButton({
                     found = null
                     scope.launch {
-                        onRestore(backup)
-                        message = strings.restored
+                        onMerge(backup)
+                        message = strings.merged
                     }
-                }) { Text(strings.replace) }
+                }) { Text(strings.add) }
             },
             dismissButton = { TextButton({ found = null }) { Text(strings.cancel) } },
         )

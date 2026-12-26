@@ -1,12 +1,18 @@
 package dev.canto.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -51,40 +57,43 @@ fun HomeScreen(
         TopAppBar(title = { Text("Chucken") }, actions = { IconButton(onSettings) { Icon(Icons.Tune, strings.settings) } })
     }) { insets ->
         val session = study.session ?: return@Scaffold
-        Column(
-            Modifier.fillMaxSize().padding(insets).padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            val scheme = MaterialTheme.colorScheme
-            val left = session.queue.size
-            when {
-                left > 0 -> BigButton(strings.study, scheme.tertiaryContainer, onStudy, Modifier.weight(1.5f)) {
-                    Figure("$left", strings.left)
-                    Text(makeup(session), style = MaterialTheme.typography.bodyLarge)
-                }
-                study.moreNew -> BigButton(strings.learnMore(CantoViewModel.MORE), scheme.secondaryContainer, onMore, Modifier.weight(1.5f)) {
-                    Text(strings.done, style = MaterialTheme.typography.displayMedium)
-                }
-                else -> BigButton(null, scheme.secondaryContainer, {}, Modifier.weight(1.5f)) {
-                    Text(strings.done, style = MaterialTheme.typography.displayMedium)
-                }
-            }
-            if (recordings != null && recordings.missing > 0) {
-                Surface(onDownload, Modifier.fillMaxWidth(), enabled = !recordings.busy, shape = RoundedCornerShape(28.dp), color = scheme.surfaceContainerHighest) {
-                    Row(Modifier.padding(horizontal = 24.dp, vertical = 12.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-                        Icon(Icons.Download, null)
-                        RecordingsStatus(recordings, MaterialTheme.typography.titleLarge)
+        BoxWithConstraints(Modifier.fillMaxSize().padding(insets)) {
+            Column(
+                // Fills the screen, and scrolls where large text needs more than that.
+                Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).height(IntrinsicSize.Min).padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                val scheme = MaterialTheme.colorScheme
+                val left = session.queue.size
+                when {
+                    left > 0 -> BigButton(strings.study, scheme.tertiaryContainer, onStudy, Modifier.weight(1.5f)) {
+                        Figure("$left", strings.left)
+                        Text(makeup(session), style = MaterialTheme.typography.bodyLarge)
+                    }
+                    study.moreNew -> BigButton(strings.learnMore(CantoViewModel.MORE), scheme.secondaryContainer, onMore, Modifier.weight(1.5f)) {
+                        Text(strings.done, style = MaterialTheme.typography.displayMedium)
+                    }
+                    else -> BigButton(null, scheme.secondaryContainer, {}, Modifier.weight(1.5f)) {
+                        Text(strings.done, style = MaterialTheme.typography.displayMedium)
                     }
                 }
-            }
-            WideButton(Icons.Topic, topic?.let(strings::topic) ?: strings.allTopics, onTopics)
-            WideButton(Icons.Road, strings.road, onRoad)
-            BigButton(strings.stats, scheme.primaryContainer, onStats, Modifier.weight(1f)) {
-                // Kept empty rather than showing a zero that is about to change.
-                if (stats != null) {
-                    val today = stats.days.last()
-                    Figure("${today.reviews}", strings.answersToday(today.reviews))
-                    Text(strings.today(duration(today.millis), stats.streak), style = MaterialTheme.typography.bodyLarge)
+                if (recordings != null && recordings.missing > 0) {
+                    Surface(onDownload, Modifier.fillMaxWidth(), enabled = !recordings.busy, shape = RoundedCornerShape(28.dp), color = scheme.surfaceContainerHighest) {
+                        Row(Modifier.padding(horizontal = 24.dp, vertical = 12.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+                            Icon(Icons.Download, null)
+                            RecordingsStatus(recordings, MaterialTheme.typography.titleLarge)
+                        }
+                    }
+                }
+                WideButton(Icons.Topic, topic?.let(strings::topic) ?: strings.allTopics, onTopics)
+                WideButton(Icons.Road, strings.road, onRoad)
+                BigButton(strings.stats, scheme.primaryContainer, onStats, Modifier.weight(1f)) {
+                    // Kept empty rather than showing a zero that is about to change.
+                    if (stats != null) {
+                        val today = stats.days.last()
+                        Figure("${today.reviews}", strings.answersToday(today.reviews))
+                        Text(strings.today(duration(today.millis), stats.streak), style = MaterialTheme.typography.bodyLarge)
+                    }
                 }
             }
         }

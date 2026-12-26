@@ -12,7 +12,7 @@ data class Reply(val status: Int, val text: String)
 /** The way to Google on this device. */
 interface Google {
     /** What says that the user agreed, or null if they have to be asked (again). [refused] is one that is not good any more. */
-    @Throws(CancellationException::class)
+    @Throws(SyncException::class, CancellationException::class)
     suspend fun token(refused: String?): String?
 
     /** Sends the [token] along as the header Authorization: Bearer. */
@@ -84,4 +84,12 @@ class GoogleDrive(private val google: Google) : Drive {
         private const val BOUNDARY = "chucken-file"
         private val JSON = Json { ignoreUnknownKeys = true }
     }
+}
+
+/** The apps as Google knows them, from console.cloud.google.com. They are no secret. Where one is missing, syncing is not offered. */
+object GoogleClients {
+    /** Google knows the Android app by its name and signature. */
+    const val ANDROID = false
+    const val IOS = ""
+    const val WEB = ""
 }

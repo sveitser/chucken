@@ -15,13 +15,10 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 data class StudyState(
@@ -36,6 +33,8 @@ data class StudyState(
 
 class CantoViewModel(app: Application) : AndroidViewModel(app) {
     private val dao = (app as CantoApp).database.dao()
+    private val progress = (app as CantoApp).progress
+    val sync = (app as CantoApp).sync
     private val store = SettingsStore(app)
     private val speaker = Speaker(app)
     val recordings = (app as CantoApp).recordings
@@ -83,18 +82,13 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     /** What the backup file holds, to skip writing the same again. */
     private var backedUp: String? = null
 
-    private val writes = Mutex()
-
     init {
-        viewModelScope.launch {
-            // Before there are cards to answer.
-            if (!store.isUpgraded()) replace { it.upgraded() }
-            deck.value = withContext(Dispatchers.IO) { Deck.load(app) }
-        }
+        viewModelScope.launch { deck.value = withContext(Dispatchers.IO) { Deck.load(app) } }
+        progress.onMerged = { all -> show(all.cards.asReversed(), all.reviews, Stored(all.settings)) }
         viewModelScope.launch {
             store.settings.map { it.engine }.distinctUntilChanged().collect(speaker::start)
         }
-        viewModelScope.launch { allCards.collect { if (it.isNotEmpty()) load(it) } }
+        viewModelScope.launch { allCards.collect { if (it.isNotEmpty()) load() } }
         viewModelScope.launch { store.settings.distinctUntilChanged().collect { settings -> act { it.withSettings(settings, now()) } } }
     }
 
@@ -106,7 +100,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         studying = outcome.study
         _study.value = studying.run { StudyState(session, revealed, canUndo, moreNew, asking) }
         _tones.value = studying.tones
-        outcome.write?.let { write { keep(it) } }
+        outcome.write?.let(progress::keep)
         if (outcome.hush) speaker.stop()
         outcome.say?.let { speak(it.card, it.lang) }
         if (outcome.ask) startTones()
@@ -118,25 +112,20 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private suspend fun keep(write: Write) = when (write) {
-        is Write.Graded -> {
-            dao.save(write.review)
-            dao.log(write.answer)
-        }
-        is Write.TakenBack -> {
-            val previous = write.previous
-            if (previous != null) dao.save(previous) else dao.forget(write.key, write.front)
-            dao.undoLast(write.key, write.front)
-        }
-        is Write.Removal -> store.setRemoved(write.key, write.removed)
-        is Write.Allowed -> store.allow(write.front, write.day, write.total)
+    private fun show(own: List<UserCard>, reviews: List<Review>, stored: Stored) {
+        val deck = deck.value ?: return
+        act { it.load(own.map(UserCard::toCard) + deck, reviews, stored, now()) }
     }
 
-    /** What is stored is read only once, as [studying] knows of every change since. */
-    private suspend fun load(cards: List<Card>) {
-        val reviews = if (studying.session == null) writes.withLock { dao.reviews() } else emptyList()
-        val stored = store.stored.first()
-        act { if (it.session == null) it.load(cards, reviews, stored, now()) else it.withCards(cards, now()) }
+    /** At the start, and when your own cards changed. */
+    private suspend fun load() {
+        while (true) {
+            val at = progress.changes
+            val (own, reviews) = progress.cards() to progress.reviews()
+            val stored = store.stored.first()
+            // [studying] knows of every change since the start, so what it gets has to have them all too.
+            if (progress.changes == at) return show(own.asReversed(), reviews, stored)
+        }
     }
 
     /** Picks up a new day and newly installed voices. */
@@ -144,6 +133,8 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         speaker.refreshVoices()
         act { it.resume(now()) }
     }
+
+    fun onStart() = sync.onStart()
 
     fun onPause() = speaker.stop()
 
@@ -201,11 +192,6 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Keeps writes in the order they were made. */
-    private fun write(block: suspend () -> Unit) {
-        viewModelScope.launch { writes.withLock { block() } }
-    }
-
     fun speak(card: Card, lang: Lang) {
         val settings = settings.value ?: Settings()
         if (lang == Lang.Cantonese) heard = card.key to source(card, settings)
@@ -250,12 +236,13 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Runs when the app is left. It outlives the screen, so that closing the app does not cut the file short. */
     fun onStop() {
+        sync.onStop()
         (getApplication<Application>() as CantoApp).scope.launch { backUp() }
     }
 
     private suspend fun backUp() {
         val file = store.backupFile.first() ?: return
-        val json = writes.withLock { everything() }.toJson()
+        val json = progress.read().toJson()
         if (json == backedUp && !file.failed) return
         val saved = withContext(Dispatchers.IO) {
             runCatching {
@@ -272,27 +259,11 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
             .onFailure { Log.w("Canto", "Cannot read backup", it) }.getOrNull()
     }
 
-    private suspend fun everything() = Backup(dao.reviews(), dao.allUserCards(), dao.answers(), store.export())
-
-    /** Cut short, it can be done again: until the last step, nothing says that it was done. */
-    private suspend fun replace(change: (Backup) -> Backup): Backup = writes.withLock {
-        val old = everything()
-        val new = withContext(Dispatchers.Default) { change(old) }
-        dao.replaceAll(new)
-        store.change(old.settings, new.settings)
-        new
-    }
-
     /** Adds [backup] to what is here. */
-    suspend fun merge(backup: Backup) {
-        speaker.stop()
-        act { it.forget() }
-        val all = replace { it.merged(backup) }
-        load(all.cards.sortedByDescending { it.id }.map { it.toCard() } + deck.filterNotNull().first())
-    }
+    suspend fun merge(backup: Backup) = progress.merge(backup)
 
     suspend fun refreshStats() = withContext(Dispatchers.Default) {
-        val (reviews, answers) = writes.withLock { dao.reviews() to dao.answers() }
+        val (reviews, answers) = progress.reviews() to progress.answers()
         val cards = allCards.first { it.isNotEmpty() }
         _stats.value = Stats.of(cards, reviews, answers, frequency, studyDay())
     }
@@ -337,20 +308,12 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         speaker.speak(Speaker.sample(lang), lang, (settings.value ?: Settings()).withVoice(lang, voice.name))
     }
 
-    fun save(card: UserCard) {
-        // The time is a number that no card had before, here or on another device.
-        val numbered = if (card.id == 0L) card.copy(id = System.currentTimeMillis()) else card
-        write {
-            store.touch(numbered.key)
-            dao.save(numbered)
-        }
-    }
+    fun save(card: UserCard) = progress.save(card)
 
-    fun delete(card: UserCard) = write {
-        store.touch(card.key)
-        dao.delete(card)
-        dao.forget(card.key)
-    }
+    fun delete(card: UserCard) = progress.delete(card)
 
-    override fun onCleared() = speaker.shutdown()
+    override fun onCleared() {
+        progress.onMerged = {}
+        speaker.shutdown()
+    }
 }

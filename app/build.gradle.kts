@@ -85,6 +85,8 @@ dependencies {
     implementation(libs.sqlite.framework)
     implementation(libs.datastore.preferences)
     implementation(libs.serialization.core)
+    implementation(libs.work.runtime)
+    implementation(libs.play.services.auth)
     ksp(libs.room.compiler)
 
     testImplementation(platform(libs.compose.bom))

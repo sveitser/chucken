@@ -40,10 +40,10 @@ class UpgradeTest {
             assertEquals(emptyList<Answer>(), dao.answers())
             val answer = Answer(1, 5, 100, "deck-p1", Lang.Cantonese, false, 1_000, 2_000, 0)
             dao.log(answer.copy(id = 0))
-            dao.log(answer.copy(id = 0, knew = true))
+            dao.log(answer.copy(id = 0, at = 6, knew = true))
             dao.log(answer.copy(id = 0, front = Lang.Mandarin))
-            dao.undoLast("deck-p1", Lang.Cantonese)
-            assertEquals(listOf(answer, answer.copy(id = 2, knew = true, undone = true), answer.copy(id = 3, front = Lang.Mandarin)), dao.answers())
+            dao.undo("deck-p1", Lang.Cantonese, 6)
+            assertEquals(listOf(answer, answer.copy(id = 2, at = 6, knew = true, undone = true), answer.copy(id = 3, front = Lang.Mandarin)), dao.answers())
         }
         database.close()
     }

@@ -43,6 +43,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        model.onStart()
+    }
+
     override fun onResume() {
         super.onResume()
         model.onResume()

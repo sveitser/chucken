@@ -1,5 +1,7 @@
 package dev.canto
 
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -9,6 +11,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 // Keeps several devices the same through files in a place they share, after the rules proven in proofs/.
@@ -98,8 +101,14 @@ internal fun month(at: Long): String {
     return "${yoe + era * 400 + if (month <= 2) 1 else 0}-${"$month".padStart(2, '0')}"
 }
 
-/** Syncs a device. Its name [device] is random, and no other may ever have it, also not one that was set up from a backup of this one. */
-class Syncer(private val drive: Drive, private val device: String, private val cache: SyncCache, private val store: SyncStore, private val many: Int = MANY) {
+/**
+ * Syncs a device. Its name [device] is random, and no other may ever have it, also not one that was set up from a backup of this one.
+ * Merging takes a moment, so [thread] should not be that of the screen.
+ */
+class Syncer(
+    private val drive: Drive, private val device: String, private val cache: SyncCache, private val store: SyncStore,
+    private val thread: CoroutineContext = EmptyCoroutineContext, private val many: Int = MANY,
+) {
     /** What was there after the last round, or null if that is not known. */
     private var seen: Set<DriveFile>? = null
     private var there = EMPTY
@@ -108,7 +117,16 @@ class Syncer(private val drive: Drive, private val device: String, private val c
 
     /** Whether anything went either way. */
     @Throws(SyncException::class, CancellationException::class)
-    suspend fun round(): Boolean = rounds.withLock {
+    suspend fun round(): Boolean = rounds.withLock { withContext(thread) { sync(tries = 5) } }
+
+    private suspend fun sync(tries: Int): Boolean = try {
+        sync()
+    } catch (e: SyncException) {
+        // The other device is busy too.
+        if (e.problem == SyncProblem.Changed && tries > 1) sync(tries - 1) else throw e
+    }
+
+    private suspend fun sync(): Boolean {
         val files = drive.list().toSet()
         var changed = false
         if (files != seen) {
@@ -140,7 +158,7 @@ class Syncer(private val drive: Drive, private val device: String, private val c
             there = there.synced(content)
             changed = true
         }
-        changed
+        return changed
     }
 
     private suspend fun read(file: DriveFile): String {
@@ -206,15 +224,9 @@ class Syncing(private val scope: CoroutineScope, private val syncer: Syncer, pri
     suspend fun once(): Boolean {
         tell(state.copy(working = true))
         return try {
-            var changed: Boolean? = null
-            // The other device is busy too.
-            for (i in 1..5) changed = changed ?: try {
-                syncer.round()
-            } catch (e: SyncException) {
-                if (e.problem == SyncProblem.Changed && i < 5) null else throw e
-            }
+            val changed = syncer.round()
             tell(SyncState(doneAt = clock()))
-            changed!!
+            changed
         } catch (e: SyncException) {
             tell(state.copy(working = false, problem = e.problem))
             false

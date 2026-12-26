@@ -139,6 +139,11 @@ interface Strings {
     val expand: String
 
     // Backup
+    val sync: String
+    val syncDrive: String
+    val syncOff: String
+    val signInFailed: String
+    fun syncState(state: SyncState): String
     val backup: String
     val keepBackup: String
     val chooseBackup: String
@@ -352,6 +357,17 @@ private object EnglishStrings : Strings {
     override val collapse = "Collapse"
     override val expand = "Expand"
 
+    override val sync = "Sync"
+    override val syncDrive = "Sync with Google Drive"
+    override val syncOff = "Sign in once on each device, and they all have the same progress and cards, by themselves. Chucken sees only its own files."
+    override val signInFailed = "Could not sign in. Tap to try again."
+    override fun syncState(state: SyncState) = when (state.problem) {
+        SyncProblem.Offline -> "No connection. It goes on by itself."
+        SyncProblem.SignIn -> "Tap to sign in again."
+        SyncProblem.Full -> "Your Google Drive is full."
+        SyncProblem.Changed, SyncProblem.Other -> "That did not work. It tries again by itself."
+        null -> if (state.doneAt == null) "Syncing" else "Up to date"
+    }
     override val backup = "Backup"
     override val keepBackup = "Keep a backup file"
     override val chooseBackup = "Choose a place once, like Google Drive. It is updated whenever you leave the app."
@@ -558,6 +574,17 @@ private object SimplifiedStrings : Strings {
     override val collapse = "收起"
     override val expand = "展开"
 
+    override val sync = "同步"
+    override val syncDrive = "用 Google 云端硬盘同步"
+    override val syncOff = "每台设备登录一次，之后进度和卡片自动保持一致。Chucken 只能看到自己的文件。"
+    override val signInFailed = "登录失败。点按重试。"
+    override fun syncState(state: SyncState) = when (state.problem) {
+        SyncProblem.Offline -> "没有网络。恢复后自动继续。"
+        SyncProblem.SignIn -> "点按重新登录。"
+        SyncProblem.Full -> "Google 云端硬盘已满。"
+        SyncProblem.Changed, SyncProblem.Other -> "同步失败。稍后自动重试。"
+        null -> if (state.doneAt == null) "正在同步" else "已同步"
+    }
     override val backup = "备份"
     override val keepBackup = "保存备份文件"
     override val chooseBackup = "只需选一次位置，例如 Google 云端硬盘。每次离开应用时都会更新。"
@@ -764,6 +791,17 @@ private object TraditionalStrings : Strings {
     override val collapse = "收起"
     override val expand = "展開"
 
+    override val sync = "同步"
+    override val syncDrive = "用 Google 雲端硬碟同步"
+    override val syncOff = "每部裝置登入一次，之後進度和卡片自動保持一致。Chucken 只能看到自己的檔案。"
+    override val signInFailed = "登入失敗。點按重試。"
+    override fun syncState(state: SyncState) = when (state.problem) {
+        SyncProblem.Offline -> "沒有網絡。恢復後自動繼續。"
+        SyncProblem.SignIn -> "點按重新登入。"
+        SyncProblem.Full -> "Google 雲端硬碟已滿。"
+        SyncProblem.Changed, SyncProblem.Other -> "同步失敗。稍後自動重試。"
+        null -> if (state.doneAt == null) "正在同步" else "已同步"
+    }
     override val backup = "備份"
     override val keepBackup = "保存備份檔案"
     override val chooseBackup = "只需選一次位置，例如 Google 雲端硬碟。每次離開應用程式時都會更新。"

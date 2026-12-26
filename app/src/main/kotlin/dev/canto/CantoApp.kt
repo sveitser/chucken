@@ -12,9 +12,14 @@ class CantoApp : Application() {
 
     val recordings by lazy { Recordings.open(this, scope) }
 
+    private val store by lazy { SettingsStore(this) }
+
+    val progress by lazy { Progress(database.dao(), store, MainScope()) }
+
+    val sync by lazy { PhoneSync(this, progress, MainScope()) }
+
     val road by lazy {
         val speaker = Speaker(this)
-        val store = SettingsStore(this)
         Road(
             MainScope(), { store.settings.first() },
             { card, lang, settings ->

@@ -29,11 +29,27 @@ interface CantoDao {
     @Insert
     suspend fun log(answer: Answer)
 
-    @Query(
-        "UPDATE Answer SET undone = 1 WHERE id = " +
-            "(SELECT MAX(id) FROM Answer WHERE cardKey = :key AND front = :front AND undone = 0)"
-    )
-    suspend fun undoLast(key: String, front: Lang)
+    @Query("UPDATE Answer SET undone = 1 WHERE cardKey = :key AND front = :front AND at = :at")
+    suspend fun undo(key: String, front: Lang, at: Long)
+
+    @Query("UPDATE Answer SET undone = 1 WHERE id IN (:ids)")
+    suspend fun undo(ids: List<Long>)
+
+    @Upsert
+    suspend fun save(reviews: List<Review>, cards: List<UserCard>)
+
+    @Delete
+    suspend fun delete(reviews: List<Review>, cards: List<UserCard>)
+
+    /** All or nothing. */
+    @Transaction
+    suspend fun change(it: Changes) {
+        delete(it.noReviews, it.noCards)
+        save(it.reviews, it.cards)
+        insert(emptyList(), emptyList(), it.answers)
+        // SQLite takes only so many at once.
+        it.undone.map { answer -> answer.id }.chunked(500).forEach { ids -> undo(ids) }
+    }
 
     @Upsert
     suspend fun save(review: Review)

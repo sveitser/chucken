@@ -71,7 +71,7 @@ private class FakeCache : SyncCache {
 /** Does not take what was merged before the last change, as the apps do not. */
 private class Device(name: String, drive: Drive, val phone: Phone, many: Int = MANY) : SyncStore {
     private var last: Backup? = null
-    val syncer = Syncer(drive, name, FakeCache(), this, many)
+    val syncer = Syncer(drive, name, FakeCache(), this, many = many)
     override suspend fun read() = phone.backup.also { last = it; delay(3) }
     override suspend fun take(old: Backup, new: Backup): Boolean {
         delay(3)

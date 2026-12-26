@@ -7,7 +7,7 @@ private val SHIFTS = listOf(7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 1
 private val SINES = IntArray(64) { (abs(sin(it + 1.0)) * 4_294_967_296.0).toLong().toInt() }
 
 /** Of the text in UTF-8, as Drive says it of a file. RFC 1321. Only to tell whether something changed. */
-internal fun md5(text: String): String {
+fun md5(text: String): String {
     val bytes = text.encodeToByteArray()
     val padded = bytes.copyOf((bytes.size + 8) / 64 * 64 + 64)
     padded[bytes.size] = 0x80.toByte()

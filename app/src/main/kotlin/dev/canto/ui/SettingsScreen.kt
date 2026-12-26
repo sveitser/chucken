@@ -79,6 +79,7 @@ fun SettingsScreen(
     onShareProblems: () -> Unit,
     onClearProblems: () -> Unit,
     onBack: () -> Unit,
+    sync: @Composable () -> Unit,
     backup: @Composable () -> Unit,
 ) {
     Scaffold(topBar = {
@@ -91,6 +92,7 @@ fun SettingsScreen(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(insets).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            sync()
             Group(strings.voice) {
                 SwitchRow(strings.recorded, settings.recordings) { v -> onChange { it.copy(recordings = v) } }
                 if (settings.recordings) {

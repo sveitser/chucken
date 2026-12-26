@@ -1,0 +1,10 @@
+- Workflow: push to `main`. That also deploys the web app.
+- Features go in all three: `app` (Android), `ios`, `web`. Logic goes in `shared/src/commonMain`.
+- Run Gradle as `nix develop -c gradle …`, as only that has the Android SDK. If Maven Central answers 429, swap it in an init script outside the repo for `https://maven-central.storage-download.googleapis.com/maven2/`.
+- Test: `gradle testDebugUnitTest :shared:jvmTest :shared:jsNodeTest`. Look: `gradle recordRoborazziDebug`, then `tools/screens.py`.
+- iOS on Linux: only `gradle :shared:compileKotlinIosArm64`. Swift needs the `ios.yml` workflow, started by hand.
+- UI text is in English, 简体 and 繁體: `Strings.kt` (Android, web) and `Localizable.xcstrings` (iOS).
+- A new setting also goes in `Stored.kt` and `ios/Canto/Kotlin.swift`.
+- Stored on phones, so never rename: card ids, enum names, backup fields.
+- Release: raise `versionName` and `versionCode`, add to `CHANGELOG.md`, start `release.yml` by hand.
+- Colours and layout: `design/README.md`.

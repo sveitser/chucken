@@ -2,11 +2,13 @@ package dev.canto.web
 
 import dev.canto.CardFont
 import dev.canto.DayStats
+import dev.canto.GoogleClients
 import dev.canto.Interface
 import dev.canto.Lang
 import dev.canto.Settings
 import dev.canto.Stats
 import dev.canto.Study
+import dev.canto.SyncProblem
 import dev.canto.ThemeMode
 import dev.canto.accents
 import kotlin.js.Date
@@ -162,6 +164,14 @@ private fun Model.toneTime(): HTMLElement {
     return div("setting", span("grow", strings.toneSeconds), says, slider)
 }
 
+/** Tapped, it asks you to sign in, unless you are. */
+private fun Model.syncRow(): HTMLElement {
+    val state = sync.state
+    val text = span("grow", strings.syncDrive, div("small soft", if (state == null) strings.syncOff else strings.syncState(state)))
+    val signIn = if (state == null || state.problem == SyncProblem.SignIn) button("option", "sync-on", strings.signIn) { sync.turnOn() } else null
+    return div("setting", text, div("options", signIn, if (state == null) null else button("option", "sync-off", strings.stop) { sync.turnOff() }))
+}
+
 fun Model.settingsPage(): HTMLElement {
     fun group(title: String, vararg rows: Any?) = node("section", "tile", node("h2", "", title), *rows)
     fun <T> choice(title: String, options: List<T>, selected: T, label: (T) -> String, set: Settings.(T) -> Settings) = div(
@@ -177,6 +187,7 @@ fun Model.settingsPage(): HTMLElement {
     val s = settings
     return div(
         "screen", bar(node("h1", "", strings.settings)),
+        if (sync.state != null || GoogleClients.WEB.isNotEmpty()) group(strings.sync, syncRow()) else null,
         group(
             strings.appearance,
             choice(strings.language, Interface.entries, s.language, Interface::label) { copy(language = it) },

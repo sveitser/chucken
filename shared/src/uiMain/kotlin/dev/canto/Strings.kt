@@ -143,6 +143,9 @@ interface Strings {
     val syncDrive: String
     val syncOff: String
     val signInFailed: String
+    val signIn: String
+    /** The browser refuses to store more. */
+    val notSaved: String
     fun syncState(state: SyncState): String
     val backup: String
     val keepBackup: String
@@ -361,6 +364,8 @@ private object EnglishStrings : Strings {
     override val syncDrive = "Sync with Google Drive"
     override val syncOff = "Sign in once on each device, and they all have the same progress and cards, by themselves. Chucken sees only its own files."
     override val signInFailed = "Could not sign in. Tap to try again."
+    override val signIn = "Sign in"
+    override val notSaved = "This browser cannot store your answers. Free some space, or they are gone when you close this page."
     override fun syncState(state: SyncState) = when (state.problem) {
         SyncProblem.Offline -> "No connection. It goes on by itself."
         SyncProblem.SignIn -> "Tap to sign in again."
@@ -578,6 +583,8 @@ private object SimplifiedStrings : Strings {
     override val syncDrive = "用 Google 云端硬盘同步"
     override val syncOff = "每台设备登录一次，之后进度和卡片自动保持一致。Chucken 只能看到自己的文件。"
     override val signInFailed = "登录失败。点按重试。"
+    override val signIn = "登录"
+    override val notSaved = "浏览器无法保存你的答案。请清理空间，否则关闭页面后答案会丢失。"
     override fun syncState(state: SyncState) = when (state.problem) {
         SyncProblem.Offline -> "没有网络。恢复后自动继续。"
         SyncProblem.SignIn -> "点按重新登录。"
@@ -795,6 +802,8 @@ private object TraditionalStrings : Strings {
     override val syncDrive = "用 Google 雲端硬碟同步"
     override val syncOff = "每部裝置登入一次，之後進度和卡片自動保持一致。Chucken 只能看到自己的檔案。"
     override val signInFailed = "登入失敗。點按重試。"
+    override val signIn = "登入"
+    override val notSaved = "瀏覽器無法儲存你的答案。請清理空間，否則關閉頁面後答案會遺失。"
     override fun syncState(state: SyncState) = when (state.problem) {
         SyncProblem.Offline -> "沒有網絡。恢復後自動繼續。"
         SyncProblem.SignIn -> "點按重新登入。"

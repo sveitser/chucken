@@ -18,6 +18,7 @@ private var model: Model? = null
 private val darkness = window.matchMedia("(prefers-color-scheme: dark)")
 
 fun main() {
+    SignIn.back()
     val scope = MainScope()
     scope.launch {
         val model = Model.load(scope, ::draw, ::showSpeaking)
@@ -27,6 +28,7 @@ fun main() {
         window.addEventListener("hashchange", { model.open() })
         darkness.addListener { draw() }
         model.open()
+        model.sync.begin()
     }
 }
 
@@ -45,6 +47,7 @@ private fun Model.open() {
     window.scrollTo(0.0, 0.0)
     if (place == "study") startStudy()
     if (place == "tones") startTones()
+    if (place.isEmpty()) sync.renew()
 }
 
 /** Draws the page anew. They are small, and nothing on them needs to survive. */

@@ -194,7 +194,7 @@ class Syncing(private val scope: CoroutineScope, private val syncer: Syncer, pri
     fun start() {
         if (job?.isActive == true) return
         job = scope.launch {
-            var lively = LIVELY
+            var lively = 0
             var failures = 0
             while (true) {
                 val changed = once()

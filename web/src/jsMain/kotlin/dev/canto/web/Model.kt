@@ -14,11 +14,15 @@ import dev.canto.Road
 import dev.canto.Settings
 import dev.canto.Stats
 import dev.canto.Stored
+import dev.canto.SyncStore
 import dev.canto.Study
 import dev.canto.Topic
 import dev.canto.Word
+import dev.canto.changesTo
 import dev.canto.strings
 import dev.canto.studyDay
+import dev.canto.synced
+import dev.canto.upgraded
 import dev.canto.with
 import kotlin.js.Date
 import kotlinx.browser.localStorage
@@ -35,16 +39,22 @@ import kotlinx.coroutines.launch
 /** Everything behind the pages. What is yours stays in this browser, in the format of the apps' backup file. */
 class Model private constructor(
     private val scope: CoroutineScope,
+    private val shelf: Shelf,
+    found: String?,
     private val deck: List<Card>,
     clips: List<Clip>,
     private val frequency: Frequency,
     private val onChange: () -> Unit,
     onSpeaking: (Lang?) -> Unit,
 ) {
-    private var saved = Backup(emptyList(), emptyList(), emptyList(), emptyMap())
+    private var saved = Backup(emptyList(), emptyList(), emptyList(), emptyMap()).upgraded()
+
+    /** Your own cards come first. They are made in the apps. */
+    private val cards get() = saved.cards.sortedByDescending { it.id }.map { it.toCard() } + deck
     /** The rules. Only [act] changes it. */
     private var study = Study.empty()
     private var toneEnd: Job? = null
+    private val tabs = js("new BroadcastChannel('chucken')")
 
     var settings = Settings()
         private set
@@ -59,16 +69,17 @@ class Model private constructor(
     val road = Road(scope, { settings }, { card, lang, settings -> sound.say(card, lang, settings) }, sound::stop)
 
     init {
-        val found = localStorage.getItem(SAVED)?.let { text ->
+        val backup = found?.let { text ->
             runCatching { Backup.parse(text) }.onFailure {
                 console.error("Cannot read what is saved: ${it.message}")
-                localStorage.setItem("$SAVED-unread", text)
+                shelf.put("$SAVED-unread", text)
             }.getOrNull()
         }
-        saved = found ?: saved.copy(settings = Stored().with(Settings(language = browserLanguage())).values)
+        saved = backup?.upgraded() ?: saved.copy(settings = Stored().with(Settings(language = browserLanguage())).values)
         val stored = Stored(saved.settings)
         settings = stored.settings
-        study = study.load(deck, saved.reviews, stored, now()).study
+        study = study.load(cards, saved.reviews, stored, now()).study
+        tabs.onmessage = { scope.launch { meet() } }
         scope.launch {
             road.state.collect { state ->
                 // The next one is fetched while this one plays.
@@ -89,7 +100,31 @@ class Model private constructor(
 
     private fun keep(new: Backup) {
         saved = new
-        localStorage.setItem(SAVED, new.toJson())
+        shelf.put(SAVED, new.toJson()).then({ tabs.postMessage("") }, { failure ->
+            console.error("Cannot save", failure)
+            window.alert(strings.notSaved)
+        })
+        sync.changed()
+    }
+
+    private suspend fun take(old: Backup, new: Backup): Boolean {
+        if (saved !== old) return false
+        keep(new)
+        act { it.load(cards, new.reviews, Stored(new.settings), now()) }
+        return true
+    }
+
+    val sync = WebSync(scope, object : SyncStore {
+        override suspend fun read() = saved
+        override suspend fun take(old: Backup, new: Backup) = this@Model.take(old, new)
+    }, onChange)
+
+    /** Another tab has saved something, which would be lost with the next thing saved here. */
+    private suspend fun meet() {
+        do {
+            val old = saved
+            val new = old.synced(Backup.parse(shelf.get(SAVED) ?: return))
+        } while (!old.changesTo(new).isEmpty && !take(old, new))
     }
 
     private fun now() = Now(at = Date.now().toLong(), ticks = window.performance.now().toLong(), day = today())
@@ -167,7 +202,7 @@ class Model private constructor(
 
     suspend fun words(card: Card): List<Word> = dictionary.await().words(card)
 
-    fun stats() = Stats.of(deck, saved.reviews, saved.answers, frequency, today())
+    fun stats() = Stats.of(cards, saved.reviews, saved.answers, frequency, today())
 
     companion object {
         private const val SAVED = "chucken"
@@ -177,7 +212,10 @@ class Model private constructor(
         suspend fun load(scope: CoroutineScope, onChange: () -> Unit, onSpeaking: (Lang?) -> Unit): Model = coroutineScope {
             val (deck, clips, frequency) = listOf("deck", "sources", "frequency")
                 .map { async { window.fetch("$it.txt").await().text().await().lineSequence() } }.map { it.await() }
-            Model(scope, Deck.parse(deck), Clip.parse(clips), Frequency.parse(frequency.filter { it.isNotEmpty() }), onChange, onSpeaking)
+            val shelf = Shelf.open()
+            // Up to 1.18 it was in localStorage, where it stays as it was.
+            val saved = shelf.get(SAVED) ?: localStorage.getItem(SAVED)
+            Model(scope, shelf, saved, Deck.parse(deck), Clip.parse(clips), Frequency.parse(frequency.filter { it.isNotEmpty() }), onChange, onSpeaking)
         }
     }
 }

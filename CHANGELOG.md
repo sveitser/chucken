@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.16.0
+
+- Share a card as a picture, to ask somebody about it. The button is above the card once the answer shows.
+
 ## 1.15.0
 
 - Study one topic: swearing, food, phone calls and 20 more. Choose it on the home page. On the road plays it too.

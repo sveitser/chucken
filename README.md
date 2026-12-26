@@ -17,6 +17,7 @@ Chicken + duck, after 雞同鴨講, "a chicken talking to a duck".
 - Topics to pick from, like swearing, food or phone calls
 - Real recordings, downloaded in the app
 - Characters coloured by tone, and a dictionary one tap away
+- Cards to share as a picture, to ask a friend about them
 - Hands-free listening on the road
 - In English, 简体 and 繁體
 

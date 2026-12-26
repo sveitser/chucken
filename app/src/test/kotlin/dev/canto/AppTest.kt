@@ -1,5 +1,9 @@
 package dev.canto
 
+import android.content.Intent
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.net.Uri
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -7,6 +11,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -18,6 +23,8 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.core.content.IntentCompat
+import androidx.core.graphics.createBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -35,6 +42,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowMediaPlayer
 
 /** The whole app against a real database, driven the way a person would. */
@@ -158,6 +166,31 @@ class AppTest {
         // The answer taken back stays in the log, marked.
         assertEquals(listOf(true to true, false to false), answers().map { it.knew to it.undone })
         assertTrue(answers().all { it.at > 0 && it.totalMillis >= it.revealMillis })
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun sharesTheAnswerAsAPicture() {
+        startStudy()
+        compose.onNodeWithContentDescription("Share as a picture").assertIsNotEnabled()
+        compose.onNodeWithText("Show meaning").performClick()
+        // The picture is of what was drawn, and nothing draws here by itself.
+        compose.waitForIdle()
+        compose.runOnUiThread { compose.activity.window.decorView.let { it.draw(Canvas(createBitmap(it.width, it.height))) } }
+        compose.onNodeWithContentDescription("Share as a picture").performClick()
+        val app = ApplicationProvider.getApplicationContext<CantoApp>()
+        var chooser: Intent? = null
+        compose.waitUntil(10_000) { chooser = shadowOf(app).nextStartedActivity ?: chooser; chooser != null }
+        val send = IntentCompat.getParcelableExtra(chooser!!, Intent.EXTRA_INTENT, Intent::class.java)!!
+        assertEquals("image/png", send.type)
+        val picture = IntentCompat.getParcelableExtra(send, Intent.EXTRA_STREAM, Uri::class.java)!!
+        val bytes = app.contentResolver.openInputStream(picture)!!.use { it.readBytes() }
+        File("build/screens").mkdirs()
+        File("build/screens/shared.png").writeBytes(bytes)
+        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        // Pink at the top and cyan at the bottom.
+        val colors = listOf(0.15f, 0.8f).map { bitmap.getPixel(bitmap.width / 12, (bitmap.height * it).toInt()) }
+        assertEquals(listOf(0xFFFFC4EA.toInt(), 0xFFA8F4FF.toInt()), colors)
     }
 
     /** As after a day of many cards and an app update that dropped them: more met today than the daily amount. */

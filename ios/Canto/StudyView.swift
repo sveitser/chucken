@@ -4,6 +4,7 @@ struct StudyView: View {
     @Environment(AppModel.self) private var app
     @State private var tapped: Tapped?
     @State private var reporting: Card?
+    @Environment(\.colorScheme) private var scheme
     /// Counted to feel each grade.
     @State private var ticks = 0
     @State private var crosses = 0
@@ -71,6 +72,10 @@ struct StudyView: View {
             Button(reported ? "Mark What Is Wrong" : "Report a Problem", systemImage: "flag") {
                 app.report(card)
                 reporting = card
+            }
+            // Only with the answer, as it is there to be asked about.
+            if app.study.revealed, let front = app.study.session?.front {
+                ShareLink("Share as a Picture", item: CardPicture(card: card, front: front, scheme: scheme, app: app), preview: SharePreview(card.cantonese))
             }
             Button("Remove from Deck", systemImage: "minus.circle", role: .destructive) { app.study.remove() }
         }

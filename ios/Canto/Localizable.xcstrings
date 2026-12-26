@@ -1902,6 +1902,22 @@
         }
       }
     },
+    "Share as a Picture" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享图片"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享圖片"
+          }
+        }
+      }
+    },
     "Shopping" : {
       "localizations" : {
         "zh-Hans" : {

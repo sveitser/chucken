@@ -45,6 +45,7 @@ interface Strings {
     val undo: String
     val markWrong: String
     val report: String
+    val share: String
     val remove: String
     val tapWrong: String
     val voice: String
@@ -247,6 +248,7 @@ private object EnglishStrings : Strings {
     override val undo = "Undo last grade"
     override val markWrong = "Mark what is wrong"
     override val report = "Report a problem"
+    override val share = "Share as a picture"
     override val remove = "Remove from deck"
     override val tapWrong = "Tap what's wrong"
     override val voice = "Voice"
@@ -441,6 +443,7 @@ private object SimplifiedStrings : Strings {
     override val undo = "撤销上一次评分"
     override val markWrong = "标出哪里有错"
     override val report = "报告问题"
+    override val share = "分享图片"
     override val remove = "移出卡组"
     override val tapWrong = "点按有错的地方"
     override val voice = "语音"
@@ -635,6 +638,7 @@ private object TraditionalStrings : Strings {
     override val undo = "復原上一次評分"
     override val markWrong = "標出哪裏有錯"
     override val report = "回報問題"
+    override val share = "分享圖片"
     override val remove = "移出卡組"
     override val tapWrong = "點按有錯的地方"
     override val voice = "語音"

@@ -44,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isUnspecified
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -73,6 +75,7 @@ import dev.canto.Session
 import dev.canto.Settings
 import dev.canto.SpeechState
 import dev.canto.StudyState
+import kotlinx.coroutines.launch
 
 private val ENGLISH = Part(Field.English)
 private val MANDARIN = Part(Field.Mandarin)
@@ -106,8 +109,13 @@ fun StudyScreen(
         // The syllable that was tapped to look it up.
         var tapped by rememberSaveable(session.current?.key) { mutableStateOf<Int?>(null) }
         var marking by rememberSaveable(session.current?.key, session.done, session.queue.size) { mutableStateOf(false) }
+        val picture = rememberGraphicsLayer()
+        val context = LocalContext.current
+        val scope = rememberCoroutineScope()
         Column(Modifier.safeDrawingPadding().padding(bottom = 8.dp)) {
-            TopBar(session, study.canUndo, onUndo, session.current?.let { it.key in problems }, {
+            // Only with the answer, as it is there to be asked about.
+            val onShare = { scope.launch { share(context, picture) }; Unit }.takeIf { study.revealed }
+            TopBar(session, study.canUndo, onUndo, onShare, session.current?.let { it.key in problems }, {
                 session.current?.let { if (it.key !in problems) onReport(it) }
                 marking = !marking
             }, onRemove, onBack)
@@ -123,7 +131,9 @@ fun StudyScreen(
                     Column {
                         key(card.key, session.done, session.queue.size) {
                             // Not before the answer shows, as it would give it away.
-                            CardPanels(card, session.front, study.revealed, speech, settings, onSpeak, marks, text, fit) { tapped = it }
+                            Box(Modifier.pictured(picture, MaterialTheme.colorScheme.surface)) {
+                                CardPanels(card, session.front, study.revealed, speech, settings, onSpeak, marks, text, fit) { tapped = it }
+                            }
                         }
                         Column(Modifier.weight(1f)) {
                             if (marks != null) MarkBar(marks) { marking = false; onTakeBack(card) }
@@ -142,6 +152,8 @@ private fun TopBar(
     session: Session,
     canUndo: Boolean,
     onUndo: () -> Unit,
+    /** Null while there is no answer to show. */
+    onShare: (() -> Unit)?,
     /** Whether the card on screen was reported, or null without one. */
     reported: Boolean?,
     onProblem: () -> Unit,
@@ -173,6 +185,7 @@ private fun TopBar(
                     if (reported) Icon(Icons.Flagged, strings.markWrong, tint = MaterialTheme.colorScheme.error)
                     else Icon(Icons.Flag, strings.report)
                 }
+                IconButton({ onShare?.invoke() }, enabled = onShare != null) { Icon(Icons.Share, strings.share) }
                 IconButton(onRemove) { Icon(Icons.Remove, strings.remove) }
             }
         }

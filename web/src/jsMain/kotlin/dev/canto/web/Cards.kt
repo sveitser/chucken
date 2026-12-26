@@ -25,9 +25,11 @@ fun Model.studyPage(): HTMLElement {
         if (moreNew) button("wide primary", "more", strings.learnMore(Model.MORE)) { learnMore(); startStudy() } else null,
         button("wide", "stats", strings.seeStats) { go("stats") },
     )
+    // Only with the answer, as it is there to be asked about.
+    val share = button("round", "share", Icon.Share(), label = strings.share, setUp = { if (!revealed) setAttribute("disabled", "") }) { share(card) }
     val progress = div("progress", div { style.width = "${100.0 * session.done / (session.done + left)}%" })
     return div(
-        "screen", bar(progress, span("soft", strings.leftToday(left)), undo),
+        "screen", bar(progress, span("soft", strings.leftToday(left)), undo, share),
         panels(card, session.front, revealed, onLookUp = { lookUp(card, it) }) { play(card, it) },
         if (revealed) {
             val days = (session.grade(true).run { dueDay - lastDay }).toInt()

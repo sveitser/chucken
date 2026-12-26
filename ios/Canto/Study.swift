@@ -22,12 +22,15 @@ import Observation
     @ObservationIgnored private var revealedAt = ContinuousClock.now
     @ObservationIgnored private var plays: Int32 = 0
 
+    /// Cards graded since the last question about a tone.
+    @ObservationIgnored private var sinceTone: Int32 = 0
+
     static let more: Int32 = 10
 
     init(_ app: AppModel) { self.app = app }
 
     var card: Card? { session?.current }
-    var canUndo: Bool { !history.isEmpty }
+    var canUndo: Bool { !history.isEmpty && !app.tones.mixed }
 
     /// New cards still unseen, so "learn more" makes sense.
     var moreNew: Bool {
@@ -80,7 +83,7 @@ import Observation
     }
 
     func reveal() {
-        guard card != nil, !revealed else { return }
+        guard card != nil, !revealed, !app.tones.mixed else { return }
         revealed = true
         revealedAt = .now
         autoSpeak(app.settings.front.other)
@@ -116,11 +119,26 @@ import Observation
         session = next
         startTurn()
         app.speaker.stop()
+        if !removal, app.settings.mixTones {
+            sinceTone += 1
+            if sinceTone >= TonePractice.companion.EVERY {
+                sinceTone = 0
+                app.tones.start(mixed: true)
+                if app.tones.mixed { return }
+            }
+        }
         autoSpeak(next.front)
     }
 
+    /// After a question about a tone.
+    func goOn() {
+        app.speaker.stop()
+        startLook()
+        if let session { autoSpeak(session.front) }
+    }
+
     func undo() {
-        guard let step = history.popLast(), let key = step.session.current?.key else { return }
+        guard canUndo, let step = history.popLast(), let key = step.session.current?.key else { return }
         app.speaker.stop()
         session = step.session
         startTurn()

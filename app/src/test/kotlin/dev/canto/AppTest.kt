@@ -144,6 +144,63 @@ class AppTest {
         waitFor("All topics")
     }
 
+    private val model get() = ViewModelProvider(compose.activity)[CantoViewModel::class.java]
+
+    private fun changeSettings(change: (Settings) -> Settings) {
+        runBlocking { SettingsStore(ApplicationProvider.getApplicationContext<CantoApp>()).update(change) }
+        compose.waitUntil(5_000) { model.settings.value == runBlocking { SettingsStore(ApplicationProvider.getApplicationContext<CantoApp>()).settings.first() } }
+    }
+
+    /** Chooses a tone for the question on screen, the right one or another, and says which question it was. */
+    private fun answerTone(knew: Boolean): ToneQuestion {
+        compose.waitUntil(10_000) { model.tones.value?.let { it.question != null && it.picked == null } == true }
+        val question = model.tones.value!!.question!!
+        compose.onNodeWithText("Which tone is ${question.character}?").assertIsDisplayed()
+        compose.onNodeWithText(question.option(if (knew) question.tone else question.tone % 6 + 1, false)).performClick()
+        return question
+    }
+
+    @Test
+    fun asksForTonesAndGoesOnByItself() {
+        changeSettings { it.copy(toneSeconds = 0.5f) }
+        waitFor("Tones")
+        compose.onNodeWithText("Tones").performClick()
+        val one = answerTone(knew = true)
+        waitFor("1 of 1 right")
+        val two = answerTone(knew = false)
+        waitFor("1 of 2 right")
+        assertTrue(one.key != two.key)
+        compose.waitUntil(5_000) { reviews().size == 2 && answers().size == 2 }
+        assertEquals(mapOf(one.key to true, two.key to false), answers().associate { it.cardKey to it.knew })
+        assertEquals(studyDay(), reviews().single { it.cardKey == two.key }.dueDay)
+        back()
+        // None of today's new cards are used up.
+        waitFor("answers today")
+        compose.onNodeWithText("10 new").assertIsDisplayed()
+        assertEquals(null, model.tones.value)
+    }
+
+    @Test
+    fun mixesTonesIntoStudying() {
+        changeSettings { it.copy(mixTones = true, toneSeconds = 0.5f) }
+        startStudy()
+        repeat(2) {
+            repeat(3) {
+                compose.waitUntil(5_000) { !model.study.value.asking }
+                compose.onNodeWithText("Show meaning").performClick()
+                compose.onNodeWithContentDescription("Tick, I knew it").performClick()
+            }
+            waitFor("${7 - 3 * it} left")
+            answerTone(knew = true)
+            waitFor("Show meaning")
+        }
+        compose.waitUntil(5_000) { answers().size == 8 }
+        assertEquals(2, answers().count { ToneQuestion.isTone(it.cardKey) })
+        // Undo takes back the card, not the tone.
+        compose.onNodeWithContentDescription("Undo last grade").performClick()
+        compose.waitUntil(5_000) { answers().single { it.undone }.cardKey == order[5].key }
+    }
+
     @Test
     fun gradesUndoesAndRemembers() {
         startStudy()

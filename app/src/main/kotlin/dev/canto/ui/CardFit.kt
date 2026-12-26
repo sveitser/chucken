@@ -24,6 +24,7 @@ import dev.canto.Card
 import dev.canto.Lang
 import dev.canto.Romanization
 import dev.canto.Settings
+import dev.canto.ToneQuestion
 import kotlin.math.ceil
 
 /** Between the two panels. */
@@ -41,14 +42,14 @@ internal data class Sizes(val glyph: Dp, val text: Float, val pad: Dp, val gap: 
 /** How tall the panels and the strip are and what goes on them, so that the whole card shows at once. */
 internal data class Fit(val panels: Dp, val strip: Dp, val front: Sizes, val lead: Sizes, val answer: Sizes)
 
-/** Fits a card into [width] by [usual], or up to [most] for a long one. */
+/** Fits a card into [width] by [usual], or up to [most] for a long one. A tone [asked] for takes the same room before and after the answer. */
 @Composable
-internal fun rememberCardText(card: Card, settings: Settings, front: Lang, width: Dp, usual: Dp, most: Dp): Pair<CardText, Fit> {
+internal fun rememberCardText(card: Card, settings: Settings, front: Lang, width: Dp, usual: Dp, most: Dp, asked: ToneQuestion? = null): Pair<CardText, Fit> {
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val density = LocalDensity.current
     val type = MaterialTheme.typography
-    return remember(card, settings.font, settings.yale, settings.toneColors, settings.traditionalMandarin, settings.english, settings.mandarin, front, width, usual, most, density, type) {
-        val text = CardText(card, settings, width, measurer, density, type)
+    return remember(card, settings.font, settings.yale, settings.toneColors, settings.traditionalMandarin, settings.english, settings.mandarin, front, width, usual, most, density, type, asked) {
+        val text = CardText(card, settings, width, measurer, density, type, asked)
         text to text.fit(front, usual, most)
     }
 }
@@ -61,12 +62,14 @@ internal class CardText(
     private val measurer: TextMeasurer,
     private val density: Density,
     private val type: Typography,
+    val asked: ToneQuestion? = null,
 ) {
     /** The phone's font scale. Enlarged text has further to shrink before it is hard to read. */
     private val large = density.fontScale.coerceAtLeast(1f)
     private val steps = listOf(1f, 0.9f, 0.8f, 0.7f, 0.6f, 0.5f, 0.42f, 0.34f).filter { it >= 0.5f || it * large >= 0.5f }
 
     val syllables = Romanization.align(card.cantonese, card.jyutping, settings.yale)
+    val yale = settings.yale
     val jyutping = Romanization.show(card.jyutping, settings.yale)
     private val characters = card.mandarin(settings)
     val tones = if (settings.toneColors) Romanization.tones(card.cantonese, card.jyutping) else null
@@ -76,10 +79,11 @@ internal class CardText(
     private val mandarin = hanStyle(settings.font, if (characters === card.simplified) MAINLAND else TAIWAN).copy(lineBreak = LineBreak.Heading)
 
     /** Widths per dp of character size, or of reading size. */
-    private val cells = syllables?.map { s ->
+    private val cells = syllables?.mapIndexed { i, s ->
         val latin = s.reading.isEmpty()
         val style = if (latin) character(100.dp) else TextStyle(fontSize = fixed(100.dp), fontWeight = FontWeight.Medium)
-        latin to with(density) { measurer.measure(if (latin) s.text else s.reading, style, softWrap = false).size.width.toDp() } / 100.dp
+        val texts = listOfNotNull(if (latin) s.text else s.reading, asked?.takeIf { it.at == i }?.open(settings.yale))
+        latin to with(density) { texts.maxOf { measurer.measure(it, style, softWrap = false).size.width }.toDp() } / 100.dp
     }
 
     /** Characters are sized to the panel, so they ignore the phone's font scale. */

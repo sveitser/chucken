@@ -8,6 +8,8 @@ struct CardPanels: View {
     let onPlay: (Lang) -> Void
     /// Given the syllable tapped, once the answer shows.
     var onLookUp: ((Int) -> Void)?
+    /// Asks for a tone, which does not show until one is chosen.
+    var practice: TonePractice?
 
     @Environment(AppModel.self) private var app
 
@@ -20,13 +22,15 @@ struct CardPanels: View {
         }
     }
 
+    private var told: Bool { practice == nil || practice?.picked != nil }
+
     private func panel(_ lang: Lang) -> some View {
         let settings = app.settings
         let speaks = settings.speaks(lang: lang)
         let speaking = app.speaker.speaking?.side == lang
         return VStack(alignment: .leading, spacing: 14) {
             if lang == .cantonese {
-                CantoneseText(card: card, settings: settings, onLookUp: revealed ? onLookUp : nil)
+                CantoneseText(card: card, settings: settings, onLookUp: revealed ? onLookUp : nil, asked: practice?.question, told: told)
             } else {
                 MandarinText(card: card, settings: settings)
             }
@@ -47,7 +51,7 @@ struct CardPanels: View {
         .foregroundStyle(settings.look.ink(lang))
         .background(settings.look.panel(lang), in: .rect(cornerRadius: 28))
         .contentShape(.rect(cornerRadius: 28))
-        .contextMenu { CopyButtons(texts: card.texts(lang: lang, settings: settings)) }
+        .contextMenu { CopyButtons(texts: told ? card.texts(lang: lang, settings: settings) : [card.cantonese]) }
         .onTapGesture { if speaks { onPlay(lang) } }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(lang.name)
@@ -74,17 +78,30 @@ struct CantoneseText: View {
     let card: Card
     let settings: Settings
     let onLookUp: ((Int) -> Void)?
+    var asked: ToneQuestion?
+    var told = true
+
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let size = characterSize(card.cantonese.count, of: [60, 46, 38, 32])
         if let syllables = Romanization.shared.align(text: card.cantonese, jyutping: card.jyutping, yale: false) {
             Flow {
                 ForEach(Array(syllables.enumerated()), id: \.offset) { i, syllable in
+                    let reading = Romanization.shared.show(jyutping: syllable.reading, yale: settings.yale)
+                    let asked = asked.flatMap { Int($0.at) == i ? $0 : nil }
+                    let open = told ? nil : asked?.open(yale: settings.yale)
                     VStack(spacing: 2) {
-                        Text(Tone.cantonese(syllable.text, syllable.reading, settings)).font(settings.font.han(size))
-                        Text(Romanization.shared.show(jyutping: syllable.reading, yale: settings.yale)).font(size > 40 ? .body : .subheadline).fontWeight(.medium)
+                        Text(open == nil ? Tone.cantonese(syllable.text, syllable.reading, settings) : AttributedString(syllable.text)).font(settings.font.han(size))
+                        // As wide before the answer as after it, so that nothing moves.
+                        ZStack {
+                            Text(open ?? reading)
+                            if let asked { Text(told ? asked.open(yale: settings.yale) : reading).hidden() }
+                        }
+                        .font(size > 40 ? .body : .subheadline).fontWeight(.medium)
                     }
                     .fixedSize()
+                    .background { if asked != nil { RoundedRectangle(cornerRadius: 12).fill(ground).padding(-4) } }
                     .contentShape(.rect)
                     // Letters are not in the dictionary. Tapping those still plays.
                     .gesture(TapGesture().onEnded { onLookUp?(i) }, isEnabled: onLookUp != nil && !syllable.reading.isEmpty)
@@ -96,6 +113,12 @@ struct CantoneseText: View {
             Text(card.cantonese).font(settings.font.han(size))
             Text(Romanization.shared.show(jyutping: card.jyutping, yale: settings.yale)).font(.title3)
         }
+    }
+
+    /// Marks the character asked for. Once told, its colour is easy to read on it.
+    private var ground: Color {
+        if !told { return settings.look.cantoneseInk.opacity(0.14) }
+        return scheme == .dark ? .black.opacity(0.35) : .white.opacity(0.55)
     }
 }
 

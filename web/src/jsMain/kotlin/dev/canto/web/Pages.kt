@@ -12,6 +12,7 @@ import kotlin.js.Date
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import org.w3c.dom.HTMLElement
+import org.w3c.dom.HTMLInputElement
 
 private fun Model.duration(millis: Long) = strings.duration((millis / 60_000.0).roundToInt(), millis > 0)
 
@@ -32,6 +33,7 @@ fun Model.homePage(): HTMLElement {
             else -> div("panel tick grow more", div("display", strings.done))
         },
         button("wide title", "topics", Icon.Topic(), span("grow", settings.topic?.let(strings::topic) ?: strings.allTopics), Icon.Next()) { go("topics") },
+        button("wide title", "tones", Icon.Tones(), span("grow", strings.tones), Icon.Next()) { go("tones") },
         button("wide title", "road", Icon.Road(), span("grow", strings.road), Icon.Next()) { go("road") },
         big("mando grow", "stats", strings.stats, figure(today.reviews, strings.answersToday(today.reviews)), strings.today(duration(today.millis), stats.streak)) { go("stats") },
         node("footer", "", link("Android app", "https://github.com/sveitser/chucken/releases/latest"), " · ", link("GitHub", "https://github.com/sveitser/chucken")),
@@ -135,6 +137,30 @@ private fun Model.days(stats: Stats): HTMLElement {
     )
 }
 
+/** How long the result of a tone shows. Only stored once let go of. */
+private fun Model.toneTime(): HTMLElement {
+    val says = span("", strings.seconds(settings.toneSeconds))
+    val slider = node("input", "slider") {
+        this as HTMLInputElement
+        id = "tone-seconds"
+        type = "range"
+        min = "${Settings.TONE_SECONDS_LEAST}"
+        max = "${Settings.TONE_SECONDS_MOST}"
+        step = "0.1"
+        value = "${settings.toneSeconds}"
+        fun moved() = settings.withToneSeconds(value.toFloat())
+        fun say() {
+            says.textContent = strings.seconds(moved().toneSeconds)
+            setAttribute("aria-valuetext", says.textContent.orEmpty())
+        }
+        setAttribute("aria-label", strings.toneSeconds)
+        say()
+        oninput = { say() }
+        onchange = { change { moved() } }
+    }
+    return div("setting", span("grow", strings.toneSeconds), says, slider)
+}
+
 fun Model.settingsPage(): HTMLElement {
     fun group(title: String, vararg rows: Any?) = node("section", "tile", node("h2", "", title), *rows)
     fun <T> choice(title: String, options: List<T>, selected: T, label: (T) -> String, set: Settings.(T) -> Settings) = div(
@@ -145,8 +171,8 @@ fun Model.settingsPage(): HTMLElement {
             }
         }),
     )
-    fun switch(title: String, on: Boolean, set: Settings.(Boolean) -> Settings) =
-        button("setting", title, span("grow", title), span("switch"), setUp = { setAttribute("role", "switch"); setAttribute("aria-checked", "$on") }) { change { it.set(!on) } }
+    fun switch(title: String, on: Boolean, detail: String? = null, set: Settings.(Boolean) -> Settings) =
+        button("setting", title, span("grow", title, detail?.let { div("small soft", it) }), span("switch"), setUp = { setAttribute("role", "switch"); setAttribute("aria-checked", "$on") }) { change { it.set(!on) } }
     val s = settings
     return div(
         "screen", bar(node("h1", "", strings.settings)),
@@ -180,6 +206,8 @@ fun Model.settingsPage(): HTMLElement {
         group(
             strings.learning,
             choice(strings.newPerDay, listOf(5, 10, 20), s.newPerDay, { "$it" }) { copy(newPerDay = it) },
+            switch(strings.mixTones, s.mixTones, strings.mixTonesDetail) { copy(mixTones = it) },
+            toneTime(),
             choice(strings.speed, listOf(0.6f, 0.8f, 1f), s.speed, { "${(it * 10).roundToInt() / 10.0}×" }) { copy(speed = it) },
             switch(strings.autoSpeak, s.autoSpeak) { copy(autoSpeak = it) },
         ),

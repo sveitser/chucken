@@ -32,7 +32,7 @@ class MarkingScreenshotTest {
         compose.setContent {
             CantoTheme(dark) {
                 StudyScreen(
-                    StudyState(session, revealed, canUndo = true), SpeechState(ready = true, voices = Lang.entries.associateWith { listOf(VoiceOption("a", 1, false, true)) }),
+                    StudyState(session, revealed, canUndo = true), null, {}, SpeechState(ready = true, voices = Lang.entries.associateWith { listOf(VoiceOption("a", 1, false, true)) }),
                     Settings(front = front), true, Lookup({ emptyList() }, null, null), {}, {}, {}, { _, _ -> }, mapOf(card.key to Problem(Source.Person, wrong.toSet())), {}, { _, _ -> }, {}, {}, {}, {}, {},
                 )
             }

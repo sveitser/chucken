@@ -9,6 +9,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -29,6 +30,8 @@ data class StudyState(
     val canUndo: Boolean = false,
     /** New cards still unseen, so "learn more" makes sense. */
     val moreNew: Boolean = false,
+    /** A question about a tone comes before the next card. */
+    val asking: Boolean = false,
 )
 
 class CantoViewModel(app: Application) : AndroidViewModel(app) {
@@ -138,7 +141,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     fun startStudy() {
         startLook()
         val state = _study.value
-        if (!state.revealed) state.session?.let { autoSpeak(it.front) }
+        if (!state.revealed && !state.asking) state.session?.let { autoSpeak(it.front) }
     }
 
     fun reveal() {
@@ -153,11 +156,12 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     fun grade(knew: Boolean) {
         val state = _study.value
         val session = state.session ?: return
-        if (!state.revealed || session.current == null) return
+        if (!state.revealed || state.asking || session.current == null) return
         val review = session.grade(knew)
         history.addLast(Step(session, review.cardKey, session.reviews[review.cardKey]))
         val next = session.after(review, knew)
-        _study.value = state.copy(session = next, revealed = false, canUndo = true)
+        val asking = settings.value?.mixTones == true && ++sinceTone >= TonePractice.EVERY
+        _study.value = state.copy(session = next, revealed = false, canUndo = true, asking = asking)
         val answer = Answer(
             at = System.currentTimeMillis(), day = session.day, cardKey = review.cardKey, front = session.front, knew = knew,
             revealMillis = (revealedAt - shownAt).coerceAtLeast(0), totalMillis = SystemClock.elapsedRealtime() - shownAt, plays = plays,
@@ -167,10 +171,11 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
             dao.save(review)
             dao.log(answer)
         }
-        if (next.current == null) speaker.stop() else autoSpeak(next.front)
+        if (asking) startTones() else if (next.current == null) speaker.stop() else autoSpeak(next.front)
     }
 
     fun undo() {
+        if (_study.value.asking) return
         val step = history.removeLastOrNull() ?: return
         _study.value = _study.value.copy(session = step.session, revealed = step.revealed, canUndo = history.isNotEmpty())
         speaker.stop()
@@ -197,6 +202,73 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         startLook()
         write { store.setRemoved(card.key, true) }
         if (next.current != null) autoSpeak(next.front)
+    }
+
+    /** The question on screen, on its own page or while studying. Null when there is none. */
+    private val _tones = MutableStateFlow<TonePractice?>(null)
+    val tones: StateFlow<TonePractice?> = _tones
+    private var toneJob: Job? = null
+    /** Cards graded since the last question. */
+    private var sinceTone = 0
+
+    fun startTones() {
+        speaker.stop()
+        sinceTone = 0
+        toneJob?.cancel()
+        toneJob = viewModelScope.launch {
+            val reviews = writes.withLock { dao.reviews() }
+            val settings = store.settings.first()
+            val cards = allCards.first { it.isNotEmpty() }.filter { it.key !in removed.value }
+            showTone(withContext(Dispatchers.Default) { TonePractice.start(cards, reviews, settings, studyDay()) })
+        }
+    }
+
+    private fun showTone(practice: TonePractice) {
+        val question = practice.question
+        // No card has anything to ask, so studying goes on.
+        if (question == null) return endAsking()
+        _tones.value = practice
+        startLook()
+        if (settings.value?.autoSpeak == true) speak(question.card, Lang.Cantonese)
+    }
+
+    /** Grades the chosen tone, shows the result for a moment, and goes on. */
+    fun pickTone(tone: Int) {
+        val practice = _tones.value ?: return
+        if (practice.picked != null) return
+        val result = practice.pick(tone)
+        val review = result.review ?: return
+        _tones.value = result
+        val millis = SystemClock.elapsedRealtime() - shownAt
+        val answer = Answer(
+            at = System.currentTimeMillis(), day = review.lastDay, cardKey = review.cardKey, front = review.front, knew = result.knew,
+            revealMillis = millis, totalMillis = millis, plays = plays,
+        )
+        write {
+            dao.save(review)
+            dao.log(answer)
+        }
+        toneJob = viewModelScope.launch {
+            delay((settings.value ?: Settings()).toneMillis)
+            if (_study.value.asking) endAsking() else showTone(result.next())
+        }
+    }
+
+    private fun endAsking() {
+        if (!_study.value.asking) return
+        _tones.value = null
+        _study.value = _study.value.copy(asking = false)
+        startLook()
+        val session = _study.value.session
+        if (session?.current == null) speaker.stop() else autoSpeak(session.front)
+    }
+
+    /** The page with the question is left. */
+    fun stopTones() {
+        toneJob?.cancel()
+        if (_tones.value != null) speaker.stop()
+        _tones.value = null
+        _study.value = _study.value.copy(asking = false)
     }
 
     val road = (app as CantoApp).road

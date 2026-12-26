@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.17.0
+
+- Practise tones: a sentence hides the tone of one character, and you choose from the six. It grades itself and goes on by itself. The button is on the home page.
+- "Mix in tones" in the settings asks for one after every third card while studying.
+- Choose in the settings for how long right or wrong shows.
+
 ## 1.16.0
 
 - Share a card as a picture, to ask somebody about it. The button is above the card once the answer shows.

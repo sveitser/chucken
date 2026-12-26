@@ -15,6 +15,7 @@ import dev.canto.ui.WordList
 import dev.canto.ui.SettingsScreen
 import dev.canto.ui.StatsScreen
 import dev.canto.ui.StudyScreen
+import dev.canto.ui.ToneScreen
 import dev.canto.ui.TopicsScreen
 import java.io.File
 import org.junit.Test
@@ -50,7 +51,7 @@ class ScreenshotTest {
         val session = Session(100, settings.front, queue, emptyMap(), done = 3)
         val problems = if (card != null && revealed) mapOf(card.key to Problem(Source.Person)) else emptyMap()
         shoot(name, dark, language, settings.colors) {
-            StudyScreen(StudyState(session, revealed, canUndo = true, moreNew = true), speech, settings, recorded, Lookup({ emptyList() }, null, null), {}, {}, {}, { _, _ -> }, problems, {}, { _, _ -> }, {}, {}, {}, {}, {})
+            StudyScreen(StudyState(session, revealed, canUndo = true, moreNew = true), null, {}, speech, settings, recorded, Lookup({ emptyList() }, null, null), {}, {}, {}, { _, _ -> }, problems, {}, { _, _ -> }, {}, {}, {}, {}, {})
         }
     }
 
@@ -81,6 +82,26 @@ class ScreenshotTest {
     @Test fun roadWithoutMandarin() = road("road-without-mandarin", card("y4"), Settings(roadPlays = setOf(Lang.Cantonese, Lang.English), mandarin = false))
     @Test @Config(qualifiers = "w360dp-h690dp-xhdpi") fun roadSmall() = road("road-small", card("y4"), Settings(roadPlays = setOf(Lang.Cantonese)))
 
+    /** [picked] is null for the question. [mixed] is between the cards. */
+    private fun tones(name: String, id: String, character: String, picked: Int? = null, settings: Settings = Settings(), dark: Boolean = false, mixed: Boolean = false, language: Interface = Interface.English) {
+        val question = ToneQuestion.of(card(id)).first { it.character == character }
+        val asked = TonePractice(listOf(question), 100, emptyMap(), question = question, right = 6, total = 8)
+        val practice = if (picked == null) asked else asked.pick(picked)
+        shoot(name, dark, language, settings.colors) {
+            if (mixed) {
+                val session = Session(100, settings.front, deck.take(7), emptyMap(), done = 3)
+                StudyScreen(StudyState(session, canUndo = true, asking = true), practice, {}, speech, settings, true, Lookup({ emptyList() }, null, null), {}, {}, {}, { _, _ -> }, emptyMap(), {}, { _, _ -> }, {}, {}, {}, {}, {})
+            } else ToneScreen(practice, settings, speech, { _, _ -> }, {}, {})
+        }
+    }
+    @Test fun tones() = tones("tones", "y4", "開")
+    @Test fun tonesRight() = tones("tones-right", "y4", "開", right("y4", "開"))
+    @Test fun tonesWrong() = tones("tones-wrong", "y4", "開", right("y4", "開") % 6 + 1, dark = true)
+    @Test fun tonesMixed() = tones("tones-mixed", "y4", "開", mixed = true)
+    @Test fun tonesYale() = tones("tones-yale", "y4", "開", settings = Settings(yale = true, toneColors = false), dark = true)
+    @Test @Config(fontScale = 1.5f, qualifiers = "w360dp-h700dp-xhdpi") fun tonesCramped() = tones("tones-cramped", "y4", "開", right("y4", "開") % 6 + 1, language = Interface.Traditional)
+    private fun right(id: String, character: String) = ToneQuestion.of(card(id)).first { it.character == character }.tone
+
     @Test fun done() = study("done", null, false)
     @Test fun doneDark() = study("done-dark", null, false, dark = true)
 
@@ -108,7 +129,7 @@ class ScreenshotTest {
     private fun home(name: String, left: Int, dark: Boolean = false, recordings: RecordingsState = all, language: Interface = Interface.English, topic: Topic? = null) = shoot(name, dark, language) {
         val queue = deck.take(left)
         val known = queue.take(left / 2).associate { it.key to Review(it.key, Lang.Cantonese, 3.0, 5.0, 97, 100, 90) }
-        HomeScreen(StudyState(Session(100, Lang.Cantonese, queue, known), moreNew = true), stats, topic, recordings, {}, {}, {}, {}, {}, {}, {})
+        HomeScreen(StudyState(Session(100, Lang.Cantonese, queue, known), moreNew = true), stats, topic, recordings, {}, {}, {}, {}, {}, {}, {}, {})
     }
     @Test fun home() = home("home", 18)
     @Test fun homeDark() = home("home-dark", 18, dark = true)

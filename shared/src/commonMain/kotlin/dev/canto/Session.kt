@@ -52,7 +52,7 @@ data class Session(
         }
 
         /** How many cards were new on [day]. */
-        fun introduced(reviews: Collection<Review>, day: Long) = reviews.count { it.introducedDay == day }
+        fun introduced(reviews: Collection<Review>, day: Long) = reviews.count { it.introducedDay == day && !ToneQuestion.isTone(it.cardKey) }
 
         /** A missed card comes back after this many others. */
         private const val REPEAT_AFTER = 5
@@ -67,7 +67,7 @@ data class Session(
             allowed: Int = 0,
             random: Random = Random.Default,
         ): Session {
-            val byKey = reviews.associateBy { it.cardKey }
+            val byKey = reviews.filterNot { ToneQuestion.isTone(it.cardKey) }.associateBy { it.cardKey }
             val wanted = cards.filter(settings::studies)
             val due = wanted.filter { card -> byKey[card.key]?.let { it.dueDay <= day } == true }.shuffled(random)
             val room = (maxOf(settings.newPerDay, allowed) - introduced(reviews, day)).coerceAtLeast(0)

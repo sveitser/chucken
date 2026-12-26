@@ -71,6 +71,19 @@ struct SettingsView: View {
             Picker("New Cards a Day", selection: binding(\.newPerDay) { $0.with(newPerDay: $1) }) {
                 ForEach([Int32(5), 10, 20], id: \.self) { Text(Int($0), format: .number) }
             }
+            Toggle(isOn: binding(\.mixTones) { $0.with(mixTones: $1) }) {
+                Text("Mix in Tones")
+                Text("A tone question after every third card")
+            }
+            VStack(alignment: .leading) {
+                LabeledContent("Show Right or Wrong for") { Text("\(app.settings.toneSeconds, format: .number.precision(.fractionLength(0...1))) s") }
+                    .accessibilityHidden(true)
+                Slider(
+                    value: binding(\.toneSeconds) { $0.withToneSeconds(seconds: $1) },
+                    in: Settings.companion.TONE_SECONDS_LEAST...Settings.companion.TONE_SECONDS_MOST
+                ) { Text("Show Right or Wrong for") }
+                .accessibilityValue(Text("\(app.settings.toneSeconds, format: .number.precision(.fractionLength(0...1))) s"))
+            }
             Picker("Front of Card", selection: binding(\.front) { $0.with(front: $1) }) {
                 Text("Cantonese").tag(Lang.cantonese)
                 Text(app.settings.mandarin ? "Mandarin" : "English").tag(Lang.mandarin)

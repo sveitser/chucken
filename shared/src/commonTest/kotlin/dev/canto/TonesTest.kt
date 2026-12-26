@@ -1,0 +1,127 @@
+package dev.canto
+
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class TonesTest {
+    private fun card(key: String, cantonese: String, jyutping: String) = Card(key, key, "", "", "", cantonese, jyutping)
+    private val random = Random(1)
+    private val cards = listOf(
+        card("work", "我好想做返嘢。", "ngo5 hou2 soeng2 zou6 faan1 je5"),
+        card("hungry", "好啦，你肚唔肚餓呀？", "hou2 laa1 nei5 tou5 m4 tou5 ngo6 aa3"),
+        card("joke", "得啦，講下笑咋。", "dak1 laa1 gong2 haa5 siu3 zaa3"),
+        card("tea", "幾耐冇飲茶呢，你哋？", "gei2 noi6 mou5 jam2 caa4 ne1 nei5 dei6"),
+        card("look", "我哋即管入去望下。", "ngo5 dei6 zik1 gun2 jap6 heoi3 mong6 haa5"),
+        card("effort", "咁你有冇俾啲心機呀？", "gam2 nei5 jau5 mou5 bei2 di1 sam1 gei1 aa3"),
+        card("quiet", "收聲", "sau1 seng1"),
+    )
+    private fun start(reviews: List<Review> = emptyList(), settings: Settings = Settings(), cards: List<Card> = this.cards) =
+        TonePractice.start(cards, reviews, settings, 100, random)
+
+    private fun review(key: String, due: Long) = Review(key, Lang.Cantonese, 5.0, 5.0, lastDay = 90, dueDay = due, introducedDay = 90)
+
+    @Test
+    fun asksForCharactersThatAreThereOnce() {
+        assertEquals("好啦你唔餓呀", ToneQuestion.of(cards[1]).joinToString("") { it.character })
+        val hungry = ToneQuestion.of(cards[1]).single { it.character == "餓" }
+        assertEquals(listOf<Any>(6, "ngo6", 6), listOf(hungry.at, hungry.reading, hungry.tone))
+        // Letters have no tone, and a card typed by hand may have readings that do not fit.
+        assertEquals(listOf("唔"), ToneQuestion.of(card("a", "唔cheap", "m4")).map { it.character })
+        assertTrue(ToneQuestion.of(card("b", "你好", "nei5")).isEmpty())
+        assertEquals(listOf("好"), ToneQuestion.of(card("c", "你好", "nei hou2")).map { it.character })
+    }
+
+    @Test
+    fun showsTheReadingWithoutItsTone() {
+        val (ngo, hou) = ToneQuestion.of(cards[0])
+        assertEquals("hou?", hou.open(yale = false))
+        assertEquals("hou?", hou.open(yale = true))
+        assertEquals(listOf("hou1", "hou2", "hou3", "hou4", "hou5", "hou6"), (1..6).map { hou.option(it, yale = false) })
+        assertEquals(listOf("hōu", "hóu", "hou", "hòuh", "hóuh", "houh"), (1..6).map { hou.option(it, yale = true) })
+        assertEquals("ngo?", ngo.open(yale = true))
+    }
+
+    @Test
+    fun gradesByItself() {
+        val asked = start()
+        val question = asked.question!!
+        assertNull(asked.review)
+        val right = asked.pick(question.tone)
+        assertTrue(right.knew)
+        assertEquals(question.key, right.review?.cardKey)
+        assertEquals(102, right.review?.dueDay)
+        assertEquals(1 to 1, right.right to right.total)
+        val wrong = asked.pick(question.tone % 6 + 1)
+        assertFalse(wrong.knew)
+        assertEquals(100, wrong.review?.dueDay)
+        assertEquals(0 to 1, wrong.right to wrong.total)
+        // A second tap changes nothing.
+        assertEquals(wrong, wrong.pick(question.tone))
+        assertNull(wrong.next(random).picked)
+    }
+
+    @Test
+    fun missedOneComesBackAfterOthers() {
+        var practice = start()
+        val missed = practice.question!!
+        practice = practice.pick(missed.tone % 6 + 1)
+        val others = List(5) {
+            practice = practice.next(random)
+            practice.question!!.key.also { practice = practice.pick(practice.question!!.tone) }
+        }
+        assertFalse(missed.key in others)
+        assertEquals(5, others.toSet().size)
+        assertEquals(missed.key, practice.next(random).question?.key)
+    }
+
+    @Test
+    fun dueComesFirstInAnySentence() {
+        val due = listOf(review("tone-下-haa5", due = 100), review("tone-茶-caa4", due = 101))
+        assertEquals(setOf("joke", "look"), List(30) { start(due).question!! }.onEach { assertEquals("tone-下-haa5", it.key) }.map { it.card.key }.toSet())
+        // Nothing new is left either.
+        val all = cards.flatMap(ToneQuestion::of).map { review(it.key, due = 120) }
+        assertTrue(start(all).question != null)
+    }
+
+    @Test
+    fun startsWithCardsYouHaveMet() {
+        // Enough of them to choose from.
+        val many = (1..40).map { card("c$it", "好", "hou2") } + card("rice", "食飯", "sik6 faan6") + cards
+        val met = listOf(review("rice", 200), review("quiet", 200), review("effort", 200), review("tea", 200), review("look", 200), review("joke", 200))
+        repeat(20) { assertNotEquals("好", start(met, cards = many).question?.character) }
+    }
+
+    @Test
+    fun keepsToTheTopic() {
+        val topical = cards.map { if (it.key == "tea") it.copy(topics = setOf(Topic.Food)) else it }
+        repeat(10) { assertEquals("tea", start(settings = Settings(topic = Topic.Food), cards = topical).question?.card?.key) }
+        assertNull(start(settings = Settings(topic = Topic.Work), cards = topical).question)
+        assertNull(start(settings = Settings(topic = Topic.Work), cards = topical).pick(1).review)
+    }
+
+    /** They share a table with the cards, but are not new cards of the day, nor the next to review. */
+    @Test
+    fun doesNotCountAsACard() {
+        val tones = (1..9).map { Review("tone-$it", Lang.Cantonese, 5.0, 5.0, lastDay = 100, dueDay = 101, introducedDay = 100) }
+        assertEquals(0, Session.introduced(tones, 100))
+        val session = Session.build(cards, tones, Settings(newPerDay = 5), 100)
+        assertEquals(5, session.queue.size)
+        assertTrue(session.reviews.isEmpty())
+    }
+
+    @Test
+    fun remembersTheSettings() {
+        assertFalse(Stored().settings.mixTones)
+        assertEquals(1000, Stored().settings.toneMillis)
+        for ((seconds, millis) in listOf(0.2f to 200L, 0.7123f to 700L, 1f to 1000L, 2.96f to 3000L)) {
+            val settings = Settings().withToneSeconds(seconds)
+            assertEquals(millis, settings.toneMillis)
+            assertEquals(millis, Stored.parse(Stored().with(settings).toJson()).settings.toneMillis)
+        }
+    }
+}

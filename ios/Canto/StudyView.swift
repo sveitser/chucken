@@ -17,7 +17,9 @@ struct StudyView: View {
 
     var body: some View {
         Group {
-            if let card = app.study.card, let session = app.study.session {
+            if app.tones.mixed, let practice = app.tones.practice {
+                ToneAsked(practice: practice)
+            } else if let card = app.study.card, let session = app.study.session {
                 study(card, session)
             } else {
                 Done()
@@ -27,7 +29,9 @@ struct StudyView: View {
         .toolbarVisibility(.hidden, for: .tabBar)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if let session = app.study.session, let card = session.current {
+            if app.tones.mixed, let session = app.study.session {
+                ToolbarItem(placement: .principal) { Left(session: session) }
+            } else if let session = app.study.session, let card = session.current {
                 ToolbarItem(placement: .principal) { Left(session: session) }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     undoButton
@@ -42,7 +46,10 @@ struct StudyView: View {
         .sensoryFeedback(.success, trigger: ticks)
         .sensoryFeedback(.error, trigger: crosses)
         .onAppear { app.study.start() }
-        .onDisappear { app.speaker.stop() }
+        .onDisappear {
+            app.tones.stop()
+            app.speaker.stop()
+        }
     }
 
     private func study(_ card: Card, _ session: Session) -> some View {

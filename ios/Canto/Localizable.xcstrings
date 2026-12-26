@@ -1,6 +1,22 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ s" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 秒"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 秒"
+          }
+        }
+      }
+    },
     "%@×" : {
       "shouldTranslate" : false
     },
@@ -136,6 +152,22 @@
         }
       }
     },
+    "%lld of %lld right" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "答对 %lld / %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "答對 %lld / %lld"
+          }
+        }
+      }
+    },
     "%lld recordings on this phone" : {
       "localizations" : {
         "zh-Hans" : {
@@ -180,6 +212,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "複習 %1$lld 張，新卡 %2$lld 張"
+          }
+        }
+      }
+    },
+    "A tone question after every third card" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每三张卡片后来一道声调题"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每三張卡片後來一道聲調題"
           }
         }
       }
@@ -779,6 +827,22 @@
         }
       }
     },
+    "falling" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低降"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低降"
+          }
+        }
+      }
+    },
     "Family" : {
       "localizations" : {
         "zh-Hans" : {
@@ -907,6 +971,22 @@
         }
       }
     },
+    "high" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高平"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高平"
+          }
+        }
+      }
+    },
     "Home" : {
       "localizations" : {
         "zh-Hans" : {
@@ -983,6 +1063,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "它的複習記錄也會一併刪除。"
+          }
+        }
+      }
+    },
+    "It’s %@, %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是 %@，%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是 %@，%@"
           }
         }
       }
@@ -1115,6 +1211,38 @@
         }
       }
     },
+    "low" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低平"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低平"
+          }
+        }
+      }
+    },
+    "low rising" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低升"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低升"
+          }
+        }
+      }
+    },
     "Mandarin" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1211,6 +1339,22 @@
         }
       }
     },
+    "mid" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中平"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中平"
+          }
+        }
+      }
+    },
     "Missed it" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1223,6 +1367,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "答不出"
+          }
+        }
+      }
+    },
+    "Mix in Tones" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "穿插声调题"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "穿插聲調題"
           }
         }
       }
@@ -1822,6 +1982,38 @@
         }
       }
     },
+    "Right" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "對"
+          }
+        }
+      }
+    },
+    "rising" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高升"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高升"
+          }
+        }
+      }
+    },
     "Romanization" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1962,6 +2154,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示意思"
+          }
+        }
+      }
+    },
+    "Show Right or Wrong for" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对错显示时间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "對錯顯示時間"
           }
         }
       }
@@ -2254,6 +2462,22 @@
         }
       }
     },
+    "Tones" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "声调"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聲調"
+          }
+        }
+      }
+    },
     "Topic" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2334,6 +2558,22 @@
         }
       }
     },
+    "Which tone is %@?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”是第几声？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」是第幾聲？"
+          }
+        }
+      }
+    },
     "Words" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2362,6 +2602,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "工作"
+          }
+        }
+      }
+    },
+    "Wrong" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "错"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錯"
           }
         }
       }

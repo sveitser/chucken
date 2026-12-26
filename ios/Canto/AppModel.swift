@@ -9,6 +9,7 @@ import SwiftData
     let speaker = Speaker()
     let recordings: Recordings
     @ObservationIgnored private(set) var study: Study!
+    @ObservationIgnored private(set) var tones: Tones!
     @ObservationIgnored private(set) var road: Road!
 
     private let deck = Asset.deck()
@@ -36,6 +37,7 @@ import SwiftData
         recordings = Recordings(Asset.clips())
         stored = (try? defaults.string(forKey: "stored").map(Stored.companion.parse)) ?? Stored(values: [:])
         study = Study(self)
+        tones = Tones(self)
         road = Road(self)
         reloadCards()
     }

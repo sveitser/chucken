@@ -49,6 +49,7 @@ fun HomeScreen(
     onStudy: () -> Unit,
     onMore: () -> Unit,
     onTopics: () -> Unit,
+    onTones: () -> Unit,
     onRoad: () -> Unit,
     onStats: () -> Unit,
     onSettings: () -> Unit,
@@ -86,6 +87,7 @@ fun HomeScreen(
                     }
                 }
                 WideButton(Icons.Topic, topic?.let(strings::topic) ?: strings.allTopics, onTopics)
+                WideButton(Icons.Tones, strings.tones, onTones)
                 WideButton(Icons.Road, strings.road, onRoad)
                 BigButton(strings.stats, scheme.primaryContainer, onStats, Modifier.weight(1f)) {
                     // Kept empty rather than showing a zero that is about to change.

@@ -46,6 +46,18 @@ import XCTest
         shoot("cards")
     }
 
+    func testTones() throws {
+        for dark in [false, true] {
+            // Long enough for the picture.
+            try launch(dark: dark, settings: #"{"name": "toneSeconds", "type": "float", "value": 3}"#)
+            app.buttons["tones"].tap()
+            XCTAssert(app.buttons["tone-1"].waitForExistence(timeout: 5))
+            shoot("tones\(dark ? "-dark" : "")")
+            app.buttons["tone-1"].tap()
+            shoot("tones-told\(dark ? "-dark" : "")")
+        }
+    }
+
     func testLargeText() throws {
         try launch(arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
         shoot("large-home")

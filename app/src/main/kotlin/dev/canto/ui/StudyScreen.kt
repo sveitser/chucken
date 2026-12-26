@@ -50,6 +50,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isUnspecified
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -75,6 +79,7 @@ import dev.canto.Session
 import dev.canto.Settings
 import dev.canto.SpeechState
 import dev.canto.StudyState
+import dev.canto.TonePractice
 import kotlinx.coroutines.launch
 
 private val ENGLISH = Part(Field.English)
@@ -85,6 +90,9 @@ private val NOTE = Part(Field.Note)
 @Composable
 fun StudyScreen(
     study: StudyState,
+    /** Asked in place of the next card while [StudyState.asking], once it is there. */
+    tones: TonePractice?,
+    onTone: (Int) -> Unit,
     speech: SpeechState,
     settings: Settings,
     /** Whether the card has a recording on the phone. */
@@ -115,13 +123,15 @@ fun StudyScreen(
         Column(Modifier.safeDrawingPadding().padding(bottom = 8.dp)) {
             // Only with the answer, as it is there to be asked about.
             val onShare = { scope.launch { share(context, picture) }; Unit }.takeIf { study.revealed }
-            TopBar(session, study.canUndo, onUndo, onShare, session.current?.let { it.key in problems }, {
+            TopBar(session, study.canUndo && !study.asking, onUndo, onShare, session.current?.takeIf { !study.asking }?.let { it.key in problems }, {
                 session.current?.let { if (it.key !in problems) onReport(it) }
                 marking = !marking
             }, onRemove, onBack)
-            if (speech.lacks(Lang.Cantonese) && !(settings.recordings && recorded)) MissingVoice(Lang.Cantonese)
+            if (!study.asking && speech.lacks(Lang.Cantonese) && !(settings.recordings && recorded)) MissingVoice(Lang.Cantonese)
             val card = session.current
-            if (card == null) {
+            if (study.asking) {
+                if (tones != null) ToneAsked(tones, settings, speech, onSpeak, onTone, Modifier.weight(1f))
+            } else if (card == null) {
                 Done(session, study.moreNew, onMore, onStats, Modifier.weight(1f))
             } else {
                 // A new key per showing, so a fresh card starts folded instead of animating back.
@@ -132,7 +142,7 @@ fun StudyScreen(
                         key(card.key, session.done, session.queue.size) {
                             // Not before the answer shows, as it would give it away.
                             Box(Modifier.pictured(picture, MaterialTheme.colorScheme.surface)) {
-                                CardPanels(card, session.front, study.revealed, speech, settings, onSpeak, marks, text, fit) { tapped = it }
+                                CardPanels(card, session.front, study.revealed, speech, settings, onSpeak, marks, text, fit, onLookUp = { tapped = it })
                             }
                         }
                         Column(Modifier.weight(1f)) {
@@ -267,6 +277,8 @@ internal fun CardPanels(
     fit: Fit,
     /** Given the syllable tapped, once the answer shows. */
     onLookUp: ((Int) -> Unit)? = null,
+    /** Whether the tone that [text] asks for may show. */
+    told: Boolean = true,
 ) {
     val answer = if (front == Lang.Cantonese) Lang.Mandarin else Lang.Cantonese
     // Starts settled, so undo and rotation show the answer at once.
@@ -279,8 +291,8 @@ internal fun CardPanels(
     val seam = 12.dp
     Column(Modifier.height(fit.panels).fillMaxWidth().padding(horizontal = 16.dp)) {
         val leadShape = if (revealed) RoundedCornerShape(outer, outer, seam, seam) else RoundedCornerShape(outer)
-        Panel(front, speech.speaking == front, { onSpeak(card, front) }.takeIf { settings.speaks(front) }, Modifier.height(lead), leadShape, card.texts(front, settings)) {
-            if (revealed) Strip(card, front, text, fit.lead, marks, onLookUp) else Face(card, front, text, fit.front, marks, null)
+        Panel(front, speech.speaking == front, { onSpeak(card, front) }.takeIf { settings.speaks(front) }, Modifier.height(lead), leadShape, if (told) card.texts(front, settings) else listOf(card.cantonese)) {
+            if (revealed) Strip(card, front, text, fit.lead, marks, onLookUp) else Face(card, front, text, fit.front, marks, null, told)
         }
         val rest = fit.panels - lead - SEAM
         if (revealed && rest > 0.dp) {
@@ -324,13 +336,13 @@ private fun Panel(
 
 /** A language at full size. */
 @Composable
-private fun Face(card: Card, lang: Lang, text: CardText, sizes: Sizes, marks: Marks?, onLookUp: ((Int) -> Unit)?) {
+private fun Face(card: Card, lang: Lang, text: CardText, sizes: Sizes, marks: Marks?, onLookUp: ((Int) -> Unit)?, told: Boolean = true) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(horizontal = Place.Face.sides / 2, vertical = sizes.pad),
             verticalArrangement = Arrangement.spacedBy(sizes.gap, Alignment.CenterVertically),
         ) {
-            if (lang == Lang.Cantonese) CantoneseText(card, text, sizes, marks, onLookUp) else MandarinText(card, text, sizes, Place.Face, marks)
+            if (lang == Lang.Cantonese) CantoneseText(card, text, sizes, marks, onLookUp, told) else MandarinText(card, text, sizes, Place.Face, marks)
             if (sizes.note) Text(card.note, Modifier.padding(end = MARK_ROOM).mark(marks, NOTE), marks.ink(NOTE), style = text.note(sizes.text))
         }
     }
@@ -350,7 +362,7 @@ private fun Strip(card: Card, lang: Lang, text: CardText, sizes: Sizes, marks: M
 }
 
 @Composable
-private fun CantoneseText(card: Card, text: CardText, sizes: Sizes, marks: Marks?, onLookUp: ((Int) -> Unit)?) {
+private fun CantoneseText(card: Card, text: CardText, sizes: Sizes, marks: Marks?, onLookUp: ((Int) -> Unit)?, told: Boolean = true) {
     if (text.syllables == null) {
         Column {
             val (whole, readings) = Part(Field.Cantonese) to Part(Field.Jyutping)
@@ -371,13 +383,24 @@ private fun CantoneseText(card: Card, text: CardText, sizes: Sizes, marks: Marks
             // Letters are not in the dictionary. Tapping those still plays.
             val look = if (marks != null || onLookUp == null || syllable.reading.isEmpty()) Modifier
             else Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClickLabel = strings.lookUp) { onLookUp(i) }
-            Column(look, horizontalAlignment = Alignment.CenterHorizontally) {
-                val ink = marks.ink(glyph).takeOrElse { colors.of(Lang.Cantonese, text.tones?.get(i)) ?: Color.Unspecified }
+            val asked = text.asked?.takeIf { it.at == i }
+            Column(if (asked == null) look else look.asked(told), horizontalAlignment = Alignment.CenterHorizontally) {
+                val ink = marks.ink(glyph).takeOrElse { colors.of(Lang.Cantonese, text.tones?.get(i))?.takeIf { asked == null || told } ?: Color.Unspecified }
                 Text(syllable.text, Modifier.mark(marks, glyph), ink, style = character, maxLines = 1, softWrap = false)
                 val tap = if (syllable.reading.isEmpty()) Modifier else Modifier.mark(marks, sound)
-                Text(syllable.reading, tap, marks.ink(sound), style = reading, maxLines = 1, softWrap = false)
+                Text(if (asked == null || told) syllable.reading else asked.open(text.yale), tap, marks.ink(sound), style = reading, maxLines = 1, softWrap = false)
             }
         }
+    }
+}
+
+/** Marks the character whose tone is asked for. Once told, it is on a ground that its colour is easy to read on. */
+@Composable
+private fun Modifier.asked(told: Boolean): Modifier {
+    val ground = if (!told) LocalContentColor.current.copy(alpha = 0.14f) else if (LocalDark.current) Color.Black.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.55f)
+    return drawBehind {
+        val by = 4.dp.toPx()
+        drawRoundRect(ground, Offset(-by, -by), Size(size.width + 2 * by, size.height + 2 * by), CornerRadius(12.dp.toPx()))
     }
 }
 

@@ -4,6 +4,8 @@ import dev.canto.Card
 import dev.canto.Lang
 import dev.canto.Romanization
 import dev.canto.Session
+import dev.canto.TonePractice
+import dev.canto.Contour
 import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.MainScope
@@ -19,6 +21,10 @@ fun Model.studyPage(): HTMLElement {
     val card = session.current
     val left = session.queue.size
     val undo = button("round", "undo", Icon.Undo(), label = strings.undo, setUp = { if (!canUndo) setAttribute("disabled", "") }) { undo() }
+    tones?.let { practice ->
+        val progress = div("progress", div { style.width = "${100.0 * session.done / (session.done + left).coerceAtLeast(1)}%" })
+        return div("screen", bar(progress, span("soft", strings.leftToday(left))), toneAsked(practice))
+    }
     if (card == null) return div(
         "screen", bar(span("grow"), undo),
         div("panel tick grow", div("display", strings.done), div("", strings.reviewed(session.done) + next(session)?.let(strings::nextReview).orEmpty())),
@@ -46,10 +52,10 @@ fun Model.studyPage(): HTMLElement {
 private fun next(session: Session) = session.reviews.values.map { it.dueDay }.filter { it > session.day }.minOrNull()?.let { (it - session.day).toInt() }
 
 /** The front of [card], and below it the answer once that shows. */
-fun Model.panels(card: Card, front: Lang, revealed: Boolean, onLookUp: ((Int) -> Unit)?, onPlay: (Lang) -> Unit): HTMLElement {
+fun Model.panels(card: Card, front: Lang, revealed: Boolean, onLookUp: ((Int) -> Unit)?, practice: TonePractice? = null, onPlay: (Lang) -> Unit): HTMLElement {
     fun panel(side: Lang, small: Boolean): HTMLElement {
         val speaks = settings.speaks(side) && sound.canSay(side, card, settings)
-        val content = if (side == Lang.Cantonese) cantonese(card, small, onLookUp.takeIf { revealed }) else meaning(card, small)
+        val content = if (side == Lang.Cantonese) cantonese(card, small, onLookUp.takeIf { revealed }, practice) else meaning(card, small)
         val note = card.note(settings).takeIf { side != front && it.isNotEmpty() }?.let { div("note", it) }
         return div("panel ${if (side == Lang.Cantonese) "canto" else "mando"}${if (small) "" else " grow"}", content, note, if (speaks) Icon.Speak(28) else null) {
             setAttribute("data-side", side.name)
@@ -67,12 +73,18 @@ fun Model.panels(card: Card, front: Lang, revealed: Boolean, onLookUp: ((Int) ->
 }
 
 /** Every character with its reading below it. */
-private fun Model.cantonese(card: Card, small: Boolean, onLookUp: ((Int) -> Unit)?): HTMLElement {
+private fun Model.cantonese(card: Card, small: Boolean, onLookUp: ((Int) -> Unit)?, practice: TonePractice? = null): HTMLElement {
     val syllables = Romanization.align(card.cantonese, card.jyutping, settings.yale)
         ?: return div("", div("han", card.cantonese), div("", Romanization.show(card.jyutping, settings.yale)))
     val tones = Romanization.tones(card.cantonese, card.jyutping)
     return div("syllables", syllables.mapIndexed { i, syllable ->
-        span("syllable", span("han t${tones?.get(i) ?: ""}", syllable.text), span("reading", syllable.reading)) {
+        val asked = practice?.question?.takeIf { it.at == i }
+        val open = asked != null && practice.picked == null
+        span(
+            if (asked == null) "syllable" else if (open) "syllable asked" else "syllable asked told",
+            span(if (open) "han" else "han t${tones?.get(i) ?: ""}", syllable.text),
+            span("reading", if (open) asked.open(settings.yale) else syllable.reading),
+        ) {
             // Letters are not in the dictionary. Tapping those plays the card.
             if (onLookUp != null && syllable.reading.isNotEmpty()) onclick = {
                 it.stopPropagation()
@@ -143,6 +155,43 @@ private fun Model.lookUp(card: Card, at: Int) {
 private fun HTMLElement.replaceChildren(vararg children: HTMLElement) {
     innerHTML = ""
     children.forEach(::appendChild)
+}
+
+/** One tone after another, for as long as you like. */
+fun Model.tonesPage(): HTMLElement {
+    val practice = tones
+    val score = practice?.takeIf { it.total > 0 }?.let { span("soft", strings.toneScore(it.right, it.total)) }
+    return div("screen", bar(node("h1", "grow", strings.tones(settings.topic)), score), practice?.let { toneAsked(it) })
+}
+
+/** The sentence with a tone left out, and the six to choose from. */
+private fun Model.toneAsked(practice: TonePractice): List<HTMLElement> {
+    val question = practice.question ?: return emptyList()
+    val picked = practice.picked
+    val says = when {
+        picked == null -> strings.whichTone(question.character)
+        practice.knew -> strings.right
+        else -> strings.itsTone(question.option(question.tone, settings.yale), question.tone)
+    }
+    return listOf(
+        panels(question.card, Lang.Cantonese, false, null, practice) { play(question.card, it) },
+        div("title says", says) { setAttribute("aria-live", "polite") },
+        div("tones-six", (1..6).map { tone ->
+            val right = picked != null && tone == question.tone
+            val wrong = tone == picked && !right
+            val (from, to) = Contour.all[tone - 1]
+            val line = span("contour t$tone") {
+                setAttribute("aria-hidden", "true")
+                innerHTML = """<svg viewBox="0 0 40 22" width="40" height="22" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M5 ${from}L35 $to"/></svg>"""
+            }
+            val mark = if (right) Icon.Tick(22) else if (wrong) Icon.Cross(22) else null
+            button(
+                "tone" + if (right) " tick" else if (wrong) " cross" else "", "tone-$tone",
+                line, span("tone-reading", question.option(tone, settings.yale)), span("small", strings.toneNames[tone - 1]), mark,
+                setUp = { if (picked != null) setAttribute("disabled", "") },
+            ) { pickTone(tone) }
+        }),
+    )
 }
 
 /** Hands-free: the card being played, big buttons, and what to play. */

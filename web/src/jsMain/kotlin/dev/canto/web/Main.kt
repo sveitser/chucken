@@ -39,10 +39,12 @@ fun go(to: String) {
 private fun Model.open() {
     if (place != "road") road.stop()
     sound.stop()
+    stopTones()
     if (place == "road") startRoad()
     draw()
     window.scrollTo(0.0, 0.0)
     if (place == "study") startStudy()
+    if (place == "tones") startTones()
 }
 
 /** Draws the page anew. They are small, and nothing on them needs to survive. */
@@ -54,6 +56,7 @@ private fun draw() {
         when (place) {
             "study" -> model.studyPage()
             "road" -> model.roadPage()
+            "tones" -> model.tonesPage()
             "topics" -> model.topicsPage()
             "stats" -> model.statsPage()
             "settings" -> model.settingsPage()
@@ -93,13 +96,17 @@ val Long.css get() = "#" + toString(16).takeLast(6)
 val themes = ColorTheme.entries - ColorTheme.Phone
 
 private fun Model.key(event: KeyboardEvent) {
-    if (place != "study" || event.ctrlKey || event.metaKey || event.altKey || document.querySelector("dialog") != null) return
-    when (event.key) {
-        " ", "Enter" -> if (!revealed) reveal() else return
-        "1", "ArrowLeft" -> grade(false)
-        "2", "ArrowRight" -> grade(true)
-        "z" -> undo()
-        else -> return
+    if (place != "study" && place != "tones" || event.ctrlKey || event.metaKey || event.altKey || document.querySelector("dialog") != null) return
+    when {
+        tones != null -> pickTone(event.key.toIntOrNull()?.takeIf { it in 1..6 } ?: return)
+        place != "study" -> return
+        else -> when (event.key) {
+            " ", "Enter" -> if (!revealed) reveal() else return
+            "1", "ArrowLeft" -> grade(false)
+            "2", "ArrowRight" -> grade(true)
+            "z" -> undo()
+            else -> return
+        }
     }
     event.preventDefault()
 }

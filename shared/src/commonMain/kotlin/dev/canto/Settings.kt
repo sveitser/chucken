@@ -1,5 +1,8 @@
 package dev.canto
 
+import kotlin.math.roundToInt
+import kotlin.math.roundToLong
+
 enum class CardFont { Sans, Serif, Kai }
 enum class ThemeMode { System, Light, Dark }
 enum class ColorTheme { Neon, Phone, Catppuccin, RosePine, Gruvbox, Solarized }
@@ -12,6 +15,10 @@ data class Settings(
     val newPerDay: Int = 10,
     /** The only one to study and to hear on the road. Null means every card. */
     val topic: Topic? = null,
+    /** Asks for a tone now and then while studying. */
+    val mixTones: Boolean = false,
+    /** For how many seconds a tone shows as right or wrong, before the next one comes by itself. */
+    val toneSeconds: Float = 1f,
     val yale: Boolean = false,
     val font: CardFont = CardFont.Sans,
     val toneColors: Boolean = true,
@@ -36,6 +43,8 @@ data class Settings(
     val cantoneseVoice: String? = null,
     val mandarinVoice: String? = null,
 ) {
+    val toneMillis get() = (toneSeconds * 1000).roundToLong()
+
     /** Whether [card] is wanted now. */
     fun studies(card: Card) = topic == null || topic in card.topics
 
@@ -72,4 +81,13 @@ data class Settings(
 
     fun withVoice(lang: Lang, name: String?) =
         if (lang == Lang.Cantonese) copy(cantoneseVoice = name) else copy(mandarinVoice = name)
+
+    /** To the tenth of a second. */
+    fun withToneSeconds(seconds: Float) = copy(toneSeconds = (seconds * 10).roundToInt() / 10f)
+
+    companion object {
+        /** What the slider for [toneSeconds] goes from and to. */
+        const val TONE_SECONDS_LEAST = 0.2f
+        const val TONE_SECONDS_MOST = 3f
+    }
 }

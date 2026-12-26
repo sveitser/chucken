@@ -13,6 +13,7 @@ struct HomeView: View {
                     Section {
                         today
                         topics
+                        NavigationLink("Tones") { ToneView() }.accessibilityIdentifier("tones")
                     }
                     if app.settings.recordings, app.recordings.missing > 0 {
                         Section { DownloadRow() }

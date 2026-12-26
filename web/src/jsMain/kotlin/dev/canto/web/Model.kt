@@ -15,6 +15,7 @@ import dev.canto.Session
 import dev.canto.Settings
 import dev.canto.Stats
 import dev.canto.Stored
+import dev.canto.TonePractice
 import dev.canto.Topic
 import dev.canto.Word
 import dev.canto.roadOrder
@@ -25,9 +26,11 @@ import kotlinx.browser.localStorage
 import kotlinx.browser.window
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.await
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Everything behind the pages. What is yours stays in this browser, in the format of the apps' backup file. */
@@ -135,7 +138,7 @@ class Model private constructor(
     }
 
     fun reveal() {
-        if (revealed || session.current == null) return
+        if (revealed || tones != null || session.current == null) return
         revealed = true
         revealedAt = Date.now()
         onChange()
@@ -156,12 +159,14 @@ class Model private constructor(
         session = session.after(review, knew)
         revealed = false
         sound.stop()
+        if (settings.mixTones && ++sinceTone >= TonePractice.EVERY) return startTones(mixed = true)
         startLook()
         onChange()
         autoSpeak(session.front)
     }
 
     fun undo() {
+        if (tones != null) return
         val step = history.removeLastOrNull() ?: return
         val key = step.key to step.session.front
         if (step.previous == null) reviews.remove(key) else reviews[key] = step.previous
@@ -197,6 +202,69 @@ class Model private constructor(
     fun play(card: Card, lang: Lang) {
         plays++
         say(card, lang)
+    }
+
+    // Tones
+
+    /** The question on screen, on its own page or while studying. Null when there is none. */
+    var tones: TonePractice? = null
+        private set
+    /** It came up while studying, which goes on after it. */
+    private var mixed = false
+    private var toneEnd: Job? = null
+    /** Cards graded since the last question. */
+    private var sinceTone = 0
+
+    fun startTones(mixed: Boolean = false) {
+        this.mixed = mixed
+        sinceTone = 0
+        showTone(TonePractice.start(deck, reviews.values, settings, today()))
+    }
+
+    private fun showTone(practice: TonePractice) {
+        val question = practice.question
+        // No card has anything to ask, so studying goes on.
+        if (question == null) return if (mixed) endMixed() else onChange()
+        tones = practice
+        startLook()
+        onChange()
+        if (settings.autoSpeak) say(question.card, Lang.Cantonese)
+    }
+
+    /** Grades the chosen tone, shows the result for a moment, and goes on. */
+    fun pickTone(tone: Int) {
+        val practice = tones?.takeIf { it.picked == null } ?: return
+        val result = practice.pick(tone)
+        val review = result.review ?: return
+        tones = result
+        reviews[review.cardKey to review.front] = review
+        val millis = (Date.now() - shownAt).toLong()
+        answers += Answer(
+            id = answers.size + 1L, at = Date.now().toLong(), day = review.lastDay, cardKey = review.cardKey, front = review.front, knew = result.knew,
+            revealMillis = millis, totalMillis = millis, plays = plays,
+        )
+        save()
+        onChange()
+        // Its recording is fetched while the result shows.
+        val next = if (mixed) null else result.next().also { next -> next.question?.let { sound.prepare(it.card) } }
+        toneEnd = scope.launch {
+            delay(settings.toneMillis)
+            if (next == null) endMixed() else showTone(next)
+        }
+    }
+
+    private fun endMixed() {
+        tones = null
+        sound.stop()
+        startLook()
+        onChange()
+        autoSpeak(session.front)
+    }
+
+    /** The page with the question is left. */
+    fun stopTones() {
+        toneEnd?.cancel()
+        tones = null
     }
 
     // On the road

@@ -1,0 +1,103 @@
+package dev.canto
+
+import kotlin.random.Random
+
+/** A sentence with the tone of one character left out. */
+data class ToneQuestion(
+    val card: Card,
+    /** Which of the things that [Romanization.align] finds. */
+    val at: Int,
+    val character: String,
+    /** The Jyutping, with the tone. */
+    val reading: String,
+) {
+    /** Progress belongs to the character and its reading, so that it comes back in other sentences. */
+    val key get() = "$PREFIX$character-$reading"
+    val tone get() = reading.last().digitToInt()
+
+    /** The reading with [tone] in place of its own. */
+    fun option(tone: Int, yale: Boolean) = Romanization.show(reading.dropLast(1) + tone, yale)
+
+    /** The reading without a tone. In Yale those are the letters of the mid one. */
+    fun open(yale: Boolean) = (if (yale) option(3, true) else reading.dropLast(1)) + "?"
+
+    companion object {
+        private const val PREFIX = "tone-"
+        private val READING = Regex("[a-z]+[1-6]")
+
+        /** Whether a [Review] or an [Answer] with this key is about a tone and not about a card. */
+        fun isTone(key: String) = key.startsWith(PREFIX)
+
+        /** What [card] can ask for. A character that is there twice would give itself away. */
+        fun of(card: Card): List<ToneQuestion> {
+            val syllables = Romanization.align(card.cantonese, card.jyutping, yale = false).orEmpty()
+            return syllables.mapIndexedNotNull { i, (text, reading) ->
+                val asks = Romanization.isHan(text[0]) && READING.matches(reading) && syllables.count { it.text == text } == 1
+                if (asks) ToneQuestion(card, i, text, reading) else null
+            }
+        }
+    }
+}
+
+/** How the pitch of a tone goes: the ends of a line in a box 40 wide and 22 high, seen from its top. */
+data class Contour(val from: Int, val to: Int) {
+    companion object {
+        /** Of the tones 1 to 6. */
+        val all = listOf(Contour(3, 3), Contour(15, 3), Contour(11, 11), Contour(13, 19), Contour(16, 9), Contour(17, 17))
+    }
+}
+
+/** One question after another, for as long as you like. Immutable, like [Session]. */
+data class TonePractice(
+    private val questions: List<ToneQuestion>,
+    private val day: Long,
+    private val reviews: Map<String, Review>,
+    /** The last few questions, which are not asked again yet. */
+    private val recent: List<ToneQuestion> = emptyList(),
+    /** Null if no card has anything to ask. */
+    val question: ToneQuestion? = null,
+    /** The tone chosen, null until then. */
+    val picked: Int? = null,
+    val right: Int = 0,
+    val total: Int = 0,
+) {
+    val knew get() = picked != null && picked == question?.tone
+
+    /** What to store, once a tone is chosen. */
+    val review: Review? get() = question?.takeIf { picked != null }?.let { reviews[it.key] }
+
+    /** Grades by itself. Only the first [tone] chosen counts. */
+    fun pick(tone: Int): TonePractice {
+        if (question == null || picked != null) return this
+        val knew = tone == question.tone
+        val review = Session.grade(question.key, Lang.Cantonese, reviews[question.key], day, knew)
+        return copy(picked = tone, reviews = reviews + (question.key to review), right = if (knew) right + 1 else right, total = total + 1)
+    }
+
+    /** What is due comes first, a missed one after a few others. Then new ones, mostly from cards you have met. */
+    fun next(random: Random = Random.Default): TonePractice {
+        val recent = (recent + listOfNotNull(question)).takeLast(APART)
+        val fresh = questions.filter { new -> recent.none { it.key == new.key || it.card.key == new.card.key } }.ifEmpty { questions }
+        val due = fresh.filter { new -> reviews[new.key]?.let { it.dueDay <= day } == true }.groupBy { it.key }.values
+        val some = due.randomOrNull(random)?.take(SENTENCES)
+            ?: fresh.asSequence().filter { it.key !in reviews }.distinctBy { it.key }.take(NEW).toList().ifEmpty { fresh }
+        return copy(recent = recent, question = some.randomOrNull(random), picked = null)
+    }
+
+    companion object {
+        private const val APART = 5
+        /** The new ones to choose from. More than one sentence has, for some change. */
+        private const val NEW = 30
+        /** The sentences to choose from for one that is due, the ones you have met being first. */
+        private const val SENTENCES = 5
+        /** While studying, a question comes after this many cards, if wanted. */
+        const val EVERY = 3
+
+        /** Asks the first question, about [cards] of the chosen topic. */
+        fun start(cards: List<Card>, reviews: Collection<Review>, settings: Settings, day: Long, random: Random = Random.Default): TonePractice {
+            val order = roadOrder(cards.filter(settings::studies), reviews.mapTo(HashSet()) { it.cardKey }, random)
+            val known = reviews.filter { ToneQuestion.isTone(it.cardKey) }.associateBy { it.cardKey }
+            return TonePractice(order.flatMap(ToneQuestion::of), day, known).next(random)
+        }
+    }
+}

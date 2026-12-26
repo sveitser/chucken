@@ -55,6 +55,44 @@ import Testing
         #expect(app.study.session?.queue.contains { !$0.topics.contains(.swearing) } == true)
     }
 
+    @Test func asksForTonesAndGoesOnByItself() async throws {
+        app.change(app.settings.withToneSeconds(seconds: 0.2).with(autoSpeak: false))
+        app.tones.start()
+        let first = try #require(app.tones.practice?.question)
+        app.tones.pick(first.tone % 6 + 1)
+        #expect(app.tones.practice?.knew == false)
+        // Only the first choice counts.
+        app.tones.pick(first.tone)
+        #expect(app.backup().answers.map(\.knew) == [false])
+        #expect(app.backup().reviews.map(\.cardKey) == [first.key])
+        try await wait { app.tones.practice?.picked == nil }
+        #expect(app.tones.practice?.question?.key != first.key)
+        #expect(app.tones.practice?.total == 1)
+        app.tones.stop()
+        #expect(app.tones.practice == nil)
+    }
+
+    @Test func mixesTonesIntoStudying() async throws {
+        app.change(app.settings.withToneSeconds(seconds: 0.2).with(mixTones: true, autoSpeak: false))
+        #expect(app.settings.mixTones && app.settings.toneMillis == 200)
+        for _ in 0..<3 {
+            #expect(!app.tones.mixed)
+            app.study.reveal()
+            app.study.grade(true)
+        }
+        #expect(app.tones.mixed && !app.study.canUndo)
+        let left = app.study.session?.queue.count
+        app.tones.pick(try #require(app.tones.practice?.question).tone)
+        try await wait { !app.tones.mixed }
+        #expect(app.study.session?.queue.count == left && app.study.canUndo)
+        #expect(app.backup().answers.count == 4)
+    }
+
+    private func wait(_ done: () -> Bool) async throws {
+        for _ in 0..<100 where !done() { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(done())
+    }
+
     @Test func ownCardIsSavedChangedAndDeleted() {
         func card(_ english: String) -> UserCard {
             UserCard(id: 7, english: english, simplified: "你好", traditional: "你好", pinyin: "nǐ hǎo", cantonese: "你好", jyutping: "nei5 hou2")

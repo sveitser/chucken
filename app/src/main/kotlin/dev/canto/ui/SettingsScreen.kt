@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -49,6 +50,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import dev.canto.CardFont
@@ -121,6 +124,8 @@ fun SettingsScreen(
             }
             Group(strings.learning) {
                 Choice(strings.newPerDay, listOf(5, 10, 20), settings.newPerDay, Int::toString) { v -> onChange { it.copy(newPerDay = v) } }
+                SwitchRow(strings.mixTones, settings.mixTones, strings.mixTonesDetail) { v -> onChange { it.copy(mixTones = v) } }
+                ToneTime(settings, onChange)
                 LinkRow(strings.allCards, onCards)
             }
             Group(strings.card) {
@@ -277,13 +282,36 @@ private fun RadioRow(label: String, detail: String?, selected: Boolean, lang: La
     }
 }
 
+/** How long the result of a tone shows. Only stored once let go of. */
 @Composable
-private fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun ToneTime(settings: Settings, onChange: ((Settings) -> Settings) -> Unit) {
+    var moved by remember(settings.toneSeconds) { mutableStateOf(settings) }
+    val time = strings.seconds(moved.toneSeconds)
+    val title = strings.toneSeconds
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        Row(Modifier.clearAndSetSemantics {}) {
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            Text(time, style = MaterialTheme.typography.bodyLarge)
+        }
+        Slider(
+            moved.toneSeconds, { moved = moved.withToneSeconds(it) },
+            Modifier.semantics { contentDescription = title; stateDescription = time },
+            onValueChangeFinished = { onChange { it.withToneSeconds(moved.toneSeconds) } },
+            valueRange = Settings.TONE_SECONDS_LEAST..Settings.TONE_SECONDS_MOST,
+        )
+    }
+}
+
+@Composable
+private fun SwitchRow(title: String, checked: Boolean, detail: String? = null, onChange: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onChange).heightIn(min = 60.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Switch(checked, null)
     }
 }

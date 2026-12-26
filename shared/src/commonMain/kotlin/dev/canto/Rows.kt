@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 
 // What is stored about you. The names in the backup file are the serial ones.
 
-/** Progress on one card in one direction. Days are epoch days, see [studyDay]. */
+/** Progress on one card in one direction, or on a [ToneQuestion]. Days are epoch days, see [studyDay]. */
 @Serializable
 @Entity(primaryKeys = ["cardKey", "front"])
 data class Review(

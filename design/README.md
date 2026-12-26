@@ -38,7 +38,8 @@ This is the Neon theme. The others are in `Palettes.kt`: each puts its own accen
 
 - The card is one panel. Revealing shrinks the front to a strip and the answer rises beneath it, so both languages stay in view.
 - Home has two panels that are buttons: what is left today, pink, or green once done, and what was done today, in cyan.
-- Between them, a button to choose the topic, which says the chosen one, and one for the road, which follows it.
+- Between them, a button to choose the topic, which says the chosen one, and one each for tones and the road, which follow it.
+- A tone question greys the ground of one character, which has no colour until a tone is chosen. The six tones are always in the same places. The result shows in place, so that nothing moves.
 - Outer corners are 36 dp, the seam between the two panels 12 dp.
 - Tapping a panel plays its language. A small speaker mark hints at this and lights up during playback.
 - Primary actions take the bottom third, so a thumb reaches them without stretching down.

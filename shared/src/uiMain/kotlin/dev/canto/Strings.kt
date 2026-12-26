@@ -1,5 +1,7 @@
 package dev.canto
 
+import kotlin.math.roundToInt
+
 val Interface.strings: Strings
     get() = when (this) {
         Interface.English -> EnglishStrings
@@ -32,6 +34,17 @@ interface Strings {
     fun cardCount(count: Int): String
     /** Says what is played there, as the cards do not. */
     fun road(topic: Topic?) = if (topic == null) road else "$road · ${topic(topic)}"
+    fun tones(topic: Topic?) = if (topic == null) tones else "$tones · ${topic(topic)}"
+
+    // Tones
+    val tones: String
+    /** Of the tones 1 to 6. */
+    val toneNames: List<String>
+    fun whichTone(character: String): String
+    fun itsTone(reading: String, tone: Int): String
+    fun toneScore(right: Int, total: Int): String
+    val right: String
+    val wrong: String
 
     // Recordings
     val getRecordings: String
@@ -85,6 +98,10 @@ interface Strings {
     val autoSpeak: String
     val learning: String
     val newPerDay: String
+    val mixTones: String
+    val mixTonesDetail: String
+    val toneSeconds: String
+    fun seconds(seconds: Float): String
     val allCards: String
     val card: String
     val front: String
@@ -189,6 +206,9 @@ interface Strings {
     val deleteNo: String
 }
 
+/** To one place after the point, and none for a whole number. */
+private fun short(number: Float) = "${(number * 10).roundToInt() / 10.0}".removeSuffix(".0")
+
 private object EnglishStrings : Strings {
     /** 1,000 */
     private fun grouped(n: Int) = "$n".reversed().chunked(3).joinToString(",").reversed()
@@ -204,6 +224,13 @@ private object EnglishStrings : Strings {
     override fun learnMore(count: Int) = "Learn $count more"
     override val done = "Done for today"
     override val road = "On the road"
+    override val tones = "Tones"
+    override val toneNames = listOf("high", "rising", "mid", "falling", "low rising", "low")
+    override fun whichTone(character: String) = "Which tone is $character?"
+    override fun itsTone(reading: String, tone: Int) = "It's $reading, ${toneNames[tone - 1]}"
+    override fun toneScore(right: Int, total: Int) = "$right of $total right"
+    override val right = "Right"
+    override val wrong = "Wrong"
     override val stats = "Stats"
     override fun answersToday(count: Int) = if (count == 1) "answer today" else "answers today"
     override fun today(time: String, streak: Int) = "$time, $streak-day streak"
@@ -291,6 +318,10 @@ private object EnglishStrings : Strings {
     override val autoSpeak = "Speak automatically"
     override val learning = "Learning"
     override val newPerDay = "New cards a day"
+    override val mixTones = "Mix in tones"
+    override val mixTonesDetail = "A tone question after every third card"
+    override val toneSeconds = "Show right or wrong for"
+    override fun seconds(seconds: Float) = "${short(seconds)} s"
     override val allCards = "All cards, and your own"
     override val card = "Card"
     override val front = "Front of card"
@@ -399,6 +430,13 @@ private object SimplifiedStrings : Strings {
     override fun learnMore(count: Int) = "再学 $count 张"
     override val done = "今天学完了"
     override val road = "路上听"
+    override val tones = "声调"
+    override val toneNames = listOf("高平", "高升", "中平", "低降", "低升", "低平")
+    override fun whichTone(character: String) = "“$character”是第几声？"
+    override fun itsTone(reading: String, tone: Int) = "是 $reading，${toneNames[tone - 1]}"
+    override fun toneScore(right: Int, total: Int) = "答对 $right / $total"
+    override val right = "对"
+    override val wrong = "错"
     override val stats = "统计"
     override fun answersToday(count: Int) = "次作答（今天）"
     override fun today(time: String, streak: Int) = "$time，连续 $streak 天"
@@ -486,6 +524,10 @@ private object SimplifiedStrings : Strings {
     override val autoSpeak = "自动朗读"
     override val learning = "学习"
     override val newPerDay = "每天新卡"
+    override val mixTones = "穿插声调题"
+    override val mixTonesDetail = "每三张卡片后来一道声调题"
+    override val toneSeconds = "对错显示时间"
+    override fun seconds(seconds: Float) = "${short(seconds)} 秒"
     override val allCards = "全部卡片和自制卡片"
     override val card = "卡片"
     override val front = "卡片正面"
@@ -594,6 +636,13 @@ private object TraditionalStrings : Strings {
     override fun learnMore(count: Int) = "再學 $count 張"
     override val done = "今天學完了"
     override val road = "路上聽"
+    override val tones = "聲調"
+    override val toneNames = listOf("高平", "高升", "中平", "低降", "低升", "低平")
+    override fun whichTone(character: String) = "「$character」是第幾聲？"
+    override fun itsTone(reading: String, tone: Int) = "是 $reading，${toneNames[tone - 1]}"
+    override fun toneScore(right: Int, total: Int) = "答對 $right / $total"
+    override val right = "對"
+    override val wrong = "錯"
     override val stats = "統計"
     override fun answersToday(count: Int) = "次作答（今天）"
     override fun today(time: String, streak: Int) = "$time，連續 $streak 天"
@@ -681,6 +730,10 @@ private object TraditionalStrings : Strings {
     override val autoSpeak = "自動朗讀"
     override val learning = "學習"
     override val newPerDay = "每天新卡"
+    override val mixTones = "穿插聲調題"
+    override val mixTonesDetail = "每三張卡片後來一道聲調題"
+    override val toneSeconds = "對錯顯示時間"
+    override fun seconds(seconds: Float) = "${short(seconds)} 秒"
     override val allCards = "全部卡片和自製卡片"
     override val card = "卡片"
     override val front = "卡片正面"

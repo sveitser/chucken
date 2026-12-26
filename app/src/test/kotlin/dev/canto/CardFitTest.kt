@@ -48,7 +48,7 @@ abstract class CardFit {
             val (card, revealed) = shown
             CantoTheme(false) {
                 StudyScreen(
-                    StudyState(Session(100, front, listOf(card), emptyMap(), done = 3), revealed), speech, settings, true, Lookup({ emptyList() }, null, null),
+                    StudyState(Session(100, front, listOf(card), emptyMap(), done = 3), revealed), null, {}, speech, settings, true, Lookup({ emptyList() }, null, null),
                     {}, {}, {}, { _, _ -> }, emptyMap(), {}, { _, _ -> }, {}, {}, {}, {}, {},
                 )
             }

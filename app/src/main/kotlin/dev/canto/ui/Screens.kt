@@ -20,6 +20,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object HomeRoute : NavKey
 @Serializable data object StudyRoute : NavKey
 @Serializable data object RoadRoute : NavKey
+@Serializable data object TonesRoute : NavKey
 @Serializable data object TopicsRoute : NavKey
 @Serializable data object SettingsRoute : NavKey
 @Serializable data object StatsRoute : NavKey
@@ -34,6 +35,7 @@ fun Screens(model: CantoViewModel, settings: Settings) {
     fun back() {
         // Only leaving the app keeps it playing. Study speaks too.
         if (backStack.last() == RoadRoute) model.stopRoad()
+        if (backStack.last() == TonesRoute || backStack.last() == StudyRoute) model.stopTones()
         if (backStack.size > 1) backStack.removeLastOrNull()
     }
     fun open(route: NavKey) { if (backStack.last() != route) backStack.add(route) }
@@ -57,6 +59,7 @@ fun Screens(model: CantoViewModel, settings: Settings) {
                     onStudy = { model.startStudy(); open(StudyRoute) },
                     onMore = { model.learnMore(); open(StudyRoute) },
                     onTopics = { open(TopicsRoute) },
+                    onTones = { open(TonesRoute) },
                     onRoad = { model.startRoad(); open(RoadRoute) },
                     onStats = { open(StatsRoute) },
                     onSettings = { open(SettingsRoute) },
@@ -64,6 +67,7 @@ fun Screens(model: CantoViewModel, settings: Settings) {
             }
             entry<StudyRoute> {
                 val study by model.study.collectAsStateWithLifecycle()
+                val tones by model.tones.collectAsStateWithLifecycle()
                 val problems by model.problems.collectAsStateWithLifecycle()
                 val speech by model.speech.collectAsStateWithLifecycle()
                 val recordings by model.recordings.state.collectAsStateWithLifecycle()
@@ -71,6 +75,8 @@ fun Screens(model: CantoViewModel, settings: Settings) {
                 val pleco = remember { hasPleco(context) }
                 StudyScreen(
                     study = study,
+                    tones = tones,
+                    onTone = model::pickTone,
                     speech = speech,
                     settings = settings,
                     recorded = study.session?.current?.key in recordings.have,
@@ -92,6 +98,13 @@ fun Screens(model: CantoViewModel, settings: Settings) {
                     onStats = { open(StatsRoute) },
                     onBack = ::back,
                 )
+            }
+            entry<TonesRoute> {
+                val tones by model.tones.collectAsStateWithLifecycle()
+                val speech by model.speech.collectAsStateWithLifecycle()
+                // Turning the phone keeps the question.
+                LaunchedEffect(Unit) { if (model.tones.value == null) model.startTones() }
+                ToneScreen(tones, settings, speech, { card, lang -> model.play(card, lang) }, model::pickTone, ::back)
             }
             entry<TopicsRoute> {
                 val cards by model.allCards.collectAsStateWithLifecycle()

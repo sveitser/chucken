@@ -20,6 +20,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object HomeRoute : NavKey
 @Serializable data object StudyRoute : NavKey
 @Serializable data object RoadRoute : NavKey
+@Serializable data object TopicsRoute : NavKey
 @Serializable data object SettingsRoute : NavKey
 @Serializable data object StatsRoute : NavKey
 @Serializable data object CardsRoute : NavKey
@@ -50,10 +51,12 @@ fun Screens(model: CantoViewModel, settings: Settings) {
                 HomeScreen(
                     study = study,
                     stats = stats,
+                    topic = settings.topic,
                     recordings = recordings.takeIf { settings.recordings },
                     onDownload = model.recordings::download,
                     onStudy = { model.startStudy(); open(StudyRoute) },
                     onMore = { model.learnMore(); open(StudyRoute) },
+                    onTopics = { open(TopicsRoute) },
                     onRoad = { model.startRoad(); open(RoadRoute) },
                     onStats = { open(StatsRoute) },
                     onSettings = { open(SettingsRoute) },
@@ -87,6 +90,16 @@ fun Screens(model: CantoViewModel, settings: Settings) {
                     onRemove = model::remove,
                     onMore = model::learnMore,
                     onStats = { open(StatsRoute) },
+                    onBack = ::back,
+                )
+            }
+            entry<TopicsRoute> {
+                val cards by model.allCards.collectAsStateWithLifecycle()
+                val removed by model.removed.collectAsStateWithLifecycle()
+                TopicsScreen(
+                    cards = remember(cards, removed) { cards.filter { it.key !in removed } },
+                    selected = settings.topic,
+                    onSelect = { topic -> model.update { it.withTopic(topic) }; back() },
                     onBack = ::back,
                 )
             }

@@ -15,6 +15,7 @@ import dev.canto.Session
 import dev.canto.Settings
 import dev.canto.Stats
 import dev.canto.Stored
+import dev.canto.Topic
 import dev.canto.Word
 import dev.canto.roadOrder
 import dev.canto.strings
@@ -104,7 +105,7 @@ class Model private constructor(
         val front = settings.front
         session = Session.build(deck, reviews.values.filter { it.front == front }, settings, day, stored.allowed(front, day))
         val queued = session.queue.mapTo(HashSet()) { it.key }
-        moreNew = deck.any { it.key !in session.reviews && it.key !in queued }
+        moreNew = deck.any { settings.studies(it) && it.key !in session.reviews && it.key !in queued }
         revealed = false
         history.clear()
     }
@@ -113,7 +114,7 @@ class Model private constructor(
         val old = settings
         stored = stored.with(change(old))
         save()
-        if (settings.front != old.front || settings.newPerDay != old.newPerDay) rebuild()
+        if (settings.front != old.front || settings.newPerDay != old.newPerDay || settings.topic != old.topic) rebuild()
         onChange()
     }
 
@@ -202,8 +203,11 @@ class Model private constructor(
 
     fun startRoad() {
         val met = reviews.keys.mapTo(HashSet()) { it.first }
-        road.start(roadOrder(deck, met))
+        road.start(roadOrder(deck.filter(settings::studies), met))
     }
+
+    /** The topics with their number of cards, null being all. */
+    val topics: Map<Topic?, Int> by lazy { mapOf<Topic?, Int>(null to deck.size) + Topic.count(deck) }
 
     // Words and stats
 

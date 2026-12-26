@@ -21,6 +21,7 @@ data class Stored(val values: Map<String, Any> = emptyMap()) {
             return Settings(
                 front = enum("front", default.front),
                 newPerDay = values["newPerDay"] as? Int ?: default.newPerDay,
+                topic = Topic.entries.find { it.name == values["topic"] },
                 yale = values["yale"] as? Boolean ?: default.yale,
                 font = enum("font", default.font),
                 toneColors = values["toneColors"] as? Boolean ?: default.toneColors,
@@ -47,6 +48,7 @@ data class Stored(val values: Map<String, Any> = emptyMap()) {
     fun with(settings: Settings): Stored = with(
         "front" to settings.front.name,
         "newPerDay" to settings.newPerDay,
+        "topic" to settings.topic?.name,
         "yale" to settings.yale,
         "font" to settings.font.name,
         "toneColors" to settings.toneColors,

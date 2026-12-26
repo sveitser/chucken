@@ -14,7 +14,8 @@ Pick new cards from there, or look for a topic:
    comes back different and also makes sense needs somebody to listen: 抵 went in as 大 that way. `doubt.py asr cut` listens five ways
    and lists those words. Correct the card where the new word is clearly right, and drop the card where it is not clear.
 4. `build.py clips cut` adds the cards that are not in the deck yet, with readings, sorts the deck from easy to hard, and writes to `sources.tsv`
-   where the app finds each clip and how to cut it. Proofread the new cards; later corrections go in `deck.tsv`.
+   where the app finds each clip and how to cut it. Proofread the new cards and give them their topics
+   in `deck.tsv`, where later corrections go too.
 
 No audio goes into this repository. The app fetches the original clips and cuts them itself, between MP3 frames and without decoding,
 the way `mp3.py` does here. The dataset's version is pinned in `find.py` and `Recordings.kt`; change both together.

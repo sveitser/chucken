@@ -50,6 +50,15 @@ import Observation
         show()
     }
 
+    /// Before other cards are to be played.
+    func forget() {
+        pause()
+        cards = []
+        at = 0
+        card = nil
+        show()
+    }
+
     func skip(_ by: Int) {
         guard !cards.isEmpty else { return }
         at = (at + by + cards.count) % cards.count
@@ -59,9 +68,9 @@ import Observation
 
     /// The cards you have met come first, mixed, then the new ones in their order.
     private func order() -> [Card] {
-        let removed = app.stored.removed
+        let (settings, removed) = (app.settings, app.stored.removed)
         let met = Set(app.write { try $0.reviews() }.map(\.cardKey))
-        return RoadKt.roadOrder(cards: app.cards.filter { !removed.contains($0.key) }, met: met, random: KotlinRandom.Default.shared)
+        return RoadKt.roadOrder(cards: app.cards.filter { settings.studies(card: $0) && !removed.contains($0.key) }, met: met, random: KotlinRandom.Default.shared)
     }
 
     private func run() async throws {

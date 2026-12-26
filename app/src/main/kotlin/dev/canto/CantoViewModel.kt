@@ -95,7 +95,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
             store.settings.map { it.engine }.distinctUntilChanged().collect(speaker::start)
         }
         viewModelScope.launch {
-            combine(allCards, store.settings.map { it.front to it.newPerDay }.distinctUntilChanged(), ::Pair)
+            combine(allCards, store.settings.map { Triple(it.front, it.newPerDay, it.topic) }.distinctUntilChanged(), ::Pair)
                 .collect { (cards, _) -> if (cards.isNotEmpty()) rebuild(cards) }
         }
     }
@@ -116,13 +116,13 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
                 done = old.session?.takeIf { it.day == session.day && it.front == session.front }?.done ?: 0,
             ),
             revealed = kept != null && old.revealed,
-            moreNew = hasMoreNew(session, removed),
+            moreNew = hasMoreNew(session, settings, removed),
         )
     }
 
-    private fun hasMoreNew(session: Session, removed: Set<String>): Boolean {
+    private fun hasMoreNew(session: Session, settings: Settings, removed: Set<String>): Boolean {
         val queued = session.queue.mapTo(HashSet()) { it.key }
-        return allCards.value.any { it.key !in session.reviews && it.key !in queued && it.key !in removed }
+        return allCards.value.any { settings.studies(it) && it.key !in session.reviews && it.key !in queued && it.key !in removed }
     }
 
     /** The app may sit in memory for days: pick up a new day and newly installed voices. */
@@ -212,7 +212,8 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         speaker.stop()
         roadStart = viewModelScope.launch {
             val met = writes.withLock { dao.reviews() }.mapTo(HashSet()) { it.cardKey }
-            road.start(roadOrder(allCards.first { it.isNotEmpty() }.filter { it.key !in removed.value }, met))
+            val settings = store.settings.first()
+            road.start(roadOrder(allCards.first { it.isNotEmpty() }.filter { settings.studies(it) && it.key !in removed.value }, met))
             if (road.state.value.card != null) getApplication<Application>().run { startForegroundService(Intent(this, RoadService::class.java)) }
         }
     }

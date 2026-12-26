@@ -31,11 +31,24 @@ fun Model.homePage(): HTMLElement {
             moreNew -> big("tick grow more", "study", strings.learnMore(Model.MORE), div("display", strings.done)) { learnMore(); go("study") }
             else -> div("panel tick grow more", div("display", strings.done))
         },
+        button("wide title", "topics", Icon.Topic(), span("grow", settings.topic?.let(strings::topic) ?: strings.allTopics), Icon.Next()) { go("topics") },
         button("wide title", "road", Icon.Road(), span("grow", strings.road), Icon.Next()) { go("road") },
         big("mando grow", "stats", strings.stats, figure(today.reviews, strings.answersToday(today.reviews)), strings.today(duration(today.millis), stats.streak)) { go("stats") },
         node("footer", "", link("Android app", "https://github.com/sveitser/chucken/releases/latest"), " · ", link("GitHub", "https://github.com/sveitser/chucken")),
     )
 }
+
+/** What to study and to hear on the road: everything, or the cards about one topic. */
+fun Model.topicsPage() = div(
+    "screen", bar(node("h1", "", strings.topic)),
+    div("topics", topics.map { (topic, count) ->
+        val on = topic == settings.topic
+        button(if (on) "topic on" else "topic", "topic-$topic", span("grow", topic?.let(strings::topic) ?: strings.allTopics), span("small", strings.cardCount(count)), setUp = { setAttribute("aria-pressed", "$on") }) {
+            change { it.withTopic(topic) }
+            go("")
+        }
+    }),
+)
 
 private fun figure(number: Int, unit: String) = div("figure", span("display", number), " ", unit)
 

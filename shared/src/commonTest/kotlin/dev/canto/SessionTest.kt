@@ -43,6 +43,29 @@ class SessionTest {
     }
 
     @Test
+    fun studiesOnlyTheTopic() {
+        val cards = cards.mapIndexed { i, card -> if (i % 3 == 0) card.copy(topics = setOf(Topic.Food, Topic.Swearing)) else card.copy(topics = setOf(Topic.Food)) }
+        val swearing = settings.withTopic(Topic.Swearing)
+        val due = listOf(review("e2", due = 90), review("e4", due = 90))
+        val session = Session.build(cards, due, swearing, 100, random = Random(1))
+        assertEquals(listOf("e4", "e1", "e7", "e10", "e13", "e16", "e19", "e22", "e25"), session.queue.map { it.key })
+        // The daily amount is for all topics together.
+        val met = (2..3).map { review("e$it", due = 105, introduced = 100) }
+        assertEquals(6, Session.build(cards, met, swearing, 100).queue.size)
+        assertEquals(mapOf(Topic.Swearing to 14, Topic.Food to 40), Topic.count(cards))
+        assertTrue(Session.build(cards, met, settings.withTopic(Topic.Travel), 100).queue.isEmpty())
+    }
+
+    @Test
+    fun remembersTheTopic() {
+        val stored = Stored().with(settings.withTopic(Topic.EatingOut))
+        assertEquals(Topic.EatingOut, Stored.parse(stored.toJson()).settings.topic)
+        assertNull(stored.with(settings.withTopic(null)).settings.topic)
+        // From a newer version.
+        assertNull(Stored(mapOf("topic" to "Gardening")).settings.topic)
+    }
+
+    @Test
     fun tickSchedulesAndCrossRepeats() {
         val start = build()
         val known = start.grade(true)

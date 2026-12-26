@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.15.0
+
+- Study one topic: swearing, food, phone calls and 20 more. Choose it on the home page. On the road plays it too.
+
 ## 1.14.0
 
 - The app is now called Chucken: chicken + duck, after 雞同鴨講. Your progress and old backups still work.

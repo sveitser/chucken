@@ -24,6 +24,8 @@ data class Card(
     val cantonese: String,
     val jyutping: String,
     val note: String = "",
+    /** Any number of them, also none. */
+    val topics: Set<Topic> = emptySet(),
 ) {
     /** The Mandarin in the chosen characters, or nothing if it is not wanted. A card without English shows it anyway. */
     fun mandarin(settings: Settings) = when {
@@ -73,6 +75,8 @@ object Deck {
             cantonese = f[5],
             jyutping = f[6],
             note = f[7],
+            // A browser may still have the app or the deck from before an update.
+            topics = f.getOrNull(8).orEmpty().split(' ').mapNotNull { name -> Topic.entries.find { it.name == name } }.toSet(),
         )
     }.toList()
 }

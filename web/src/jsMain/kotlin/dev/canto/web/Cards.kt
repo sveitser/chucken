@@ -148,7 +148,7 @@ fun Model.roadPage(): HTMLElement {
     val state = road.state.value
     val order = settings.roadOrder.filter(settings::speaks)
     return div(
-        "screen", bar(node("h1", "", strings.road)),
+        "screen", bar(node("h1", "", strings.road(settings.topic))),
         state.card?.let { card -> panels(card, settings.road.first().side, true, null) { road.play() } } ?: div("grow"),
         if (state.silent) div("error", strings.silent) else null,
         div(

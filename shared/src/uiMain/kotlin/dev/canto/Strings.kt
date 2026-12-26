@@ -25,6 +25,14 @@ interface Strings {
     fun today(time: String, streak: Int): String
     fun makeup(review: Int, new: Int): String
 
+    // Topics
+    val topic: String
+    val allTopics: String
+    fun topic(topic: Topic): String
+    fun cardCount(count: Int): String
+    /** Says what is played there, as the cards do not. */
+    fun road(topic: Topic?) = if (topic == null) road else "$road · ${topic(topic)}"
+
     // Recordings
     val getRecordings: String
     fun recordingsSize(count: Int, megabytes: Int): String
@@ -200,6 +208,35 @@ private object EnglishStrings : Strings {
     override fun today(time: String, streak: Int) = "$time, $streak-day streak"
     override fun makeup(review: Int, new: Int) = listOfNotNull("$review to review".takeIf { review > 0 }, "$new new".takeIf { new > 0 }).joinToString(", ")
 
+    override val topic = "Topic"
+    override val allTopics = "All topics"
+    override fun topic(topic: Topic) = when (topic) {
+        Topic.Swearing -> "Swearing"
+        Topic.Arguing -> "Arguing"
+        Topic.Greetings -> "Hello, thanks, sorry"
+        Topic.Phone -> "Phone and messages"
+        Topic.Food -> "Food and drink"
+        Topic.Cooking -> "Cooking"
+        Topic.EatingOut -> "Eating out"
+        Topic.Shopping -> "Shopping"
+        Topic.Money -> "Money"
+        Topic.Work -> "Work"
+        Topic.School -> "School and languages"
+        Topic.Home -> "Home"
+        Topic.Family -> "Family"
+        Topic.Love -> "Love and dating"
+        Topic.Feelings -> "Feelings"
+        Topic.Health -> "Health"
+        Topic.Looks -> "Clothes and looks"
+        Topic.Time -> "Time and dates"
+        Topic.Transport -> "Getting around"
+        Topic.Travel -> "Travel"
+        Topic.Nature -> "Nature and weather"
+        Topic.Leisure -> "Free time"
+        Topic.News -> "News and crime"
+    }
+    override fun cardCount(count: Int) = count(count, "card")
+
     override val getRecordings = "Download the recordings"
     override fun recordingsSize(count: Int, megabytes: Int) = "${count(count, "clip")}, about $megabytes MB"
     override fun downloading(have: Int, all: Int) = "Downloading, $have of $all"
@@ -365,6 +402,35 @@ private object SimplifiedStrings : Strings {
     override fun today(time: String, streak: Int) = "$time，连续 $streak 天"
     override fun makeup(review: Int, new: Int) = listOfNotNull("复习 $review 张".takeIf { review > 0 }, "新卡 $new 张".takeIf { new > 0 }).joinToString("，")
 
+    override val topic = "话题"
+    override val allTopics = "所有话题"
+    override fun topic(topic: Topic) = when (topic) {
+        Topic.Swearing -> "粗口"
+        Topic.Arguing -> "吵架"
+        Topic.Greetings -> "你好、谢谢、对不起"
+        Topic.Phone -> "电话和短信"
+        Topic.Food -> "吃喝"
+        Topic.Cooking -> "做饭"
+        Topic.EatingOut -> "在外面吃"
+        Topic.Shopping -> "购物"
+        Topic.Money -> "钱"
+        Topic.Work -> "工作"
+        Topic.School -> "学校和语言"
+        Topic.Home -> "家"
+        Topic.Family -> "家人"
+        Topic.Love -> "恋爱"
+        Topic.Feelings -> "心情"
+        Topic.Health -> "健康"
+        Topic.Looks -> "衣着和外表"
+        Topic.Time -> "时间和日期"
+        Topic.Transport -> "交通"
+        Topic.Travel -> "旅行"
+        Topic.Nature -> "自然和天气"
+        Topic.Leisure -> "娱乐"
+        Topic.News -> "新闻和犯罪"
+    }
+    override fun cardCount(count: Int) = "$count 张"
+
     override val getRecordings = "下载真人录音"
     override fun recordingsSize(count: Int, megabytes: Int) = "$count 段，约 $megabytes MB"
     override fun downloading(have: Int, all: Int) = "正在下载，$have / $all"
@@ -529,6 +595,35 @@ private object TraditionalStrings : Strings {
     override fun answersToday(count: Int) = "次作答（今天）"
     override fun today(time: String, streak: Int) = "$time，連續 $streak 天"
     override fun makeup(review: Int, new: Int) = listOfNotNull("複習 $review 張".takeIf { review > 0 }, "新卡 $new 張".takeIf { new > 0 }).joinToString("，")
+
+    override val topic = "話題"
+    override val allTopics = "所有話題"
+    override fun topic(topic: Topic) = when (topic) {
+        Topic.Swearing -> "粗口"
+        Topic.Arguing -> "吵架"
+        Topic.Greetings -> "你好、謝謝、對不起"
+        Topic.Phone -> "電話和簡訊"
+        Topic.Food -> "吃喝"
+        Topic.Cooking -> "做飯"
+        Topic.EatingOut -> "在外面吃"
+        Topic.Shopping -> "購物"
+        Topic.Money -> "錢"
+        Topic.Work -> "工作"
+        Topic.School -> "學校和語言"
+        Topic.Home -> "家"
+        Topic.Family -> "家人"
+        Topic.Love -> "戀愛"
+        Topic.Feelings -> "心情"
+        Topic.Health -> "健康"
+        Topic.Looks -> "衣著和外表"
+        Topic.Time -> "時間和日期"
+        Topic.Transport -> "交通"
+        Topic.Travel -> "旅行"
+        Topic.Nature -> "自然和天氣"
+        Topic.Leisure -> "娛樂"
+        Topic.News -> "新聞和犯罪"
+    }
+    override fun cardCount(count: Int) = "$count 張"
 
     override val getRecordings = "下載真人錄音"
     override fun recordingsSize(count: Int, megabytes: Int) = "$count 段，約 $megabytes MB"

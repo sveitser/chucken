@@ -113,6 +113,12 @@ dialog::backdrop { background: #0006 }
 .bars > div > div { width: 1rem; max-width: 70%; background: var(--mando); opacity: .5; border-radius: .25rem .25rem 0 0 }
 .bars > div:last-child > div, .bars > div:hover > div { opacity: 1 }
 
+.topics { display: grid; gap: .3rem }
+.topic { display: flex; align-items: center; gap: .75rem; min-height: 3rem; padding: .5rem 1.25rem; border-radius: 1rem; background: var(--raised) }
+.topic .small { color: var(--soft) }
+.on.topic { background: var(--mando); color: var(--on-accent) }
+.on.topic .small { color: inherit }
+
 .setting { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-height: 3rem; width: 100% }
 .options { display: flex; flex-wrap: wrap; gap: .3rem }
 .option { padding: .45rem .85rem; border-radius: 1rem; background: var(--highest); font-size: .95rem }

@@ -34,7 +34,7 @@ def main():
         if cantonese not in ids:
             n += 1
             ids[cantonese] = f"y{n}"
-            rows.append([f"y{n}", english, simplified, traditional(simplified), pinyin(simplified), cantonese, jyutping(cantonese), note])
+            rows.append([f"y{n}", english, simplified, traditional(simplified), pinyin(simplified), cantonese, jyutping(cantonese), note, ""])
             print(*rows[-1][:1], cantonese, "|", rows[-1][6], "\n    ", rows[-1][3], "|", rows[-1][4])
 
     cuts = {r["clip"].lstrip("0"): r for r in json.load(open(f"{out}/report.json"))}

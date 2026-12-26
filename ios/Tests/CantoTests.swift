@@ -46,6 +46,15 @@ import Testing
         #expect(app.study.card?.key == card.key)
     }
 
+    @Test func studiesATopic() throws {
+        app.change(app.settings.withTopic(topic: .swearing))
+        let queue = try #require(app.study.session?.queue)
+        #expect(!queue.isEmpty && queue.allSatisfy { $0.topics.contains(.swearing) })
+        #expect(app.study.moreNew)
+        app.change(app.settings.withTopic(topic: nil))
+        #expect(app.study.session?.queue.contains { !$0.topics.contains(.swearing) } == true)
+    }
+
     @Test func ownCardIsSavedChangedAndDeleted() {
         func card(_ english: String) -> UserCard {
             UserCard(id: 7, english: english, simplified: "你好", traditional: "你好", pinyin: "nǐ hǎo", cantonese: "你好", jyutping: "nei5 hou2")

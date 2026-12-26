@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import dev.canto.CantoViewModel
@@ -27,17 +28,21 @@ import dev.canto.RecordingsState
 import dev.canto.Session
 import dev.canto.Stats
 import dev.canto.StudyState
+import dev.canto.Topic
 
 /** What is left today and what is done today, each a button to more of it. */
 @Composable
 fun HomeScreen(
     study: StudyState,
     stats: Stats?,
+    /** The only one studied, or null for all. */
+    topic: Topic?,
     /** Null when they are not wanted. */
     recordings: RecordingsState?,
     onDownload: () -> Unit,
     onStudy: () -> Unit,
     onMore: () -> Unit,
+    onTopics: () -> Unit,
     onRoad: () -> Unit,
     onStats: () -> Unit,
     onSettings: () -> Unit,
@@ -72,13 +77,8 @@ fun HomeScreen(
                     }
                 }
             }
-            Surface(onRoad, Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = scheme.surfaceContainerHighest) {
-                Row(Modifier.padding(horizontal = 24.dp, vertical = 16.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-                    Icon(Icons.Road, null)
-                    Text(strings.road, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                    Icon(Icons.Next, null)
-                }
-            }
+            WideButton(Icons.Topic, topic?.let(strings::topic) ?: strings.allTopics, onTopics)
+            WideButton(Icons.Road, strings.road, onRoad)
             BigButton(strings.stats, scheme.primaryContainer, onStats, Modifier.weight(1f)) {
                 // Kept empty rather than showing a zero that is about to change.
                 if (stats != null) {
@@ -87,6 +87,17 @@ fun HomeScreen(
                     Text(strings.today(duration(today.millis), stats.streak), style = MaterialTheme.typography.bodyLarge)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun WideButton(icon: ImageVector, text: String, onClick: () -> Unit) {
+    Surface(onClick, Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+        Row(Modifier.padding(horizontal = 24.dp, vertical = 16.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+            Icon(icon, null)
+            Text(text, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            Icon(Icons.Next, null)
         }
     }
 }

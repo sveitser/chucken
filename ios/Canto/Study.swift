@@ -33,7 +33,7 @@ import Observation
     var moreNew: Bool {
         guard let session else { return false }
         let known = Set(session.reviews.keys).union(session.queue.map(\.key)).union(app.stored.removed)
-        return app.cards.contains { !known.contains($0.key) }
+        return app.cards.contains { app.settings.studies(card: $0) && !known.contains($0.key) }
     }
 
     func rebuild() {

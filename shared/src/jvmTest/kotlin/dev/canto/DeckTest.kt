@@ -29,6 +29,16 @@ class DeckTest {
     }
 
     @Test
+    fun topicsAreKnownAndWorthStudying() {
+        val written = File("../app/src/main/assets/${Deck.ASSET}").readLines().drop(1).map { it.split('\t')[8] }
+        assertEquals(written, cards.map { card -> card.topics.joinToString(" ") { it.name } })
+        val counts = Topic.count(cards)
+        for (topic in Topic.entries) assertTrue("$topic: ${counts[topic]}", (counts[topic] ?: 0) >= 20)
+        assertTrue(cards.any { it.topics.size > 1 })
+        assertEquals(setOf(Topic.Food, Topic.Cooking, Topic.Swearing), cards.single { it.key == "deck-y4" }.topics)
+    }
+
+    @Test
     fun everyCardHasItsRecording() {
         val clips = File("../app/src/main/assets/${Clip.ASSET}").useLines { Clip.parse(it) }
         assertEquals(cards.map { it.key }, clips.map { "deck-${it.id}" })

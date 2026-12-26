@@ -52,7 +52,8 @@ import SwiftData
     func change(_ new: Settings) {
         let old = settings
         stored = stored.with(settings: new)
-        if new.front != old.front || new.newPerDay != old.newPerDay { study.rebuild() }
+        if new.front != old.front || new.newPerDay != old.newPerDay || new.topic != old.topic { study.rebuild() }
+        if new.topic != old.topic { road.forget() }
     }
 
     // MARK: Cards

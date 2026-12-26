@@ -67,7 +67,7 @@ fun RoadScreen(
     onBack: () -> Unit,
 ) {
     Scaffold(topBar = {
-        TopAppBar(title = { Text(strings.road) }, navigationIcon = { IconButton(onBack) { Icon(Icons.Back, strings.back) } })
+        TopAppBar(title = { Text(strings.road(settings.topic)) }, navigationIcon = { IconButton(onBack) { Icon(Icons.Back, strings.back) } })
     }) { insets ->
         Column(Modifier.fillMaxSize().padding(insets).padding(bottom = 8.dp)) {
             val lacking = settings.road.filter { speech.lacks(it) && !(it == Lang.Cantonese && settings.recordings && recorded) }

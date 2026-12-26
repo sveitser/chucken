@@ -54,6 +54,7 @@ private fun draw() {
         when (place) {
             "study" -> model.studyPage()
             "road" -> model.roadPage()
+            "topics" -> model.topicsPage()
             "stats" -> model.statsPage()
             "settings" -> model.settingsPage()
             else -> model.homePage()

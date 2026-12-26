@@ -23,6 +23,7 @@ object Icons {
     val Flag = icon("Flag", "M6 21V4", "M6 4.5h12l-3 4.5 3 4.5H6")
     val Flagged = icon("Flagged", "M6 21V4", filled = "M6 4.5h12l-3 4.5 3 4.5H6z")
     val Road = icon("Road", "M4 15v-3a8 8 0 0 1 16 0v3", filled = "M4 14h3v6H5.5A1.5 1.5 0 0 1 4 18.5zM20 14h-3v6h1.5a1.5 1.5 0 0 0 1.5 -1.5z")
+    val Topic = icon("Topic", "M4 4.5h7.5l8 8-7 7-8.5-8.5zM8.3 8.8v.01")
     val Play = icon("Play", filled = "M8 5.5v13l10.5-6.5z")
     val Pause = icon("Pause", "M8.5 6v12M15.5 6v12", stroke = 3.4f)
     val Skip = icon("Skip", "M18 6v12", filled = "M6 6.5v11l8.5-5.5z")

@@ -10,6 +10,8 @@ enum class Interface(val label: String) { English("English"), Simplified("简体
 data class Settings(
     val front: Lang = Lang.Cantonese,
     val newPerDay: Int = 10,
+    /** The only one to study and to hear on the road. Null means every card. */
+    val topic: Topic? = null,
     val yale: Boolean = false,
     val font: CardFont = CardFont.Sans,
     val toneColors: Boolean = true,
@@ -34,6 +36,11 @@ data class Settings(
     val cantoneseVoice: String? = null,
     val mandarinVoice: String? = null,
 ) {
+    /** Whether [card] is wanted now. */
+    fun studies(card: Card) = topic == null || topic in card.topics
+
+    fun withTopic(topic: Topic?) = copy(topic = topic)
+
     /** The languages to play on the road, in order. */
     val road get() = roadOrder.filter { it in roadPlays && speaks(it) }.ifEmpty { listOf(Lang.Cantonese) }
 

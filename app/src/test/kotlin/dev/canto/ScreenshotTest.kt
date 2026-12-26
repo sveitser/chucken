@@ -15,6 +15,7 @@ import dev.canto.ui.WordList
 import dev.canto.ui.SettingsScreen
 import dev.canto.ui.StatsScreen
 import dev.canto.ui.StudyScreen
+import dev.canto.ui.TopicsScreen
 import java.io.File
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -104,13 +105,17 @@ class ScreenshotTest {
     )
     private val all = RecordingsState(deck.mapTo(HashSet()) { it.key }, deck.size)
     private val none = RecordingsState(emptySet(), 100, 2_950_000)
-    private fun home(name: String, left: Int, dark: Boolean = false, recordings: RecordingsState = all, language: Interface = Interface.English) = shoot(name, dark, language) {
+    private fun home(name: String, left: Int, dark: Boolean = false, recordings: RecordingsState = all, language: Interface = Interface.English, topic: Topic? = null) = shoot(name, dark, language) {
         val queue = deck.take(left)
         val known = queue.take(left / 2).associate { it.key to Review(it.key, Lang.Cantonese, 3.0, 5.0, 97, 100, 90) }
-        HomeScreen(StudyState(Session(100, Lang.Cantonese, queue, known), moreNew = true), stats, recordings, {}, {}, {}, {}, {}, {})
+        HomeScreen(StudyState(Session(100, Lang.Cantonese, queue, known), moreNew = true), stats, topic, recordings, {}, {}, {}, {}, {}, {}, {})
     }
     @Test fun home() = home("home", 18)
     @Test fun homeDark() = home("home-dark", 18, dark = true)
+    @Test fun homeTopic() = home("home-topic", 18, topic = Topic.Swearing)
+    private fun topics(name: String, dark: Boolean = false, language: Interface = Interface.English) = shoot(name, dark, language) { TopicsScreen(deck, Topic.Food, {}, {}) }
+    @Test @Config(qualifiers = "w427dp-h1400dp-xhdpi") fun topics() = topics("topics")
+    @Test fun topicsTraditional() = topics("topics-traditional", dark = true, language = Interface.Traditional)
     @Test fun homeDone() = home("home-done", 0)
     @Test fun homeDoneDark() = home("home-done-dark", 0, dark = true)
     @Test @Config(fontScale = 1.5f, qualifiers = "w360dp-h700dp-xhdpi") fun homeCramped() = home("home-cramped", 18, recordings = none)

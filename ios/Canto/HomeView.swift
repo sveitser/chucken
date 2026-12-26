@@ -10,7 +10,10 @@ struct HomeView: View {
         NavigationStack {
             List {
                 Group {
-                    Section { today }
+                    Section {
+                        today
+                        topics
+                    }
                     if app.settings.recordings, app.recordings.missing > 0 {
                         Section { DownloadRow() }
                     }
@@ -58,6 +61,19 @@ struct HomeView: View {
             }
         }
         .padding(.vertical, 8)
+    }
+
+    /// Everything, or the cards about one topic. Also for the road.
+    private var topics: some View {
+        let removed = app.stored.removed
+        let counts = Topic.companion.count(cards: app.cards.filter { !removed.contains($0.key) })
+        return Picker("Topic", selection: Binding { app.settings.topic } set: { app.change(app.settings.withTopic(topic: $0)) }) {
+            Text("All Topics").tag(Topic?.none)
+            ForEach(Topic.entries.filter { counts[$0] != nil }, id: \.self) { topic in
+                Text(topic.label).badge(counts[topic]!.intValue).tag(Topic?.some(topic))
+            }
+        }
+        .pickerStyle(.navigationLink)
     }
 
     private func makeup(_ queue: [Card]) -> Text {

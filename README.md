@@ -14,6 +14,7 @@ Chicken + duck, after 雞同鴨講, "a chicken talking to a duck".
 **[Try it in the browser](https://sveitser.github.io/chucken/)**, also on an iPhone. Your progress stays in that browser.
 
 - Spaced repetition, from easy to hard, and your own cards
+- Topics to pick from, like swearing, food or phone calls
 - Real recordings, downloaded in the app
 - Characters coloured by tone, and a dictionary one tap away
 - Hands-free listening on the road

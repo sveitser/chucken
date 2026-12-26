@@ -112,6 +112,31 @@ class AppTest {
     }
 
     @Test
+    fun studiesATopic() {
+        waitFor("Study")
+        compose.onNodeWithText("All topics").performClick()
+        compose.onNodeWithText("Swearing").performClick()
+        val swearing = order.first { Topic.Swearing in it.topics }
+        waitFor("10 new")
+        waitFor("Swearing")
+        startStudy()
+        compose.onNodeWithText("Show meaning").performClick()
+        compose.onNodeWithText(swearing.english).assertIsDisplayed()
+        back()
+        waitFor("On the road")
+        compose.onNodeWithText("On the road").performClick()
+        waitFor("On the road · Swearing")
+        val app = ApplicationProvider.getApplicationContext<CantoApp>()
+        compose.waitUntil(5_000) { app.road.state.value.card != null }
+        assertEquals(swearing.key, app.road.state.value.card?.key)
+        back()
+        waitFor("Swearing")
+        compose.onNodeWithText("Swearing").performClick()
+        compose.onNodeWithText("All topics").performClick()
+        waitFor("All topics")
+    }
+
+    @Test
     fun gradesUndoesAndRemembers() {
         startStudy()
         compose.onNodeWithText("10 left").assertIsDisplayed()

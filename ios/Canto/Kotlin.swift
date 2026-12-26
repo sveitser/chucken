@@ -17,10 +17,41 @@ extension Settings {
             front: front ?? self.front, newPerDay: newPerDay ?? self.newPerDay, yale: yale ?? self.yale, font: font ?? self.font,
             toneColors: toneColors ?? self.toneColors,
             traditionalMandarin: traditionalMandarin ?? self.traditionalMandarin, english: english ?? self.english, mandarin: mandarin ?? self.mandarin,
-            language: language, theme: theme, colors: colors ?? self.colors, autoSpeak: autoSpeak ?? self.autoSpeak, speed: speed ?? self.speed, recordings: recordings ?? self.recordings,
+            topic: topic, language: language, theme: theme, colors: colors ?? self.colors, autoSpeak: autoSpeak ?? self.autoSpeak, speed: speed ?? self.speed, recordings: recordings ?? self.recordings,
             roadPlays: roadPlays, roadOrder: roadOrder,
             engine: engine, cantoneseVoice: cantoneseVoice, mandarinVoice: mandarinVoice
         )
+    }
+}
+
+extension Topic {
+    var label: String {
+        switch name {
+        case "Swearing": String(localized: "Swearing")
+        case "Arguing": String(localized: "Arguing")
+        case "Greetings": String(localized: "Hello, Thanks, Sorry")
+        case "Phone": String(localized: "Phone and Messages")
+        case "Food": String(localized: "Food and Drink")
+        case "Cooking": String(localized: "Cooking")
+        case "EatingOut": String(localized: "Eating Out")
+        case "Shopping": String(localized: "Shopping")
+        case "Money": String(localized: "Money")
+        case "Work": String(localized: "Work")
+        case "School": String(localized: "School and Languages")
+        case "Home": String(localized: "Home")
+        case "Family": String(localized: "Family")
+        case "Love": String(localized: "Love and Dating")
+        case "Feelings": String(localized: "Feelings")
+        case "Health": String(localized: "Health")
+        case "Looks": String(localized: "Clothes and Looks")
+        case "Time": String(localized: "Time and Dates")
+        case "Transport": String(localized: "Getting Around")
+        case "Travel": String(localized: "Travel")
+        case "Nature": String(localized: "Nature and Weather")
+        case "Leisure": String(localized: "Free Time")
+        case "News": String(localized: "News and Crime")
+        default: name
+        }
     }
 }
 

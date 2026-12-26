@@ -45,6 +45,7 @@ enum class Icon(private val lines: String, private val filled: String = "", priv
     Tick("M4.5 12.5 10 18 20 6.5", stroke = 2.6),
     Speak("M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11", "M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"),
     Road("M4 15v-3a8 8 0 0 1 16 0v3", "M4 14h3v6H5.5A1.5 1.5 0 0 1 4 18.5zM20 14h-3v6h1.5a1.5 1.5 0 0 0 1.5 -1.5z"),
+    Topic("M4 4.5h7.5l8 8-7 7-8.5-8.5zM8.3 8.8v.01"),
     Play("", "M8 5.5v13l10.5-6.5z"),
     Pause("M8.5 6v12M15.5 6v12", stroke = 3.4),
     Skip("M18 6v12", "M6 6.5v11l8.5-5.5z"),

@@ -23,6 +23,7 @@ struct RoadView: View {
             .safeAreaInset(edge: .bottom) { controls.padding(.horizontal).padding(.vertical, 8).background(app.settings.look.page ?? Color(.systemBackground)) }
             .background(app.settings.look.page ?? .clear)
             .navigationTitle("On the Road")
+            .navigationSubtitle(app.settings.topic?.label ?? "")
             .navigationBarTitleDisplayMode(.inline)
         }
     }

@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -87,15 +88,20 @@ internal fun ToneAsked(
                 CardPanels(question.card, Lang.Cantonese, false, speech, settings, onSpeak, null, text, fit, told = practice.picked != null)
             }
         }
-        Text(
-            when {
-                practice.picked == null -> strings.whichTone(question.character)
-                practice.knew -> strings.right
-                else -> strings.itsTone(question.option(question.tone, settings.yale), question.tone)
-            },
-            Modifier.padding(horizontal = 24.dp, vertical = 14.dp).semantics { liveRegion = LiveRegionMode.Polite },
-            style = MaterialTheme.typography.titleLarge,
-        )
+        Box(Modifier.padding(horizontal = 24.dp, vertical = 14.dp), Alignment.CenterStart) {
+            val asks = strings.whichTone(question.character)
+            // Characters make a line higher, so the question keeps its room and nothing moves.
+            Text(asks, Modifier.alpha(0f).clearAndSetSemantics {}, style = MaterialTheme.typography.titleLarge)
+            Text(
+                when {
+                    practice.picked == null -> asks
+                    practice.knew -> strings.right
+                    else -> strings.itsTone(question.option(question.tone, settings.yale), question.tone)
+                },
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.titleLarge,
+            )
+        }
         Column(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp)) {
             for (row in (1..6).chunked(3)) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
                 for (tone in row) Option(practice, tone, question.option(tone, settings.yale), settings.toneColors, Modifier.weight(1f)) {

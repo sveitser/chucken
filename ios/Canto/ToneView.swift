@@ -46,7 +46,12 @@ struct ToneAsked: View {
             }
             .safeAreaInset(edge: .bottom, spacing: 12) {
                 VStack(alignment: .leading, spacing: 12) {
-                    says(question).font(.title3.bold()).padding(.horizontal, 8)
+                    // Characters make a line higher, so the question keeps its room and nothing moves.
+                    ZStack(alignment: .leading) {
+                        asks(question).hidden()
+                        says(question)
+                    }
+                    .font(.title3.bold()).padding(.horizontal, 8)
                     Grid(horizontalSpacing: 8, verticalSpacing: 8) {
                         ForEach([Int32(1), 4], id: \.self) { first in
                             GridRow { ForEach(first..<first + 3, id: \.self) { option($0, question) } }
@@ -60,8 +65,10 @@ struct ToneAsked: View {
         }
     }
 
+    private func asks(_ question: ToneQuestion) -> Text { Text("Which tone is \(question.character)?") }
+
     private func says(_ question: ToneQuestion) -> Text {
-        if practice.picked == nil { return Text("Which tone is \(question.character)?") }
+        if practice.picked == nil { return asks(question) }
         if practice.knew { return Text("Right") }
         return Text("It’s \(question.option(tone: question.tone, yale: app.settings.yale)), \(name(question.tone))")
     }

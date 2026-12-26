@@ -153,7 +153,7 @@ class AppTest {
 
     /** Chooses a tone for the question on screen, the right one or another, and says which question it was. */
     private fun answerTone(knew: Boolean): ToneQuestion {
-        compose.waitUntil(10_000) { model.tones.value?.let { it.question != null && it.picked == null } == true }
+        compose.waitUntil(10_000) { compose.onAllNodes(hasText("Which tone is", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         val question = model.tones.value!!.question!!
         compose.onNodeWithText("Which tone is ${question.character}?").assertIsDisplayed()
         compose.onNodeWithText(question.option(if (knew) question.tone else question.tone % 6 + 1, false)).performClick()
@@ -198,7 +198,8 @@ class AppTest {
         assertEquals(2, answers().count { ToneQuestion.isTone(it.cardKey) })
         // Undo takes back the card, not the tone.
         compose.onNodeWithContentDescription("Undo last grade").performClick()
-        compose.waitUntil(5_000) { answers().single { it.undone }.cardKey == order[5].key }
+        compose.waitForIdle()
+        compose.waitUntil(5_000) { answers().filter { it.undone }.map { it.cardKey } == listOf(order[5].key) }
     }
 
     @Test

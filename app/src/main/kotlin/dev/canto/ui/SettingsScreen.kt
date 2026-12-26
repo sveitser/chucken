@@ -28,6 +28,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -298,6 +299,7 @@ private fun ToneTime(settings: Settings, onChange: ((Settings) -> Settings) -> U
             Modifier.semantics { contentDescription = title; stateDescription = time },
             onValueChangeFinished = { onChange { it.withToneSeconds(moved.toneSeconds) } },
             valueRange = Settings.TONE_SECONDS_LEAST..Settings.TONE_SECONDS_MOST,
+            colors = SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest),
         )
     }
 }

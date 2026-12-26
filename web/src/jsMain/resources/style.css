@@ -143,4 +143,4 @@ dialog::backdrop { background: #0006 }
 .tone.tick .contour, .tone.cross .contour { color: inherit }
 .contour { height: 22px }
 .tone-reading { font-size: 1.35rem; font-weight: 600; line-height: 1.25 }
-.slider { width: 100%; height: 2rem; margin: 0; accent-color: var(--primary) }
+.slider { width: 100%; height: 2rem; margin: 0; accent-color: var(--mando) }

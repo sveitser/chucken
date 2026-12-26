@@ -11,6 +11,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -22,6 +23,9 @@ import org.robolectric.shadows.ShadowMediaPlayer
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class RoadServiceTest {
+    @get:Rule
+    val limit = TimeLimit()
+
     private val app = ApplicationProvider.getApplicationContext<CantoApp>()
     private val road get() = app.road
     private val audio = shadowOf(app.getSystemService(AudioManager::class.java))

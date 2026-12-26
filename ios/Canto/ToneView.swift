@@ -6,23 +6,23 @@ struct ToneView: View {
 
     var body: some View {
         Group {
-            if let practice = app.tones.practice { ToneAsked(practice: practice) } else { Color.clear }
+            if let practice = app.study.tones { ToneAsked(practice: practice) } else { Color.clear }
         }
         .background(app.settings.look.page ?? .clear)
         .navigationTitle("Tones")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarVisibility(.hidden, for: .tabBar)
         .toolbar {
-            if let practice = app.tones.practice, practice.total > 0 {
+            if let practice = app.study.tones, practice.total > 0 {
                 ToolbarItem(placement: .topBarTrailing) {
                     Text("\(Int(practice.right)) of \(Int(practice.total)) right").font(.subheadline).monospacedDigit().foregroundStyle(.secondary).fixedSize()
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
         }
-        .onAppear { app.tones.start() }
+        .onAppear { app.study.startTones() }
         .onDisappear {
-            app.tones.stop()
+            app.study.stopTones()
             app.speaker.stop()
         }
     }
@@ -38,7 +38,7 @@ struct ToneAsked: View {
         if let question = practice.question {
             GeometryReader { space in
                 ScrollView {
-                    CardPanels(card: question.card, front: .cantonese, revealed: false, onPlay: { _ in app.tones.play(question.card) }, practice: practice)
+                    CardPanels(card: question.card, front: .cantonese, revealed: false, onPlay: { _ in app.study.play(question.card, .cantonese) }, practice: practice)
                         .padding(.horizontal)
                         .frame(minHeight: space.size.height)
                 }
@@ -79,7 +79,7 @@ struct ToneAsked: View {
         let right = told && tone == question.tone
         let wrong = practice.picked?.int32Value == tone && !right
         let ground = right ? settings.look.tick.opacity(0.3) : wrong ? settings.look.cross.opacity(0.25) : settings.look.row ?? Color(.secondarySystemBackground)
-        return Button { app.tones.pick(tone) } label: {
+        return Button { app.study.pick(tone) } label: {
             VStack(spacing: 2) {
                 ContourLine(contour: Contour.companion.all[Int(tone) - 1])
                     .stroke(settings.toneColors && !right && !wrong ? settings.look.tones[Int(tone)] : .primary, style: StrokeStyle(lineWidth: 4, lineCap: .round))

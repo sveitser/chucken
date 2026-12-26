@@ -4,6 +4,7 @@ import dev.canto.Card
 import dev.canto.Lang
 import dev.canto.Romanization
 import dev.canto.Session
+import dev.canto.Study
 import dev.canto.TonePractice
 import dev.canto.Contour
 import kotlinx.browser.document
@@ -28,7 +29,7 @@ fun Model.studyPage(): HTMLElement {
     if (card == null) return div(
         "screen", bar(span("grow"), undo),
         div("panel tick grow", div("display", strings.done), div("", strings.reviewed(session.done) + next(session)?.let(strings::nextReview).orEmpty())),
-        if (moreNew) button("wide primary", "more", strings.learnMore(Model.MORE)) { learnMore(); startStudy() } else null,
+        if (moreNew) button("wide primary", "more", strings.learnMore(Study.MORE)) { learnMore(); startStudy() } else null,
         button("wide", "stats", strings.seeStats) { go("stats") },
     )
     // Only with the answer, as it is there to be asked about.

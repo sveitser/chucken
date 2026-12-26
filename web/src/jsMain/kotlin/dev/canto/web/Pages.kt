@@ -6,6 +6,7 @@ import dev.canto.Interface
 import dev.canto.Lang
 import dev.canto.Settings
 import dev.canto.Stats
+import dev.canto.Study
 import dev.canto.ThemeMode
 import dev.canto.accents
 import kotlin.js.Date
@@ -29,7 +30,7 @@ fun Model.homePage(): HTMLElement {
         node("header", "", node("h1", "grow", "Chucken"), button("round", "settings", Icon.Tune(), label = strings.settings) { go("settings") }),
         when {
             left > 0 -> big("canto grow more", "study", strings.study, figure(left, strings.left), strings.makeup(left - new, new)) { go("study") }
-            moreNew -> big("tick grow more", "study", strings.learnMore(Model.MORE), div("display", strings.done)) { learnMore(); go("study") }
+            moreNew -> big("tick grow more", "study", strings.learnMore(Study.MORE), div("display", strings.done)) { learnMore(); go("study") }
             else -> div("panel tick grow more", div("display", strings.done))
         },
         button("wide title", "topics", Icon.Topic(), span("grow", settings.topic?.let(strings::topic) ?: strings.allTopics), Icon.Next()) { go("topics") },

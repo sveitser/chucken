@@ -29,10 +29,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
-import dev.canto.CantoViewModel
 import dev.canto.RecordingsState
 import dev.canto.Session
 import dev.canto.Stats
+import dev.canto.Study
 import dev.canto.StudyState
 import dev.canto.Topic
 
@@ -71,7 +71,7 @@ fun HomeScreen(
                         Figure("$left", strings.left)
                         Text(makeup(session), style = MaterialTheme.typography.bodyLarge)
                     }
-                    study.moreNew -> BigButton(strings.learnMore(CantoViewModel.MORE), scheme.secondaryContainer, onMore, Modifier.weight(1.5f)) {
+                    study.moreNew -> BigButton(strings.learnMore(Study.MORE), scheme.secondaryContainer, onMore, Modifier.weight(1.5f)) {
                         Text(strings.done, style = MaterialTheme.typography.displayMedium)
                     }
                     else -> BigButton(null, scheme.secondaryContainer, {}, Modifier.weight(1.5f)) {

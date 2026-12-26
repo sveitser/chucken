@@ -27,7 +27,7 @@ private val Context.dataStore by preferencesDataStore("settings")
 class SettingsStore(private val store: DataStore<Preferences>) {
     constructor(context: Context) : this(context.dataStore)
 
-    private val stored: Flow<Stored> = store.data.map(::read)
+    val stored: Flow<Stored> = store.data.map(::read)
     val settings: Flow<Settings> = stored.map { it.settings }
     val problems: Flow<Map<String, Problem>> = stored.map { it.problems }
     val removed: Flow<Set<String>> = stored.map { it.removed }
@@ -43,8 +43,6 @@ class SettingsStore(private val store: DataStore<Preferences>) {
 
     /** A card of your own is saved or deleted. */
     suspend fun touch(key: String) = edit { it.touch(key) }
-
-    suspend fun allowed(front: Lang, day: Long): Int = stored.first().allowed(front, day)
 
     suspend fun allow(front: Lang, day: Long, total: Int) = edit { it.allow(front, day, total) }
 

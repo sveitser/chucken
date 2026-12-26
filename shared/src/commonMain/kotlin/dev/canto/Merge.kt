@@ -10,10 +10,10 @@ import kotlinx.serialization.Serializable
 internal data class Base(val review: Review, val covers: List<Long>)
 
 /** A card in one direction. */
-private data class Slot(val key: String, val front: Lang)
+internal data class Slot(val key: String, val front: Lang)
 
-private val Review.slot get() = Slot(cardKey, front)
-private val Answer.slot get() = Slot(cardKey, front)
+internal val Review.slot get() = Slot(cardKey, front)
+internal val Answer.slot get() = Slot(cardKey, front)
 
 /** By time first. The rest only decides ties, but the same way on every device. */
 private val IN_ORDER = compareBy<Answer>(

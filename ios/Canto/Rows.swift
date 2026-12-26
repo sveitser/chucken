@@ -102,7 +102,10 @@ extension ModelContext {
     }
 
     func log(_ answer: Answer) throws {
-        insert(AnswerRow(answer))
+        let row = AnswerRow(answer)
+        // The time is as good a number as any, and higher than all before it.
+        row.id = answer.at
+        insert(row)
         try save()
     }
 

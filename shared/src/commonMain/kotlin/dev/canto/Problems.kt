@@ -19,6 +19,13 @@ data class Part(val field: Field, val at: Int? = null) {
 data class Problem(val source: Source, val parts: Set<Part> = emptySet()) {
     override fun toString() = (listOf(source.name) + parts).joinToString(" ")
 
+    /** With [part] marked as wrong, or as fine after all. The voice that is wrong is the one just [heard], not the one from when the card was reported. */
+    fun mark(part: Part, heard: Source) = when {
+        part in parts -> copy(parts = parts - part)
+        part.field == Field.Voice -> Problem(heard, parts + part)
+        else -> copy(parts = parts + part)
+    }
+
     companion object {
         fun parse(text: String): Problem {
             val words = text.split(' ')

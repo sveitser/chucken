@@ -68,7 +68,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
-import dev.canto.CantoViewModel
 import dev.canto.Card
 import dev.canto.Field
 import dev.canto.Fsrs
@@ -78,6 +77,7 @@ import dev.canto.Problem
 import dev.canto.Session
 import dev.canto.Settings
 import dev.canto.SpeechState
+import dev.canto.Study
 import dev.canto.StudyState
 import dev.canto.TonePractice
 import kotlinx.coroutines.launch
@@ -496,7 +496,7 @@ private fun Done(session: Session, moreNew: Boolean, onMore: () -> Unit, onStats
                     onMore,
                     Modifier.heightIn(min = 56.dp),
                     colors = ButtonDefaults.buttonColors(scheme.onSecondaryContainer, scheme.secondaryContainer),
-                ) { Text(strings.learnMore(CantoViewModel.MORE), style = MaterialTheme.typography.titleMedium) }
+                ) { Text(strings.learnMore(Study.MORE), style = MaterialTheme.typography.titleMedium) }
             }
             TextButton(onStats, colors = ButtonDefaults.textButtonColors(contentColor = scheme.onSecondaryContainer)) {
                 Text(strings.seeStats, style = MaterialTheme.typography.titleMedium)

@@ -9,7 +9,6 @@ import SwiftData
     let speaker = Speaker()
     let recordings: Recordings
     @ObservationIgnored private(set) var study: Study!
-    @ObservationIgnored private(set) var tones: Tones!
     @ObservationIgnored private(set) var road: Road!
 
     private let deck = Asset.deck()
@@ -37,7 +36,6 @@ import SwiftData
         recordings = Recordings(Asset.clips())
         stored = (try? defaults.string(forKey: "stored").map(Stored.companion.parse)) ?? Stored(values: [:])
         study = Study(self)
-        tones = Tones(self)
         road = Road(self)
         if !stored.isUpgraded { replace(with: backup().upgraded()) } else { reloadCards() }
     }
@@ -47,6 +45,25 @@ import SwiftData
         do { return try body(database.mainContext) } catch { fatalError("Database: \(error)") }
     }
 
+    /// Stores what ``study`` asks for.
+    func keep(_ change: Write) {
+        switch change {
+        case let it as Write.Graded:
+            write {
+                try $0.put(it.review)
+                try $0.log(it.answer)
+            }
+        case let it as Write.TakenBack:
+            write {
+                if let old = it.previous { try $0.put(old) } else { try $0.forget(it.key, it.front) }
+                try $0.undoLast(it.key, it.front)
+            }
+        case let it as Write.Removal: stored = stored.setRemoved(key: it.key, removed: it.removed)
+        case let it as Write.Allowed: stored = stored.allow(front: it.front, day: it.day, total: it.total)
+        default: fatalError("Cannot store \(change)")
+        }
+    }
+
     // MARK: Settings
 
     var settings: Settings { stored.settings }
@@ -54,7 +71,7 @@ import SwiftData
     func change(_ new: Settings) {
         let old = settings
         stored = stored.with(settings: new)
-        if new.front != old.front || new.newPerDay != old.newPerDay || new.topic != old.topic { study.rebuild() }
+        study.change(new)
         if new.topic != old.topic { road.forget() }
     }
 
@@ -63,7 +80,7 @@ import SwiftData
     private func reloadCards() {
         own = write { try $0.cards() }.reversed()
         cards = own.map { $0.toCard() } + deck
-        study.rebuild()
+        study.show(cards)
     }
 
     func save(_ card: UserCard) {
@@ -78,10 +95,6 @@ import SwiftData
         reloadCards()
     }
 
-    func setRemoved(_ card: Card, _ removed: Bool) {
-        stored = stored.setRemoved(key: card.key, removed: removed)
-        study.rebuild()
-    }
 
     // MARK: Sound
 
@@ -126,9 +139,7 @@ import SwiftData
     /// Marks a part of a reported card as wrong, or as fine after all.
     func mark(_ card: Card, _ part: Part) {
         guard let old = stored.problems[card.key] else { return }
-        // The voice that is wrong is the one just heard, not the one from when the card was reported.
-        let source = part.field == .voice && !old.parts.contains(part) ? heardOn(card) : old.source
-        stored = stored.report(key: card.key, problem: Problem(source: source, parts: old.parts.symmetricDifference([part])))
+        stored = stored.report(key: card.key, problem: old.mark(part: part, heard: heardOn(card)))
     }
 
     var problemsText: String {

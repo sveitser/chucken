@@ -57,33 +57,33 @@ import Testing
 
     @Test func asksForTonesAndGoesOnByItself() async throws {
         app.change(app.settings.withToneSeconds(seconds: 0.2).with(autoSpeak: false))
-        app.tones.start()
-        let first = try #require(app.tones.practice?.question)
-        app.tones.pick(first.tone % 6 + 1)
-        #expect(app.tones.practice?.knew == false)
+        app.study.startTones()
+        let first = try #require(app.study.tones?.question)
+        app.study.pick(first.tone % 6 + 1)
+        #expect(app.study.tones?.knew == false)
         // Only the first choice counts.
-        app.tones.pick(first.tone)
+        app.study.pick(first.tone)
         #expect(app.backup().answers.map(\.knew) == [false])
         #expect(app.backup().reviews.map(\.cardKey) == [first.key])
-        try await wait { app.tones.practice?.picked == nil }
-        #expect(app.tones.practice?.question?.key != first.key)
-        #expect(app.tones.practice?.total == 1)
-        app.tones.stop()
-        #expect(app.tones.practice == nil)
+        try await wait { app.study.tones?.picked == nil }
+        #expect(app.study.tones?.question?.key != first.key)
+        #expect(app.study.tones?.total == 1)
+        app.study.stopTones()
+        #expect(app.study.tones == nil)
     }
 
     @Test func mixesTonesIntoStudying() async throws {
         app.change(app.settings.withToneSeconds(seconds: 0.2).with(mixTones: true, autoSpeak: false))
         #expect(app.settings.mixTones && app.settings.toneMillis == 200)
         for _ in 0..<3 {
-            #expect(!app.tones.mixed)
+            #expect(!app.study.asking)
             app.study.reveal()
             app.study.grade(true)
         }
-        #expect(app.tones.mixed && !app.study.canUndo)
+        #expect(app.study.asking && !app.study.canUndo)
         let left = app.study.session?.queue.count
-        app.tones.pick(try #require(app.tones.practice?.question).tone)
-        try await wait { !app.tones.mixed }
+        app.study.pick(try #require(app.study.tones?.question).tone)
+        try await wait { !app.study.asking }
         #expect(app.study.session?.queue.count == left && app.study.canUndo)
         #expect(app.backup().answers.count == 4)
     }

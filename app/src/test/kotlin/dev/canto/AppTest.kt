@@ -69,6 +69,9 @@ class AppTest {
     }
 
     @get:Rule(order = 1)
+    val limit = TimeLimit()
+
+    @get:Rule(order = 2)
     val compose = createAndroidComposeRule<MainActivity>()
 
     private val order by lazy { Deck.load(ApplicationProvider.getApplicationContext()) }
@@ -92,31 +95,49 @@ class AppTest {
 
     private fun back() = compose.onNodeWithContentDescription("Back").performClick()
 
-    @Test
-    fun homeCountsDownAndUp() {
-        waitFor("answers today")
-        compose.onNodeWithText("10").assertIsDisplayed()
-        compose.onNodeWithText("10 new").assertIsDisplayed()
-        compose.onNodeWithText("0").assertIsDisplayed()
-        startStudy()
+    private fun grade(knew: Boolean = true) {
         compose.onNodeWithText("Show meaning").performClick()
-        compose.onNodeWithContentDescription("Tick, I knew it").performClick()
-        waitFor("9 left")
+        compose.onNodeWithContentDescription(if (knew) "Tick, I knew it" else "Cross, I missed it").performClick()
+    }
+
+    /** The rules have their own tests. This is about what shows, and that it is stored. */
+    @Test
+    fun studiesForADay() {
+        waitFor("answers today")
+        compose.onNodeWithText("10 new").assertIsDisplayed()
+        startStudy()
+        compose.onNodeWithText("10 left").assertIsDisplayed()
+        grade()
+        compose.onNodeWithText("9 left").assertIsDisplayed()
+        compose.waitUntil(5_000) { reviews().size == 1 }
+        compose.onNodeWithContentDescription("Undo last grade").performClick()
+        compose.onNodeWithText("10 left").assertIsDisplayed()
+        compose.onNodeWithText(first.english).assertIsDisplayed()
+        compose.waitUntil(5_000) { reviews().isEmpty() }
+        compose.onNodeWithContentDescription("Cross, I missed it").performClick()
+        compose.onNodeWithText("10 left").assertIsDisplayed()
+        compose.waitUntil(5_000) { reviews().size == 1 && answers().size == 2 }
+        assertEquals(studyDay(), reviews().single().dueDay)
+        assertEquals(listOf(true to true, false to false), answers().map { it.knew to it.undone })
         back()
         waitFor("answer today")
-        compose.onNodeWithText("9 new").assertIsDisplayed()
-        compose.onNodeWithText("Stats").performClick()
-        waitFor("of 1 answers")
-        back()
+        compose.onNodeWithText("9 new", substring = true).assertIsDisplayed()
+
         startStudy()
-        repeat(9) {
-            compose.onNodeWithText("Show meaning").performClick()
-            compose.onNodeWithContentDescription("Tick, I knew it").performClick()
-        }
+        repeat(10) { grade() }
+        compose.onNodeWithText("Done for today").assertIsDisplayed()
+        compose.waitUntil(5_000) { reviews().size == 10 }
+        compose.onNodeWithText("See your stats").performClick()
+        waitFor("of 11 answers")
         back()
-        waitFor("Done for today")
+        waitFor("Learn 10 more")
         compose.onNodeWithText("Learn 10 more").performClick()
-        waitFor("10 left")
+        waitFor("Show meaning")
+        compose.onNodeWithText("10 left").assertIsDisplayed()
+        back()
+        // Home, and all of it still there.
+        waitFor("answers today")
+        compose.onNodeWithText("10 new").assertIsDisplayed()
     }
 
     @Test
@@ -181,52 +202,6 @@ class AppTest {
     }
 
     @Test
-    fun mixesTonesIntoStudying() {
-        changeSettings { it.copy(mixTones = true, toneSeconds = 0.5f) }
-        startStudy()
-        repeat(2) {
-            repeat(3) {
-                compose.waitUntil(5_000) { !model.study.value.asking }
-                compose.onNodeWithText("Show meaning").performClick()
-                compose.onNodeWithContentDescription("Tick, I knew it").performClick()
-            }
-            waitFor("${7 - 3 * it} left")
-            answerTone(knew = true)
-            waitFor("Show meaning")
-        }
-        compose.waitUntil(5_000) { answers().size == 8 }
-        assertEquals(2, answers().count { ToneQuestion.isTone(it.cardKey) })
-        // Undo takes back the card, not the tone.
-        compose.onNodeWithContentDescription("Undo last grade").performClick()
-        compose.waitForIdle()
-        compose.waitUntil(5_000) { answers().filter { it.undone }.map { it.cardKey } == listOf(order[5].key) }
-    }
-
-    @Test
-    fun gradesUndoesAndRemembers() {
-        startStudy()
-        compose.onNodeWithText("10 left").assertIsDisplayed()
-        compose.onNodeWithText("Show meaning").performClick()
-        compose.onNodeWithText(first.english).assertIsDisplayed()
-        compose.onNodeWithContentDescription("Tick, I knew it").performClick()
-        compose.onNodeWithText("9 left").assertIsDisplayed()
-        compose.waitUntil(5_000) { reviews().size == 1 }
-
-        compose.onNodeWithContentDescription("Undo last grade").performClick()
-        compose.onNodeWithText("10 left").assertIsDisplayed()
-        compose.onNodeWithText(first.english).assertIsDisplayed()
-        compose.waitUntil(5_000) { reviews().isEmpty() }
-
-        compose.onNodeWithContentDescription("Cross, I missed it").performClick()
-        compose.onNodeWithText("10 left").assertIsDisplayed()
-        compose.waitUntil(5_000) { reviews().size == 1 && answers().size == 2 }
-        assertEquals(studyDay(), reviews().single().dueDay)
-        // The answer taken back stays in the log, marked.
-        assertEquals(listOf(true to true, false to false), answers().map { it.knew to it.undone })
-        assertTrue(answers().all { it.at > 0 && it.totalMillis >= it.revealMillis })
-    }
-
-    @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun sharesTheAnswerAsAPicture() {
         startStudy()
@@ -249,25 +224,6 @@ class AppTest {
         // Pink at the top and cyan at the bottom.
         val colors = listOf(0.15f, 0.8f).map { bitmap.getPixel(bitmap.width / 12, (bitmap.height * it).toInt()) }
         assertEquals(listOf(0xFFFFC4EA.toInt(), 0xFFA8F4FF.toInt()), colors)
-    }
-
-    /** As after a day of many cards and an app update that dropped them: more met today than the daily amount. */
-    @Test
-    fun learnMoreGivesTenHoweverManyWereMetToday() {
-        startStudy()
-        val app = ApplicationProvider.getApplicationContext<CantoApp>()
-        val today = studyDay()
-        runBlocking {
-            repeat(27) {
-                app.database.dao().save(Review("deck-w$it", Lang.Cantonese, 5.0, 5.0, today, today + 3, today))
-            }
-            SettingsStore(app).update { it.copy(newPerDay = 5) }
-        }
-        waitFor("Learn 10 more")
-        compose.onNodeWithText("Learn 10 more").performClick()
-        waitFor("Show meaning")
-        compose.onNodeWithText("10 left").assertIsDisplayed()
-        assertEquals(37, runBlocking { SettingsStore(app).allowed(Lang.Cantonese, today) })
     }
 
     @Test
@@ -305,15 +261,6 @@ class AppTest {
         compose.waitUntil(5_000) { compose.waitForIdle(); problems().isEmpty() }
         compose.onNodeWithContentDescription("Report a problem").assertIsDisplayed()
         compose.onNodeWithText("Tap what's wrong").assertDoesNotExist()
-    }
-
-    /** Reports made before parts could be marked have only the voice. */
-    @Test
-    fun readsOldReports() {
-        assertEquals(Problem(Source.Model), Problem.parse("Model"))
-        assertEquals("deck-p1\tmodel", Problems.export(mapOf("deck-p1" to Problem(Source.Model)), emptyList(), "1").lines().last())
-        val problem = Problem(Source.Person, setOf(Part(Field.Cantonese, 12), Part(Field.Note)))
-        assertEquals(problem, Problem.parse("$problem"))
     }
 
     @Test
@@ -394,25 +341,6 @@ class AppTest {
         compose.onNodeWithText("Copy  ${first.cantonese}").performClick()
         val clipboard = ApplicationProvider.getApplicationContext<CantoApp>().getSystemService(android.content.ClipboardManager::class.java)
         compose.waitUntil(5_000) { clipboard.primaryClip?.getItemAt(0)?.text == first.cantonese }
-    }
-
-    @Test
-    fun finishesTheDayAndOffersMore() {
-        startStudy()
-        repeat(10) {
-            compose.onNodeWithText("Show meaning").performClick()
-            compose.onNodeWithContentDescription("Tick, I knew it").performClick()
-        }
-        compose.onNodeWithText("Done for today").assertIsDisplayed()
-        compose.waitUntil(5_000) { reviews().size == 10 }
-        compose.onNodeWithText("See your stats").performClick()
-        waitFor("of 10 answers")
-        compose.onNodeWithText("100%").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Back").performClick()
-        waitFor("Learn 10 more")
-        compose.onNodeWithText("Learn 10 more").performClick()
-        waitFor("Show meaning")
-        compose.onNodeWithText("10 left").assertIsDisplayed()
     }
 
     @Test
@@ -517,24 +445,16 @@ class AppTest {
     }
 
     @Test
-    fun remembersThatTonesHaveNoColor() {
+    fun remembersSettings() {
         val store = SettingsStore(ApplicationProvider.getApplicationContext<CantoApp>())
         waitFor("Study")
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNodeWithText("Colour characters by tone").performScrollTo().performClick()
-        compose.waitUntil(5_000) { compose.waitForIdle(); !runBlocking { store.settings.first() }.toneColors }
-    }
-
-    @Test
-    fun remembersTheColors() {
-        val store = SettingsStore(ApplicationProvider.getApplicationContext<CantoApp>())
-        waitFor("Study")
-        compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNodeWithContentDescription("Neon").performScrollTo().assertIsSelected()
         compose.onNodeWithContentDescription("Rosé Pine").performClick()
         waitFor("Rosé Pine")
         compose.onNodeWithContentDescription("Rosé Pine").assertIsSelected()
-        assertEquals("RosePine", runBlocking { store.export() }["colors"])
+        compose.waitUntil(5_000) { compose.waitForIdle(); runBlocking { store.settings.first() }.run { colors == ColorTheme.RosePine && !toneColors } }
     }
 
     @Test

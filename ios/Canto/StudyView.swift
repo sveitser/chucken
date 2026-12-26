@@ -17,7 +17,7 @@ struct StudyView: View {
 
     var body: some View {
         Group {
-            if app.tones.mixed, let practice = app.tones.practice {
+            if app.study.asking, let practice = app.study.tones {
                 ToneAsked(practice: practice)
             } else if let card = app.study.card, let session = app.study.session {
                 study(card, session)
@@ -29,7 +29,7 @@ struct StudyView: View {
         .toolbarVisibility(.hidden, for: .tabBar)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if app.tones.mixed, let session = app.study.session {
+            if app.study.asking, let session = app.study.session {
                 ToolbarItem(placement: .principal) { Left(session: session) }
             } else if let session = app.study.session, let card = session.current {
                 ToolbarItem(placement: .principal) { Left(session: session) }
@@ -47,7 +47,7 @@ struct StudyView: View {
         .sensoryFeedback(.error, trigger: crosses)
         .onAppear { app.study.start() }
         .onDisappear {
-            app.tones.stop()
+            app.study.stopTones()
             app.speaker.stop()
         }
     }

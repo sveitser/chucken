@@ -1,0 +1,245 @@
+package dev.canto
+
+import kotlin.random.Random
+
+/** The moment something happens. [at] is the clock and [ticks] only for how long things take, both in milliseconds. [day] is a [studyDay]. */
+data class Now(val at: Long, val ticks: Long, val day: Long)
+
+/** Something to store. */
+sealed class Write {
+    data class Graded(val review: Review, val answer: Answer) : Write()
+    /** The last answer on this card does not count. [previous] is the state before it, null if the card was new. */
+    data class TakenBack(val key: String, val front: Lang, val previous: Review?) : Write()
+    data class Removal(val key: String, val removed: Boolean) : Write()
+    data class Allowed(val front: Lang, val day: Long, val total: Int) : Write()
+}
+
+/** Reads one side of a card aloud. */
+data class Say(val card: Card, val lang: Lang)
+
+/** What follows from an event. The app does the rest in this order. */
+data class Outcome(
+    val study: Study,
+    val write: Write? = null,
+    /** Stops what is being said. */
+    val hush: Boolean = false,
+    val say: Say? = null,
+    /** Wants a [Study.practice] to [Study.ask] from. */
+    val ask: Boolean = false,
+    /** Wants [Study.next] after so many milliseconds, unless the page is left before. */
+    val wait: Long? = null,
+)
+
+/**
+ * Studying, the same in all three apps: cards, undoing, and tones on their own page or in between.
+ * Immutable. Every event gives what it is afterwards and what the app has to do, which it does without knowing the rules.
+ */
+@ConsistentCopyVisibility
+data class Study internal constructor(
+    private val random: Random,
+    private val cards: List<Card> = emptyList(),
+    internal val reviews: Map<Slot, Review> = emptyMap(),
+    /** Only for the removed cards and how many are allowed today. */
+    private val stored: Stored = Stored(),
+    private val settings: Settings = stored.settings,
+    /** Null until [load]. */
+    val session: Session? = null,
+    val revealed: Boolean = false,
+    /** New cards still unseen, so "learn more" makes sense. */
+    val moreNew: Boolean = false,
+    /** A question about a tone comes before the next card. */
+    val asking: Boolean = false,
+    /** The question on screen, on its own page or while [asking]. */
+    val tones: TonePractice? = null,
+    /** The question after it, chosen while the result shows. */
+    private val following: TonePractice? = null,
+    /** Another with every card shown, also when the same one comes again. */
+    val turn: Int = 0,
+    private val history: List<Step> = emptyList(),
+    /** Cards graded since the last question. */
+    private val sinceTone: Int = 0,
+    /** When the card on screen came up, or the app came back. */
+    private val shownAt: Long = 0,
+    private val revealedAt: Long = 0,
+    private val plays: Int = 0,
+) {
+    /** What [undo] takes back: a grade, or the current card's [removal] from the deck. */
+    internal data class Step(val session: Session, val revealed: Boolean, val removal: Boolean)
+
+    val canUndo get() = history.isNotEmpty() && !asking
+
+    /** The cards that may be heard next, to fetch their recordings before. */
+    val soon: List<Card> get() {
+        val question = if (tones?.picked == null) tones?.question else following?.question
+        return if (question == null) session?.queue.orEmpty().take(2) else listOf(question.card)
+    }
+
+    // What there is to study
+
+    /** All of it anew. */
+    fun load(cards: List<Card>, reviews: List<Review>, stored: Stored, now: Now) =
+        Outcome(copy(cards = cards, reviews = reviews.associateBy { it.slot }, stored = stored, settings = stored.settings).rebuilt(now))
+
+    /** Before something else is loaded, so that nothing is kept. */
+    fun forget() = Outcome(copy(session = null, revealed = false, asking = false, tones = null, following = null, history = emptyList()))
+
+    /** Cards of your own came, went or changed. */
+    fun withCards(cards: List<Card>, now: Now): Outcome {
+        val own = cards.mapTo(HashSet()) { it.key }
+        return Outcome(copy(cards = cards, reviews = reviews.filterKeys { !UserCard.isKey(it.key) || it.key in own }).rebuilt(now))
+    }
+
+    fun withSettings(settings: Settings, now: Now): Outcome {
+        val same = settings.front == this.settings.front && settings.newPerDay == this.settings.newPerDay && settings.topic == this.settings.topic
+        return copy(settings = settings).let { Outcome(if (same) it else it.rebuilt(now)) }
+    }
+
+    /** Takes any card out of the deck, or puts it back. */
+    fun setRemoved(key: String, removed: Boolean, now: Now) =
+        Outcome(copy(stored = stored.setRemoved(key, removed, now.at)).rebuilt(now), Write.Removal(key, removed))
+
+    fun learnMore(now: Now): Outcome {
+        val session = session ?: return Outcome(this)
+        val total = Session.introduced(session.reviews.values, now.day) + MORE
+        return Outcome(copy(stored = stored.allow(session.front, now.day, total)).rebuilt(now), Write.Allowed(session.front, now.day, total))
+    }
+
+    private val wanted get() = stored.removed.let { removed -> cards.filter { it.key !in removed } }
+
+    private fun rebuilt(now: Now): Study {
+        if (cards.isEmpty()) return this
+        val cards = wanted
+        val new = Session.build(cards, reviews.values.filter { it.front == settings.front }, settings, now.day, stored.allowed(settings.front, now.day), random)
+        // Adding a card or changing the daily amount should not swap the card on screen.
+        val old = session?.takeIf { it.front == new.front && it.day == new.day }
+        val kept = old?.current?.key?.let { key -> new.queue.find { it.key == key } }
+        val queued = new.queue.mapTo(HashSet()) { it.key }
+        val study = copy(
+            session = new.copy(queue = if (kept == null) new.queue else listOf(kept) + (new.queue - kept), done = old?.done ?: 0),
+            moreNew = cards.any { settings.studies(it) && it.key !in new.reviews && it.key !in queued },
+            history = emptyList(),
+        )
+        return if (kept == null) study.turned(now) else study
+    }
+
+    // The card on screen
+
+    private fun turned(now: Now, revealed: Boolean = false) = copy(turn = turn + 1, revealed = revealed).looked(now)
+
+    private fun looked(now: Now) = copy(shownAt = now.ticks, revealedAt = now.ticks, plays = 0)
+
+    /** The card on screen speaks by itself, if wanted. */
+    private fun auto(lang: Lang) = session?.current?.takeIf { !asking && settings.autoSpeak && settings.speaks(lang) }?.let { Say(it, lang) }
+
+    /** The app may sit in memory for days. */
+    fun resume(now: Now) = Outcome((if (session != null && session.day != now.day) rebuilt(now) else this).looked(now))
+
+    /** The study screen opens, perhaps back on a card left earlier. */
+    fun start(now: Now) = resume(now).study.let { Outcome(it, say = if (it.revealed || it.session == null) null else it.auto(it.session.front)) }
+
+    fun reveal(now: Now): Outcome {
+        if (session?.current == null || revealed || asking) return Outcome(this)
+        return Outcome(copy(revealed = true, revealedAt = now.ticks), say = auto(if (session.front == Lang.Cantonese) Lang.Mandarin else Lang.Cantonese))
+    }
+
+    /** Someone tapped to hear it, as opposed to the card speaking by itself. */
+    fun played() = Outcome(copy(plays = plays + 1))
+
+    fun grade(knew: Boolean, now: Now): Outcome {
+        if (session?.current == null || !revealed || asking) return Outcome(this)
+        val review = session.grade(knew)
+        val since = if (settings.mixTones) sinceTone + 1 else sinceTone
+        val asking = since >= TonePractice.EVERY
+        val next = copy(
+            session = session.after(review, knew), reviews = reviews + (review.slot to review), history = history + Step(session, revealed, removal = false),
+            asking = asking, sinceTone = if (asking) 0 else since,
+        ).turned(now)
+        return Outcome(next, Write.Graded(review, answer(review, session.day, knew, revealedAt, now)), hush = true, say = next.auto(session.front), ask = asking)
+    }
+
+    private fun answer(review: Review, day: Long, knew: Boolean, revealedAt: Long, now: Now) = Answer(
+        at = now.at, day = day, cardKey = review.cardKey, front = review.front, knew = knew,
+        revealMillis = (revealedAt - shownAt).coerceAtLeast(0), totalMillis = (now.ticks - shownAt).coerceAtLeast(0), plays = plays,
+    )
+
+    /** Takes the card on screen out of the deck for good. Its progress is kept, in case it is put back. */
+    fun remove(now: Now): Outcome {
+        val card = session?.current?.takeIf { !asking } ?: return Outcome(this)
+        val next = copy(
+            session = session.removed(), stored = stored.setRemoved(card.key, true, now.at), history = history + Step(session, revealed, removal = true),
+        ).turned(now)
+        return Outcome(next, Write.Removal(card.key, true), hush = true, say = next.auto(session.front))
+    }
+
+    fun undo(now: Now): Outcome {
+        if (!canUndo) return Outcome(this)
+        val step = history.last()
+        val slot = Slot(step.session.queue.first().key, step.session.front)
+        val back = copy(session = step.session, history = history.dropLast(1)).turned(now, step.revealed)
+        if (step.removal) return Outcome(back.copy(stored = stored.setRemoved(slot.key, false, now.at)), Write.Removal(slot.key, false), hush = true)
+        val previous = step.session.reviews[slot.key]
+        return Outcome(
+            back.copy(reviews = if (previous == null) reviews - slot else reviews + (slot to previous)), Write.TakenBack(slot.key, slot.front, previous), hush = true,
+        )
+    }
+
+    // Tones
+
+    /** To [ask] from. Going through all cards takes a moment. */
+    fun practice(now: Now) = TonePractice.start(wanted, reviews.values, settings, now.day, random)
+
+    fun ask(practice: TonePractice, now: Now): Outcome {
+        // No card has anything to ask, so studying goes on.
+        val question = practice.question ?: return goOn(now)
+        return Outcome(copy(tones = practice, following = null).looked(now), hush = true, say = if (settings.autoSpeak) Say(question.card, Lang.Cantonese) else null)
+    }
+
+    /** Grades the chosen tone and shows the result for a moment. Only the first one counts. */
+    fun pickTone(tone: Int, now: Now): Outcome {
+        val result = tones?.takeIf { it.question != null && it.picked == null }?.pick(tone) ?: return Outcome(this)
+        val review = result.review!!
+        return Outcome(
+            copy(tones = result, following = if (asking) null else result.next(random), reviews = reviews + (review.slot to review)),
+            Write.Graded(review, answer(review, review.lastDay, result.knew, now.ticks, now)), wait = settings.toneMillis,
+        )
+    }
+
+    /** The result was there long enough: another question, or back to the cards. */
+    fun next(now: Now): Outcome {
+        if (tones?.picked == null) return Outcome(this)
+        return if (following == null) goOn(now) else ask(following, now)
+    }
+
+    private fun goOn(now: Now): Outcome {
+        val study = copy(tones = null, following = null, asking = false).looked(now)
+        return Outcome(study, hush = true, say = if (asking) study.session?.let { study.auto(it.front) } else null)
+    }
+
+    /** The page with the question is left. */
+    fun stopTones() = Outcome(copy(tones = null, following = null, asking = false), hush = tones != null)
+
+    /** What to play on the road. */
+    fun road() = roadOrder(wanted.filter(settings::studies), reviews.keys.mapTo(HashSet()) { it.key }, random)
+
+    companion object {
+        /** So many new ones "learn more" gives. */
+        const val MORE = 10
+
+        /** Before anything is loaded. */
+        fun empty(random: Random = Random.Default) = Study(random)
+    }
+}
+
+/** Does it to what is stored. */
+fun Backup.with(write: Write): Backup = when (write) {
+    is Write.Graded -> copy(
+        reviews = reviews.filter { it.slot != write.review.slot } + write.review, answers = answers + write.answer.copy(id = (answers.lastOrNull()?.id ?: 0) + 1),
+    )
+    is Write.TakenBack -> {
+        val slot = Slot(write.key, write.front)
+        val last = answers.indexOfLast { it.slot == slot && !it.undone }
+        copy(reviews = reviews.filter { it.slot != slot } + listOfNotNull(write.previous), answers = answers.mapIndexed { i, it -> if (i == last) it.copy(undone = true) else it })
+    }
+    is Write.Removal -> copy(settings = Stored(settings).setRemoved(write.key, write.removed).values)
+    is Write.Allowed -> copy(settings = Stored(settings).allow(write.front, write.day, write.total).values)
+}

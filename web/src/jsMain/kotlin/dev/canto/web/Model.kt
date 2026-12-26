@@ -1,6 +1,5 @@
 package dev.canto.web
 
-import dev.canto.Answer
 import dev.canto.Backup
 import dev.canto.Card
 import dev.canto.Clip
@@ -9,18 +8,18 @@ import dev.canto.Dictionary
 import dev.canto.Frequency
 import dev.canto.Interface
 import dev.canto.Lang
-import dev.canto.Review
+import dev.canto.Now
+import dev.canto.Outcome
 import dev.canto.Road
-import dev.canto.Session
 import dev.canto.Settings
 import dev.canto.Stats
 import dev.canto.Stored
-import dev.canto.TonePractice
+import dev.canto.Study
 import dev.canto.Topic
 import dev.canto.Word
-import dev.canto.roadOrder
 import dev.canto.strings
 import dev.canto.studyDay
+import dev.canto.with
 import kotlin.js.Date
 import kotlinx.browser.localStorage
 import kotlinx.browser.window
@@ -42,47 +41,34 @@ class Model private constructor(
     private val onChange: () -> Unit,
     onSpeaking: (Lang?) -> Unit,
 ) {
-    private var stored = Stored()
-    private val reviews = HashMap<Pair<String, Lang>, Review>()
-    private val answers = ArrayList<Answer>()
+    private var saved = Backup(emptyList(), emptyList(), emptyList(), emptyMap())
+    /** The rules. Only [act] changes it. */
+    private var study = Study.empty()
+    private var toneEnd: Job? = null
 
-    val settings get() = stored.settings
+    var settings = Settings()
+        private set
     val strings get() = settings.language.strings
-
-    lateinit var session: Session
-        private set
-    var revealed = false
-        private set
-    /** New cards still unseen, so "learn more" makes sense. */
-    var moreNew = false
-        private set
-    val canUndo get() = history.isNotEmpty()
-
-    private class Step(val session: Session, val key: String, val previous: Review?)
-
-    private val history = ArrayDeque<Step>()
-    private var shownAt = Date.now()
-    private var revealedAt = shownAt
-    private var plays = 0
+    val session get() = study.session!!
+    val revealed get() = study.revealed
+    val moreNew get() = study.moreNew
+    val canUndo get() = study.canUndo
+    val tones get() = study.tones
 
     val sound = Sound(scope, clips, onSpeaking)
     val road = Road(scope, { settings }, { card, lang, settings -> sound.say(card, lang, settings) }, sound::stop)
 
     init {
-        val saved = localStorage.getItem(SAVED)?.let { text ->
+        val found = localStorage.getItem(SAVED)?.let { text ->
             runCatching { Backup.parse(text) }.onFailure {
                 console.error("Cannot read what is saved: ${it.message}")
                 localStorage.setItem("$SAVED-unread", text)
             }.getOrNull()
         }
-        if (saved != null) {
-            saved.reviews.associateByTo(reviews) { it.cardKey to it.front }
-            answers += saved.answers
-            stored = Stored(saved.settings)
-        } else {
-            stored = stored.with(Settings(language = browserLanguage()))
-        }
-        rebuild()
+        saved = found ?: saved.copy(settings = Stored().with(Settings(language = browserLanguage())).values)
+        val stored = Stored(saved.settings)
+        settings = stored.settings
+        study = study.load(deck, saved.reviews, stored, now()).study
         scope.launch {
             road.state.collect { state ->
                 // The next one is fetched while this one plays.
@@ -101,178 +87,74 @@ class Model private constructor(
         }
     }
 
-    private fun save() = localStorage.setItem(SAVED, Backup(reviews.values.toList(), emptyList(), answers, stored.values).toJson())
+    private fun keep(new: Backup) {
+        saved = new
+        localStorage.setItem(SAVED, new.toJson())
+    }
 
-    private fun rebuild() {
-        val day = today()
-        val front = settings.front
-        session = Session.build(deck, reviews.values.filter { it.front == front }, settings, day, stored.allowed(front, day))
-        val queued = session.queue.mapTo(HashSet()) { it.key }
-        moreNew = deck.any { settings.studies(it) && it.key !in session.reviews && it.key !in queued }
-        revealed = false
-        history.clear()
+    private fun now() = Now(at = Date.now().toLong(), ticks = window.performance.now().toLong(), day = today())
+
+    /** Lets something happen to [study], and does what follows from it. */
+    private fun act(event: (Study) -> Outcome) {
+        val outcome = event(study)
+        study = outcome.study
+        outcome.write?.let { keep(saved.with(it)) }
+        if (outcome.hush) sound.stop()
+        onChange()
+        outcome.say?.let { say(it.card, it.lang) }
+        if (outcome.ask) startTones()
+        outcome.wait?.let { millis ->
+            toneEnd = scope.launch {
+                delay(millis)
+                look { it.next(now()) }
+            }
+        }
+    }
+
+    /** With another card or question on screen, whose recordings are fetched before they are needed. */
+    private fun look(event: (Study) -> Outcome) {
+        act(event)
+        study.soon.forEach(sound::prepare)
     }
 
     fun change(change: (Settings) -> Settings) {
-        val old = settings
-        stored = stored.with(change(old))
-        save()
-        if (settings.front != old.front || settings.newPerDay != old.newPerDay || settings.topic != old.topic) rebuild()
-        onChange()
+        settings = change(settings)
+        keep(saved.copy(settings = Stored(saved.settings).with(settings).values))
+        act { it.withSettings(settings, now()) }
     }
 
-    // Study
+    fun startStudy() = look { it.start(now()) }
 
-    private fun startLook() {
-        shownAt = Date.now()
-        revealedAt = shownAt
-        plays = 0
-        session.queue.take(2).forEach(sound::prepare)
-    }
+    fun reveal() = act { it.reveal(now()) }
 
-    /** The page opens, perhaps back on a card left earlier, or on a new day. */
-    fun startStudy() {
-        if (session.day != today()) rebuild()
-        startLook()
-        if (!revealed) autoSpeak(session.front)
-    }
+    fun grade(knew: Boolean) = look { it.grade(knew, now()) }
 
-    fun reveal() {
-        if (revealed || tones != null || session.current == null) return
-        revealed = true
-        revealedAt = Date.now()
-        onChange()
-        autoSpeak(if (session.front == Lang.Cantonese) Lang.Mandarin else Lang.Cantonese)
-    }
+    fun undo() = look { it.undo(now()) }
 
-    fun grade(knew: Boolean) {
-        if (!revealed) return
-        val review = session.grade(knew)
-        val key = review.cardKey to review.front
-        history.addLast(Step(session, review.cardKey, reviews[key]))
-        reviews[key] = review
-        answers += Answer(
-            id = answers.size + 1L, at = Date.now().toLong(), day = session.day, cardKey = review.cardKey, front = review.front, knew = knew,
-            revealMillis = (revealedAt - shownAt).toLong(), totalMillis = (Date.now() - shownAt).toLong(), plays = plays,
-        )
-        save()
-        session = session.after(review, knew)
-        revealed = false
-        sound.stop()
-        if (settings.mixTones && ++sinceTone >= TonePractice.EVERY) return startTones(mixed = true)
-        startLook()
-        onChange()
-        autoSpeak(session.front)
-    }
+    fun learnMore() = act { it.learnMore(now()) }
 
-    fun undo() {
-        if (tones != null) return
-        val step = history.removeLastOrNull() ?: return
-        val key = step.key to step.session.front
-        if (step.previous == null) reviews.remove(key) else reviews[key] = step.previous
-        val last = answers.indexOfLast { it.cardKey == step.key && it.front == step.session.front && !it.undone }
-        answers[last] = answers[last].copy(undone = true)
-        save()
-        session = step.session
-        revealed = true
-        sound.stop()
-        startLook()
-        onChange()
-    }
+    fun startTones() = look { it.ask(it.practice(now()), now()) }
 
-    fun learnMore() {
-        val day = today()
-        val front = settings.front
-        stored = stored.allow(front, day, Session.introduced(reviews.values.filter { it.front == front }, day) + MORE)
-        save()
-        rebuild()
-        onChange()
-    }
+    fun pickTone(tone: Int) = look { it.pickTone(tone, now()) }
 
-    private fun autoSpeak(lang: Lang) {
-        val card = session.current ?: return
-        if (settings.autoSpeak && settings.speaks(lang)) say(card, lang)
+    fun stopTones() {
+        toneEnd?.cancel()
+        act { it.stopTones() }
     }
 
     private fun say(card: Card, lang: Lang) {
         scope.launch { sound.say(card, lang, settings) }
     }
 
-    /** Someone asked to hear it, as opposed to the card speaking by itself. */
+    /** Someone asked to hear it. */
     fun play(card: Card, lang: Lang) {
-        plays++
+        act { it.played() }
         say(card, lang)
-    }
-
-    // Tones
-
-    /** The question on screen, on its own page or while studying. Null when there is none. */
-    var tones: TonePractice? = null
-        private set
-    /** It came up while studying, which goes on after it. */
-    private var mixed = false
-    private var toneEnd: Job? = null
-    /** Cards graded since the last question. */
-    private var sinceTone = 0
-
-    fun startTones(mixed: Boolean = false) {
-        this.mixed = mixed
-        sinceTone = 0
-        showTone(TonePractice.start(deck, reviews.values, settings, today()))
-    }
-
-    private fun showTone(practice: TonePractice) {
-        val question = practice.question
-        // No card has anything to ask, so studying goes on.
-        if (question == null) return if (mixed) endMixed() else onChange()
-        tones = practice
-        startLook()
-        onChange()
-        if (settings.autoSpeak) say(question.card, Lang.Cantonese)
-    }
-
-    /** Grades the chosen tone, shows the result for a moment, and goes on. */
-    fun pickTone(tone: Int) {
-        val practice = tones?.takeIf { it.picked == null } ?: return
-        val result = practice.pick(tone)
-        val review = result.review ?: return
-        tones = result
-        reviews[review.cardKey to review.front] = review
-        val millis = (Date.now() - shownAt).toLong()
-        answers += Answer(
-            id = answers.size + 1L, at = Date.now().toLong(), day = review.lastDay, cardKey = review.cardKey, front = review.front, knew = result.knew,
-            revealMillis = millis, totalMillis = millis, plays = plays,
-        )
-        save()
-        onChange()
-        // Its recording is fetched while the result shows.
-        val next = if (mixed) null else result.next().also { next -> next.question?.let { sound.prepare(it.card) } }
-        toneEnd = scope.launch {
-            delay(settings.toneMillis)
-            if (next == null) endMixed() else showTone(next)
-        }
-    }
-
-    private fun endMixed() {
-        tones = null
-        sound.stop()
-        startLook()
-        onChange()
-        autoSpeak(session.front)
-    }
-
-    /** The page with the question is left. */
-    fun stopTones() {
-        toneEnd?.cancel()
-        tones = null
     }
 
     // On the road
 
-    fun startRoad() {
-        val met = reviews.keys.mapTo(HashSet()) { it.first }
-        road.start(roadOrder(deck.filter(settings::studies), met))
-    }
+    fun startRoad() = road.start(study.road())
 
     /** The topics with their number of cards, null being all. */
     val topics: Map<Topic?, Int> by lazy { mapOf<Topic?, Int>(null to deck.size) + Topic.count(deck) }
@@ -285,10 +167,9 @@ class Model private constructor(
 
     suspend fun words(card: Card): List<Word> = dictionary.await().words(card)
 
-    fun stats() = Stats.of(deck, reviews.values.toList(), answers, frequency, today())
+    fun stats() = Stats.of(deck, saved.reviews, saved.answers, frequency, today())
 
     companion object {
-        const val MORE = 10
         private const val SAVED = "chucken"
 
         private fun today() = studyDay((Date.now() / 1000).toLong() - Date().getTimezoneOffset() * 60)

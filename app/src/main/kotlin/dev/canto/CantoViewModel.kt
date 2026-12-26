@@ -61,8 +61,17 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         combine(deck, dao.userCards()) { deck, own -> if (deck == null) emptyList() else own.map { it.toCard() } + deck }
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    /** The rules. Only [act] changes it. */
+    private var studying = Study.empty()
     private val _study = MutableStateFlow(StudyState())
     val study: StateFlow<StudyState> = _study
+
+    /** The question on screen, on its own page or while studying. Null when there is none. */
+    private val _tones = MutableStateFlow<TonePractice?>(null)
+    val tones: StateFlow<TonePractice?> = _tones
+
+    /** Prepares the next question, or waits for its time. */
+    private var toneJob: Job? = null
 
     private val frequency by lazy { Frequency.load(app) }
     private val _stats = MutableStateFlow<Stats?>(null)
@@ -74,21 +83,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     /** What the backup file holds, to skip writing the same again. */
     private var backedUp: String? = null
 
-    /** What [undo] takes back: a grade, or the card's [removal] from the deck. */
-    private data class Step(val session: Session, val key: String, val previous: Review?, val revealed: Boolean = true, val removal: Boolean = false)
-
-    private val history = ArrayDeque<Step>()
     private val writes = Mutex()
-    /** When the card on screen came up, or the app came back. */
-    private var shownAt = SystemClock.elapsedRealtime()
-    private var revealedAt = shownAt
-    private var plays = 0
-
-    private fun startLook() {
-        shownAt = SystemClock.elapsedRealtime()
-        revealedAt = shownAt
-        plays = 0
-    }
 
     init {
         viewModelScope.launch {
@@ -99,178 +94,95 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             store.settings.map { it.engine }.distinctUntilChanged().collect(speaker::start)
         }
-        viewModelScope.launch {
-            combine(allCards, store.settings.map { Triple(it.front, it.newPerDay, it.topic) }.distinctUntilChanged(), ::Pair)
-                .collect { (cards, _) -> if (cards.isNotEmpty()) rebuild(cards) }
+        viewModelScope.launch { allCards.collect { if (it.isNotEmpty()) load(it) } }
+        viewModelScope.launch { store.settings.distinctUntilChanged().collect { settings -> act { it.withSettings(settings, now()) } } }
+    }
+
+    private fun now() = Now(System.currentTimeMillis(), SystemClock.elapsedRealtime(), studyDay())
+
+    /** Lets something happen to [studying], and does what follows from it. */
+    private fun act(event: (Study) -> Outcome) {
+        val outcome = event(studying)
+        studying = outcome.study
+        _study.value = studying.run { StudyState(session, revealed, canUndo, moreNew, asking) }
+        _tones.value = studying.tones
+        outcome.write?.let { write { keep(it) } }
+        if (outcome.hush) speaker.stop()
+        outcome.say?.let { speak(it.card, it.lang) }
+        if (outcome.ask) startTones()
+        outcome.wait?.let { millis ->
+            toneJob = viewModelScope.launch {
+                delay(millis)
+                act { it.next(now()) }
+            }
         }
     }
 
-    private suspend fun rebuild(cards: List<Card> = allCards.value) {
-        val settings = store.settings.first()
-        val (reviews, removed) = writes.withLock { dao.reviews(settings.front) to store.removed.first() }
-        val day = studyDay()
-        val session = Session.build(cards.filter { it.key !in removed }, reviews, settings, day, store.allowed(settings.front, day))
-        // Adding a card or changing the daily amount should not swap the card on screen.
-        val old = _study.value
-        val current = old.session?.takeIf { it.front == session.front && it.day == session.day }?.current
-        val kept = session.queue.find { it.key == current?.key }
-        history.clear()
-        _study.value = StudyState(
-            session = session.copy(
-                queue = if (kept == null) session.queue else listOf(kept) + (session.queue - kept),
-                done = old.session?.takeIf { it.day == session.day && it.front == session.front }?.done ?: 0,
-            ),
-            revealed = kept != null && old.revealed,
-            moreNew = hasMoreNew(session, settings, removed),
-        )
+    private suspend fun keep(write: Write) = when (write) {
+        is Write.Graded -> {
+            dao.save(write.review)
+            dao.log(write.answer)
+        }
+        is Write.TakenBack -> {
+            val previous = write.previous
+            if (previous != null) dao.save(previous) else dao.forget(write.key, write.front)
+            dao.undoLast(write.key, write.front)
+        }
+        is Write.Removal -> store.setRemoved(write.key, write.removed)
+        is Write.Allowed -> store.allow(write.front, write.day, write.total)
     }
 
-    private fun hasMoreNew(session: Session, settings: Settings, removed: Set<String>): Boolean {
-        val queued = session.queue.mapTo(HashSet()) { it.key }
-        return allCards.value.any { settings.studies(it) && it.key !in session.reviews && it.key !in queued && it.key !in removed }
+    /** What is stored is read only once, as [studying] knows of every change since. */
+    private suspend fun load(cards: List<Card>) {
+        val reviews = if (studying.session == null) writes.withLock { dao.reviews() } else emptyList()
+        val stored = store.stored.first()
+        act { if (it.session == null) it.load(cards, reviews, stored, now()) else it.withCards(cards, now()) }
     }
 
-    /** The app may sit in memory for days: pick up a new day and newly installed voices. */
+    /** Picks up a new day and newly installed voices. */
     fun onResume() {
-        startLook()
         speaker.refreshVoices()
-        if (_study.value.session?.let { it.day != studyDay() } == true) viewModelScope.launch { rebuild() }
+        act { it.resume(now()) }
     }
 
     fun onPause() = speaker.stop()
 
-    /** The study screen opens, perhaps back on a card left earlier. */
-    fun startStudy() {
-        startLook()
-        val state = _study.value
-        if (!state.revealed && !state.asking) state.session?.let { autoSpeak(it.front) }
-    }
+    fun startStudy() = act { it.start(now()) }
 
-    fun reveal() {
-        val state = _study.value
-        val session = state.session ?: return
-        if (state.revealed || session.current == null) return
-        _study.value = state.copy(revealed = true)
-        revealedAt = SystemClock.elapsedRealtime()
-        autoSpeak(if (session.front == Lang.Cantonese) Lang.Mandarin else Lang.Cantonese)
-    }
+    fun reveal() = act { it.reveal(now()) }
 
-    fun grade(knew: Boolean) {
-        val state = _study.value
-        val session = state.session ?: return
-        if (!state.revealed || state.asking || session.current == null) return
-        val review = session.grade(knew)
-        history.addLast(Step(session, review.cardKey, session.reviews[review.cardKey]))
-        val next = session.after(review, knew)
-        val asking = settings.value?.mixTones == true && ++sinceTone >= TonePractice.EVERY
-        _study.value = state.copy(session = next, revealed = false, canUndo = true, asking = asking)
-        val answer = Answer(
-            at = System.currentTimeMillis(), day = session.day, cardKey = review.cardKey, front = session.front, knew = knew,
-            revealMillis = (revealedAt - shownAt).coerceAtLeast(0), totalMillis = SystemClock.elapsedRealtime() - shownAt, plays = plays,
-        )
-        startLook()
-        write {
-            dao.save(review)
-            dao.log(answer)
-        }
-        if (asking) startTones() else if (next.current == null) speaker.stop() else autoSpeak(next.front)
-    }
+    fun grade(knew: Boolean) = act { it.grade(knew, now()) }
 
-    fun undo() {
-        if (_study.value.asking) return
-        val step = history.removeLastOrNull() ?: return
-        _study.value = _study.value.copy(session = step.session, revealed = step.revealed, canUndo = history.isNotEmpty())
-        speaker.stop()
-        startLook()
-        write {
-            if (step.removal) {
-                store.setRemoved(step.key, false)
-                return@write
-            }
-            if (step.previous != null) dao.save(step.previous) else dao.forget(step.key, step.session.front)
-            dao.undoLast(step.key, step.session.front)
-        }
-    }
+    fun undo() = act { it.undo(now()) }
 
-    /** Takes the card on screen out of the deck for good. Its progress is kept, in case it is put back. */
-    fun remove() {
-        val state = _study.value
-        val session = state.session ?: return
-        val card = session.current ?: return
-        history.addLast(Step(session, card.key, session.reviews[card.key], state.revealed, removal = true))
-        val next = session.removed()
-        _study.value = state.copy(session = next, revealed = false, canUndo = true)
-        speaker.stop()
-        startLook()
-        write { store.setRemoved(card.key, true) }
-        if (next.current != null) autoSpeak(next.front)
-    }
+    fun remove() = act { it.remove(now()) }
 
-    /** The question on screen, on its own page or while studying. Null when there is none. */
-    private val _tones = MutableStateFlow<TonePractice?>(null)
-    val tones: StateFlow<TonePractice?> = _tones
-    private var toneJob: Job? = null
-    /** Cards graded since the last question. */
-    private var sinceTone = 0
+    fun putBack(card: Card) = act { it.setRemoved(card.key, false, now()) }
+
+    fun learnMore() {
+        act { it.learnMore(now()) }
+        startStudy()
+    }
 
     fun startTones() {
-        speaker.stop()
-        sinceTone = 0
         toneJob?.cancel()
         toneJob = viewModelScope.launch {
-            val reviews = writes.withLock { dao.reviews() }
-            val settings = store.settings.first()
-            val cards = allCards.first { it.isNotEmpty() }.filter { it.key !in removed.value }
-            showTone(withContext(Dispatchers.Default) { TonePractice.start(cards, reviews, settings, studyDay()) })
+            val study = loaded()
+            val practice = withContext(Dispatchers.Default) { study.practice(now()) }
+            act { it.ask(practice, now()) }
         }
     }
 
-    private fun showTone(practice: TonePractice) {
-        val question = practice.question
-        // No card has anything to ask, so studying goes on.
-        if (question == null) return endAsking()
-        _tones.value = practice
-        startLook()
-        if (settings.value?.autoSpeak == true) speak(question.card, Lang.Cantonese)
-    }
+    fun pickTone(tone: Int) = act { it.pickTone(tone, now()) }
 
-    /** Grades the chosen tone, shows the result for a moment, and goes on. */
-    fun pickTone(tone: Int) {
-        val practice = _tones.value ?: return
-        if (practice.picked != null) return
-        val result = practice.pick(tone)
-        val review = result.review ?: return
-        _tones.value = result
-        val millis = SystemClock.elapsedRealtime() - shownAt
-        val answer = Answer(
-            at = System.currentTimeMillis(), day = review.lastDay, cardKey = review.cardKey, front = review.front, knew = result.knew,
-            revealMillis = millis, totalMillis = millis, plays = plays,
-        )
-        write {
-            dao.save(review)
-            dao.log(answer)
-        }
-        toneJob = viewModelScope.launch {
-            delay((settings.value ?: Settings()).toneMillis)
-            if (_study.value.asking) endAsking() else showTone(result.next())
-        }
-    }
-
-    private fun endAsking() {
-        if (!_study.value.asking) return
-        _tones.value = null
-        _study.value = _study.value.copy(asking = false)
-        startLook()
-        val session = _study.value.session
-        if (session?.current == null) speaker.stop() else autoSpeak(session.front)
-    }
-
-    /** The page with the question is left. */
     fun stopTones() {
         toneJob?.cancel()
-        if (_tones.value != null) speaker.stop()
-        _tones.value = null
-        _study.value = _study.value.copy(asking = false)
+        act { it.stopTones() }
+    }
+
+    private suspend fun loaded(): Study {
+        _study.first { it.session != null }
+        return studying
     }
 
     val road = (app as CantoApp).road
@@ -281,44 +193,17 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         road.stop()
     }
 
-    /** Cards you have met come first, mixed, then the new ones in their order. */
     fun startRoad() {
         speaker.stop()
         roadStart = viewModelScope.launch {
-            val met = writes.withLock { dao.reviews() }.mapTo(HashSet()) { it.cardKey }
-            val settings = store.settings.first()
-            road.start(roadOrder(allCards.first { it.isNotEmpty() }.filter { settings.studies(it) && it.key !in removed.value }, met))
+            road.start(loaded().road())
             if (road.state.value.card != null) getApplication<Application>().run { startForegroundService(Intent(this, RoadService::class.java)) }
-        }
-    }
-
-    fun putBack(card: Card) {
-        viewModelScope.launch {
-            writes.withLock { store.setRemoved(card.key, false) }
-            rebuild()
-        }
-    }
-
-    fun learnMore() {
-        viewModelScope.launch {
-            val front = store.settings.first().front
-            val day = studyDay()
-            val met = Session.introduced(writes.withLock { dao.reviews(front) }, day)
-            store.allow(front, day, met + MORE)
-            rebuild()
-            _study.value.session?.let { if (it.current != null) autoSpeak(it.front) }
         }
     }
 
     /** Keeps writes in the order they were made. */
     private fun write(block: suspend () -> Unit) {
         viewModelScope.launch { writes.withLock { block() } }
-    }
-
-    private fun autoSpeak(lang: Lang) {
-        val card = _study.value.session?.current ?: return
-        val settings = settings.value ?: return
-        if (settings.autoSpeak && settings.speaks(lang)) speak(card, lang)
     }
 
     fun speak(card: Card, lang: Lang) {
@@ -338,9 +223,9 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
 
     fun say(word: Word) = speaker.speak(Romanization.spoken(word.text, word.reading), Lang.Cantonese, settings.value ?: Settings())
 
-    /** Someone tapped to hear it, as opposed to the card speaking by itself. */
+    /** Someone tapped to hear it. */
     fun play(card: Card, lang: Lang) {
-        plays++
+        act { it.played() }
         speak(card, lang)
     }
 
@@ -401,9 +286,9 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     /** Adds [backup] to what is here. */
     suspend fun merge(backup: Backup) {
         speaker.stop()
+        act { it.forget() }
         val all = replace { it.merged(backup) }
-        _study.value = StudyState()
-        rebuild(all.cards.sortedByDescending { it.id }.map { it.toCard() } + deck.filterNotNull().first())
+        load(all.cards.sortedByDescending { it.id }.map { it.toCard() } + deck.filterNotNull().first())
     }
 
     suspend fun refreshStats() = withContext(Dispatchers.Default) {
@@ -425,15 +310,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     fun mark(card: Card, part: Part) {
         val source = heardOn(card)
         viewModelScope.launch {
-            store.report(card.key) { old ->
-                val problem = old ?: Problem(source)
-                when {
-                    part in problem.parts -> problem.copy(parts = problem.parts - part)
-                    // The voice that is wrong is the one just heard, not the one from when the card was reported.
-                    part.field == Field.Voice -> Problem(source, problem.parts + part)
-                    else -> problem.copy(parts = problem.parts + part)
-                }
-            }
+            store.report(card.key) { (it ?: Problem(source)).mark(part, source) }
         }
     }
 
@@ -476,8 +353,4 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() = speaker.shutdown()
-
-    companion object {
-        const val MORE = 10
-    }
 }

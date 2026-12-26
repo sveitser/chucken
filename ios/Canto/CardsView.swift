@@ -55,9 +55,9 @@ struct CardsView: View {
         .accessibilityHint("Plays Cantonese")
         .swipeActions {
             if removed {
-                Button("Put Back", systemImage: "arrow.uturn.backward") { app.setRemoved(card, false) }.tint(.green)
+                Button("Put Back", systemImage: "arrow.uturn.backward") { app.study.setRemoved(card, false) }.tint(.green)
             } else {
-                Button("Remove", systemImage: "minus.circle") { app.setRemoved(card, true) }.tint(.orange)
+                Button("Remove", systemImage: "minus.circle") { app.study.setRemoved(card, true) }.tint(.orange)
             }
             if let own { Button("Edit", systemImage: "pencil") { editing = own }.tint(.blue) }
         }

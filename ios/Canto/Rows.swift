@@ -87,7 +87,7 @@ import SwiftData
 /// Every change is saved at once.
 extension ModelContext {
     func reviews() throws -> [Review] { try fetch(FetchDescriptor<ReviewRow>()).map(\.review) }
-    func answers() throws -> [Answer] { try fetch(FetchDescriptor<AnswerRow>(sortBy: [SortDescriptor(\.id)])).map(\.answer) }
+    func answers() throws -> [Answer] { try fetch(FetchDescriptor<AnswerRow>(sortBy: [SortDescriptor(\.at), SortDescriptor(\.id)])).map(\.answer) }
     func cards() throws -> [UserCard] { try fetch(FetchDescriptor<CardRow>(sortBy: [SortDescriptor(\.id)])).map(\.card) }
 
     /// Replaces the one there is, as the rows have unique keys.
@@ -102,10 +102,41 @@ extension ModelContext {
     }
 
     func log(_ answer: Answer) throws {
-        let row = AnswerRow(answer)
-        // The time is as good a number as any, and higher than all before it.
-        row.id = answer.at
-        insert(row)
+        let at = answer.at
+        let taken = try fetch(FetchDescriptor<AnswerRow>(predicate: #Predicate { $0.id >= at })).map(\.id)
+        add([answer], taken: Set(taken))
+        try save()
+    }
+
+    /// The time is as good a number as any, unless an answer from another device has the same.
+    private func add(_ answers: [Answer], taken: Set<Int64>) {
+        var taken = taken
+        for answer in answers {
+            let row = AnswerRow(answer)
+            row.id = answer.at
+            while !taken.insert(row.id).inserted { row.id += 1 }
+            insert(row)
+        }
+    }
+
+    /// Stores what came from another device.
+    func change(_ it: Changes) throws {
+        for review in it.noReviews {
+            let (key, front) = (review.cardKey, review.front.name)
+            try remove(#Predicate<ReviewRow> { $0.cardKey == key && $0.front == front })
+        }
+        for card in it.noCards {
+            let id = card.id
+            try remove(#Predicate<CardRow> { $0.id == id })
+        }
+        it.reviews.forEach { insert(ReviewRow($0)) }
+        it.cards.forEach { insert(CardRow($0)) }
+        if !it.answers.isEmpty || !it.undone.isEmpty {
+            let undone = Set(it.undone.map(\.id))
+            let rows = try fetch(FetchDescriptor<AnswerRow>())
+            for row in rows where undone.contains(row.id) { row.undone = true }
+            add(it.answers, taken: Set(rows.map(\.id)))
+        }
         try save()
     }
 
@@ -115,13 +146,9 @@ extension ModelContext {
         try save()
     }
 
-    func undoLast(_ key: String, _ front: Lang) throws {
+    func undo(_ key: String, _ front: Lang, at: Int64) throws {
         let front = front.name
-        var last = FetchDescriptor<AnswerRow>(
-            predicate: #Predicate { $0.cardKey == key && $0.front == front && !$0.undone }, sortBy: [SortDescriptor(\.id, order: .reverse)]
-        )
-        last.fetchLimit = 1
-        try fetch(last).first?.undone = true
+        for row in try fetch(FetchDescriptor<AnswerRow>(predicate: #Predicate { $0.cardKey == key && $0.front == front && $0.at == at })) { row.undone = true }
         try save()
     }
 

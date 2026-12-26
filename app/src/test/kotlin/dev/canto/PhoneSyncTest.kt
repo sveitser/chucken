@@ -17,7 +17,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -72,6 +72,7 @@ private class TestPhone(google: Google, private val scope: CoroutineScope) {
     val progress = Progress(database.dao(), store, scope)
     private val deck = List(30) { Card("deck-$it", "card $it", "", "", "", "收聲", "sau1 seng1") }
     var study = Study.empty(Random(1))
+    private val given = HashSet<Long>()
     private var clock = 1_800_000_000_000 + name.hashCode()
     private val cache = object : SyncCache {
         val texts = HashMap<String, String>()
@@ -87,6 +88,7 @@ private class TestPhone(google: Google, private val scope: CoroutineScope) {
         val outcome = event(study)
         study = outcome.study
         outcome.write?.let(progress::keep)
+        (outcome.write as? Write.Graded)?.let { given += it.answer.at }
     }
 
     fun answer(knew: Boolean) {
@@ -97,7 +99,11 @@ private class TestPhone(google: Google, private val scope: CoroutineScope) {
     fun undo() = act { it.undo(now()) }
 
     suspend fun start() {
-        progress.onMerged = { all -> act { it.load(deck, all.reviews, Stored(all.settings), now()) } }
+        progress.onMerged = { all ->
+            // Not even for a moment is an answer gone that was given while merging.
+            assertTrue(all.answers.map { it.at }.containsAll(given))
+            act { it.load(deck, all.reviews, Stored(all.settings), now()) }
+        }
         val start = progress.read()
         act { it.load(deck, start.reviews, Stored(start.settings), now()) }
     }
@@ -139,7 +145,7 @@ class PhoneSyncTest {
         while (syncs.any { it.isActive }) {
             val phone = phones[random.nextInt(2)]
             if (random.nextInt(6) == 0) phone.undo() else phone.answer(random.nextInt(3) > 0)
-            delay(random.nextLong(1, 25))
+            if (random.nextInt(3) == 0) delay(random.nextLong(1, 25)) else yield()
         }
         repeat(2) { phones.forEach { it.syncer.round() } }
         val stored = phones.map { it.progress.read() }

@@ -10,6 +10,11 @@ import SwiftData
     let recordings: Recordings
     @ObservationIgnored private(set) var study: Study!
     @ObservationIgnored private(set) var road: Road!
+    @ObservationIgnored private(set) var sync: PhoneSync!
+    /// Goes up with every change to what is stored.
+    @ObservationIgnored private var changes = 0
+    /// What the syncing read last, and ``changes`` then.
+    @ObservationIgnored private var last: (backup: Backup, at: Int)?
 
     private let deck = Asset.deck()
     private(set) var own: [UserCard] = []
@@ -19,7 +24,12 @@ import SwiftData
     private(set) var stats: Stats?
 
     /// Settings, reports and removed cards. The shared code reads and changes them.
-    var stored: Stored { didSet { defaults.set(stored.toJson(), forKey: "stored") } }
+    var stored: Stored {
+        didSet {
+            defaults.set(stored.toJson(), forKey: "stored")
+            changes += 1
+        }
+    }
 
     @ObservationIgnored private lazy var frequency = Asset.frequency()
     @ObservationIgnored private lazy var dictionary: Task<Shared.Dictionary, Never> = {
@@ -38,6 +48,7 @@ import SwiftData
         study = Study(self)
         road = Road(self)
         if !stored.isUpgraded { replace(with: backup().upgraded()) } else { reloadCards() }
+        sync = PhoneSync(Store(self), enabled: !inMemory && defaults === UserDefaults.standard)
     }
 
     /// The phone has no room, or the database is broken. Better to stop than to lose answers without a word.
@@ -47,6 +58,7 @@ import SwiftData
 
     /// Stores what ``study`` asks for.
     func keep(_ change: Write) {
+        defer { changed() }
         switch change {
         case let it as Write.Graded:
             write {
@@ -56,7 +68,7 @@ import SwiftData
         case let it as Write.TakenBack:
             write {
                 if let old = it.previous { try $0.put(old) } else { try $0.forget(it.key, it.front) }
-                try $0.undoLast(it.key, it.front)
+                try $0.undo(it.key, it.front, at: it.at)
             }
         case let it as Write.Removal: stored = stored.setRemoved(key: it.key, removed: it.removed)
         case let it as Write.Allowed: stored = stored.allow(front: it.front, day: it.day, total: it.total)
@@ -87,14 +99,15 @@ import SwiftData
         stored = stored.touch(key: card.key)
         write { try $0.put(card) }
         reloadCards()
+        changed()
     }
 
     func delete(_ card: UserCard) {
         stored = stored.touch(key: card.key)
         write { try $0.delete(card) }
         reloadCards()
+        changed()
     }
-
 
     // MARK: Sound
 
@@ -167,7 +180,49 @@ import SwiftData
     }
 
     /// Adds it to what is here.
-    func merge(_ other: Backup) { replace(with: backup().merged(other: other)) }
+    func merge(_ other: Backup) {
+        speaker.stop()
+        let old = backup()
+        take(old, old.merged(other: other))
+        sync.changed()
+    }
+
+    private func changed() {
+        changes += 1
+        sync.changed()
+    }
+
+    private func take(_ old: Backup, _ new: Backup) {
+        write { try $0.change(old.changesTo(new: new)) }
+        stored = Stored(values: new.settings)
+        own = new.cards.sorted { $0.id > $1.id }
+        cards = own.map { $0.toCard() } + deck
+        study.reload(cards, new.reviews)
+    }
+
+    /// Between the syncing, which works in the background, and what is here.
+    private final class Store: NSObject, SyncStore, @unchecked Sendable {
+        private weak let app: AppModel?
+
+        init(_ app: AppModel) { self.app = app }
+
+        func read() async throws -> Backup {
+            await MainActor.run { () -> Backup in
+                guard let app else { return Backup(reviews: [], cards: [], answers: [], settings: [:]) }
+                let backup = app.backup()
+                app.last = (backup, app.changes)
+                return backup
+            }
+        }
+
+        func take(old: Backup, new: Backup) async throws -> KotlinBoolean {
+            KotlinBoolean(bool: await MainActor.run { () -> Bool in
+                guard let app, let last = app.last, last.backup === old, last.at == app.changes else { return false }
+                app.take(old, new)
+                return true
+            })
+        }
+    }
 
     func replace(with backup: Backup) {
         speaker.stop()

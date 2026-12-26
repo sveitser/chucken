@@ -26,7 +26,15 @@ struct CantoApp: App {
             .tint(app.settings.look.accent)
             .preferredColorScheme(dark ? .dark : nil)
             .environment(app)
-            .onChange(of: phase) { if phase == .active { app.resume() } }
+            .onChange(of: phase, initial: true) {
+                switch phase {
+                case .active:
+                    app.resume()
+                    app.sync.start()
+                case .background: app.sync.stop()
+                default: break
+                }
+            }
         }
     }
 }

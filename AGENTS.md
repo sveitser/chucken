@@ -2,10 +2,12 @@
 - Features go in all three: `app` (Android), `ios`, `web`. Logic goes in `shared/src/commonMain`.
 - Run Gradle as `nix develop -c gradle …`, as only that has the Android SDK. If Maven Central answers 429, swap it in an init script outside the repo for `https://maven-central.storage-download.googleapis.com/maven2/`.
 - Test: `gradle testDebugUnitTest :shared:jvmTest :shared:jsNodeTest`. Look: `gradle recordRoborazziDebug`, then `tools/screens.py`.
-- Changing `Merge.kt`: `proofs/` has the rules. Tests compare it with the Lean model.
+- Rules of studying: `Study.kt`, tested in `StudyTest`. Changing deck or look: also run `CARDS=all`.
+- Changing `Merge.kt` or `Sync.kt`: `proofs/` has the rules. Tests compare it with the Lean model.
 - iOS may break. Don't spend GitHub Actions credits on it: start `ios.yml` only if the user asks for an iOS build. On Linux, `gradle :shared:compileKotlinIosArm64` checks the Kotlin part.
 - UI text is in English, 简体 and 繁體: `Strings.kt` (Android, web) and `Localizable.xcstrings` (iOS).
 - A new setting also goes in `Stored.kt` and `ios/Canto/Kotlin.swift`.
 - Stored on phones, so never rename: card ids, enum names, backup fields.
+- Sync is hidden until `GoogleClients` in `GoogleDrive.kt` has the client IDs.
 - Release: raise `versionName` and `versionCode`, add to `CHANGELOG.md`, start `release.yml` by hand.
 - Colours and layout: `design/README.md`.

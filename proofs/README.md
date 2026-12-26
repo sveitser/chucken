@@ -1,4 +1,4 @@
-# How progress will sync
+# How progress syncs
 
 `Sync.lean` models the rules and proves them. To check it, which takes seconds:
 
@@ -8,7 +8,7 @@ nix shell --inputs-from . nixpkgs#lean4 -c lean proofs/Sync.lean
 
 It is right if it prints no error and no `sorryAx`.
 
-Merging backup files (`Merge.kt`) follows rules 1 to 4. Syncing through Drive is not built yet: that is rules 5 to 7.
+`Merge.kt` follows rules 1 to 4, also for backup files. `Sync.kt` follows 5 to 7.
 
 ## The rules
 
@@ -16,7 +16,7 @@ Merging backup files (`Merge.kt`) follows rules 1 to 4. Syncing through Drive is
 2. The schedule is worked out from all answers, ordered by time and then by everything else in them.
 3. An old schedule lists the answers that are in it already. Of two for one card, the later one is used.
 4. A card is saved with the clock's time, or one more than the latest version known, whichever is later. The latest wins, and the text decides between equals.
-5. A device writes only its own files, one a month (in UTC). It uploads every month that changed, not just this one.
+5. A device writes only its own files. New answers go to a small one, and from there to one a month (in UTC). An answer leaves a file only once another one has it.
 6. It also uploads what it saw from others that is in no file any more.
 7. The name of its files is random and never part of a phone's backup.
 
@@ -47,4 +47,4 @@ For any number of devices, with lost phones, no connection, interrupted uploads,
 
 - Drive replaces a file as a whole or not at all.
 - No two different answers to a card have the same millisecond.
-- The code does what the model does. `ModelTest.kt` checks this: it plays random histories with the app's code, and `Sync.lean`, run as a program, says what must come out. 200 new ones run with the tests, more with `HISTORIES=4000 nix develop -c gradle :shared:jvmTest --rerun --tests '*ModelTest*'`.
+- The code does what the model does. `SyncTest.kt` runs three devices at once over a Drive that is slow, fails and is emptied. `ModelTest.kt` plays random histories with the app's code, and `Sync.lean`, run as a program, says what must come out. 200 new ones run with the tests, more with `HISTORIES=4000 nix develop -c gradle :shared:jvmTest --rerun --tests '*ModelTest*'`.

@@ -113,7 +113,7 @@ import Testing
         let json = app.backup().toJson()
         let other = AppModel(inMemory: true, defaults: UserDefaults(suiteName: UUID().uuidString)!)
         other.merge(try Backup.companion.parse(text: json))
-        #expect(other.backup().reviews == app.backup().reviews && other.stored.problems == app.stored.problems)
+        #expect(Set(other.backup().reviews) == Set(app.backup().reviews) && other.stored.problems == app.stored.problems)
         #expect(other.settings.newPerDay == 20 && other.settings.yale && other.settings.speed == 0.8)
     }
 

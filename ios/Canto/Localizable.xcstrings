@@ -635,6 +635,22 @@
         }
       }
     },
+    "Could not sign in. Tap to try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录失败。点按重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登入失敗。點按重試。"
+          }
+        }
+      }
+    },
     "Day" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1579,6 +1595,22 @@
         }
       }
     },
+    "No connection. It goes on by itself." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有网络。恢复后自动继续。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有網絡。恢復後自動繼續。"
+          }
+        }
+      }
+    },
     "None installed" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2174,6 +2206,22 @@
         }
       }
     },
+    "Sign in once on each device, and they all have the same progress and cards, by themselves. Chucken sees only its own files." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每台设备登录一次，之后进度和卡片自动保持一致。Chucken 只能看到自己的文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每部裝置登入一次，之後進度和卡片自動保持一致。Chucken 只能看到自己的檔案。"
+          }
+        }
+      }
+    },
     "Simplified characters" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2270,6 +2318,22 @@
         }
       }
     },
+    "Stop Syncing" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止同步"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止同步"
+          }
+        }
+      }
+    },
     "Streak" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2330,6 +2394,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "粗口"
+          }
+        }
+      }
+    },
+    "Sync" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同步"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同步"
+          }
+        }
+      }
+    },
+    "Sync with Google Drive" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 Google 云端硬盘同步"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 Google 雲端硬碟同步"
+          }
+        }
+      }
+    },
+    "Syncing" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在同步"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在同步"
+          }
+        }
+      }
+    },
+    "Tap to sign in again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点按重新登录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點按重新登入。"
+          }
+        }
+      }
+    },
+    "That did not work. It tries again by itself." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同步失败。稍后自动重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同步失敗。稍後自動重試。"
           }
         }
       }
@@ -2542,6 +2686,22 @@
         }
       }
     },
+    "Up to date" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已同步"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已同步"
+          }
+        }
+      }
+    },
     "Voice" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2716,6 +2876,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "個詞"
+          }
+        }
+      }
+    },
+    "Your Google Drive is full." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google 云端硬盘已满。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google 雲端硬碟已滿。"
           }
         }
       }

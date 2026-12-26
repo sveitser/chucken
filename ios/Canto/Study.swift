@@ -57,6 +57,9 @@ import Observation
         }
     }
 
+    /// Something came from another device. The card on screen stays, unless there is no need for it any more.
+    func reload(_ cards: [Card], _ reviews: [Review]) { act { $0.load(cards: cards, reviews: reviews, stored: app.stored, now: now) } }
+
     /// Before a restored backup, so that nothing is kept.
     func forget() { act { $0.forget() } }
 

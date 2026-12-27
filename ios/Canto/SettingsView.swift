@@ -156,12 +156,13 @@ private struct BackupSection: View {
                     let studied = Set(backup.reviews.map(\.cardKey)).count
                     Text("Studied cards in the backup: \(studied). Your own cards: \(backup.cards.count). Your progress here is kept, and the two become one.")
                 }
+                // On the button, as in SyncSection.
+                .alert(Text(message ?? ""), isPresented: shown($message)) {}
         } header: {
             Text("Backup")
         } footer: {
             Text("The file works on Android too. An iCloud backup of your iPhone also has your progress.")
         }
-        .alert(Text(message ?? ""), isPresented: shown($message)) {}
     }
 
     private func read(_ url: URL) {

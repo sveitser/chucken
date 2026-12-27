@@ -105,16 +105,17 @@ struct SyncSection: View {
         let state = app.sync.state
         Section {
             LabeledContent("Keep your devices the same") { if let state { Text(message(state)) } }
+            // Sheets go on their buttons: a Form applies a Section's modifiers to every row, so each row presents the sheet and it closes.
             Button("Show a Code", systemImage: "qrcode") { code = Code(id: app.sync.invite(), others: state?.others ?? 0) }
+                .sheet(item: $code) { CodeView(link: $0.id, connected: (app.sync.state?.others ?? 0) > $0.others).presentationDetents([.medium, .large]) }
             Button("Scan a Code", systemImage: "qrcode.viewfinder") { scans = true }
+                .sheet(isPresented: $scans) { ScanView() }
             if state != nil { Button("Stop Syncing", role: .destructive) { app.sync.turnOff() } }
         } header: {
             Text("Sync")
         } footer: {
             Text("Connect them once with a code. After that it happens by itself. No account, and nobody else can read it.")
         }
-        .sheet(item: $code) { CodeView(link: $0.id, connected: (app.sync.state?.others ?? 0) > $0.others).presentationDetents([.medium, .large]) }
-        .sheet(isPresented: $scans) { ScanView() }
     }
 
     private func message(_ state: SyncState) -> LocalizedStringKey {

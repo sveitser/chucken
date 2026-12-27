@@ -141,6 +141,16 @@ import XCTest
         shoot("themes-settings")
     }
 
+    /// A sheet on a Section of a Form opens from every row and closes again.
+    func testScanStaysOpen() throws {
+        try launch()
+        app.buttons["Settings"].tap()
+        app.buttons["Scan a Code"].tap()
+        let scan = app.navigationBars["Scan a Code"]
+        XCTAssert(scan.waitForExistence(timeout: 5))
+        XCTAssertFalse(scan.waitForNonExistence(timeout: 3), "The sheet closed by itself")
+    }
+
     private func tab(_ name: String) { app.tabBars.buttons[name].tap() }
 
     private func shoot(_ name: String) {

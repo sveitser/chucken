@@ -34,7 +34,7 @@ targets:
           $run :shared:embedAndSignAppleFrameworkForXcode
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: dev.canto
-      TARGETED_DEVICE_FAMILY: 1
+      TARGETED_DEVICE_FAMILY: "1,2"
       ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
       OTHER_LDFLAGS: $(inherited) -framework Shared
     info:
@@ -48,6 +48,7 @@ targets:
         UIAppFonts: [lxgw_wenkai_tc_bold.ttf]
         UIBackgroundModes: [audio]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         # Asks whether Pleco is installed.
         LSApplicationQueriesSchemes: [plecoapi]
         NSCameraUsageDescription: To scan the code of your other device.

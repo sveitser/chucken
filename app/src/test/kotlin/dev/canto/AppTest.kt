@@ -42,7 +42,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowMediaPlayer
 
 /** The whole app against a real database, driven the way a person would. */
@@ -202,7 +201,6 @@ class AppTest {
     }
 
     @Test
-    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun sharesTheAnswerAsAPicture() {
         startStudy()
         compose.onNodeWithContentDescription("Share as a picture").assertIsNotEnabled()
@@ -326,7 +324,9 @@ class AppTest {
         val there = backup.answers.last().copy(at = 5, cardKey = order[9].key)
         file.writeText(backup.copy(answers = backup.answers + there.copy(id = 9), reviews = backup.reviews + Session.grade(there.cardKey, there.front, null, there.day, there.knew)).toJson())
         repeat(2) {
-            compose.activity.lifecycleScope.launch { model.merge(model.readBackup(android.net.Uri.fromFile(file))!!) }
+            // The screen shows it a moment before it is stored.
+            val merging = compose.activity.lifecycleScope.launch { model.merge(model.readBackup(android.net.Uri.fromFile(file))!!) }
+            compose.waitUntil(10_000) { compose.waitForIdle(); merging.isCompleted }
             waitFor("6 left")
             assertEquals(order.take(3).map { it.key }.toSet() + order[9].key, reviews().map { it.cardKey }.toSet())
             assertEquals(4, answers().size)

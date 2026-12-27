@@ -55,7 +55,11 @@ android {
         unitTests {
             isIncludeAndroidResources = true
             all {
-                it.maxParallelForks = 3
+                it.maxParallelForks = 4
+                // These processes end before the slower compiler pays off, and with it they take twice as long.
+                if (System.getenv("CARDS") != "all") it.jvmArgs("-XX:TieredStopAtLevel=1")
+                // With a second mode, each process would load Android twice.
+                it.systemProperty("robolectric.graphicsMode", "NATIVE")
                 it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
             }
         }

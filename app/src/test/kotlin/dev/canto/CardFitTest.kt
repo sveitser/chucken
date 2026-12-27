@@ -17,11 +17,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** Cards show whole, without scrolling: those of the deck that need the most room, or with CARDS=all in the environment every one, which is worth it after changing the deck or the look. The heights are what the status and navigation bars leave. */
 @RunWith(RobolectricTestRunner::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36])
 abstract class CardFit {
     @get:Rule

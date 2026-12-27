@@ -24,11 +24,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** `gradle recordRoborazziDebug` writes the pictures to app/build/screens. */
 @RunWith(RobolectricTestRunner::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w427dp-h952dp-xhdpi")
 class ScreenshotTest {
     private val deck = File("src/main/assets/${Deck.ASSET}").useLines { Deck.parse(it) }

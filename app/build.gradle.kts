@@ -42,6 +42,8 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            // Emulators need the others.
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
@@ -86,7 +88,11 @@ dependencies {
     implementation(libs.datastore.preferences)
     implementation(libs.serialization.core)
     implementation(libs.work.runtime)
-    implementation(libs.play.services.auth)
+    implementation(libs.secp256k1.android)
+    implementation(libs.zxing)
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.lifecycle)
+    implementation(libs.camera.compose)
     ksp(libs.room.compiler)
 
     testImplementation(platform(libs.compose.bom))
@@ -95,5 +101,7 @@ dependencies {
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.secp256k1.jvm)
+    testImplementation(libs.ktor.websockets)
     debugImplementation(libs.compose.ui.test.manifest)
 }

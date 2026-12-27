@@ -9,6 +9,7 @@ import dev.canto.ui.CardsScreen
 import dev.canto.ui.EditScreen
 import dev.canto.ui.BackupSection
 import dev.canto.ui.SyncSection
+import dev.canto.ui.CodeCard
 import dev.canto.ui.HomeScreen
 import dev.canto.ui.Lookup
 import dev.canto.ui.RoadScreen
@@ -111,7 +112,9 @@ class ScreenshotTest {
     fun cramped() = study("cramped", card("y4"), true)
 
     @Test @Config(qualifiers = "w427dp-h1900dp-xxhdpi") fun settings() = settings("settings", Interface.English)
-    private fun settings(name: String, language: Interface, dark: Boolean = false, colors: ColorTheme = ColorTheme.Neon) = shoot(name, dark, language, colors) { SettingsScreen(Settings(colors = colors), speech, if (dark) none else all, {}, {}, { _, _ -> }, {}, 3, {}, {}, {}, { SyncSection(SyncState(doneAt = 1), {}, {}) }, { BackupSection(BackupFile("", 1_798_000_000_000, false), {}, {}, { null }, {}) }) }
+    private fun settings(name: String, language: Interface, dark: Boolean = false, colors: ColorTheme = ColorTheme.Neon) = shoot(name, dark, language, colors) { SettingsScreen(Settings(colors = colors), speech, if (dark) none else all, {}, {}, { _, _ -> }, {}, 3, {}, {}, {}, { SyncSection(if (dark) null else SyncState(done = true, others = 1), { "" }, { true }, {}) }, { BackupSection(BackupFile("", 1_798_000_000_000, false), {}, {}, { null }, {}) }) }
+    @Test fun syncCode() = shoot("sync-code") { Surface { CodeCard("https://sveitser.github.io/chucken/#join=" + "aB3-".repeat(10) + "xyz", false) } }
+    @Test fun syncConnected() = shoot("sync-connected", dark = true) { Surface { CodeCard("https://sveitser.github.io/chucken/#join=" + "aB3-".repeat(10) + "xyz", true) } }
     @Test fun settingsDark() = settings("settings-dark", Interface.English, dark = true)
     private fun themes(shoot: (String, ColorTheme, Boolean) -> Unit) = ColorTheme.entries.forEach { colors ->
         for (dark in listOf(false, true)) shoot("theme-${colors.name.lowercase()}" + if (dark) "-dark" else "", colors, dark)

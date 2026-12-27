@@ -539,6 +539,22 @@
         }
       }
     },
+    "Chucken needs the camera to scan the code. You can allow it in the phone's settings." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "扫描二维码需要使用相机。你可以在手机设置里允许。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "掃描二維碼需要使用相機。你可以在手機設定裏允許。"
+          }
+        }
+      }
+    },
     "Clear" : {
       "localizations" : {
         "zh-Hans" : {
@@ -603,6 +619,38 @@
         }
       }
     },
+    "Connect them once with a code. After that it happens by itself. No account, and nobody else can read it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用二维码连接一次，之后自动同步。无需账号，别人也看不到内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用二維碼連接一次，之後自動同步。無需帳號，別人也看不到內容。"
+          }
+        }
+      }
+    },
+    "Connected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已连接"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已連接"
+          }
+        }
+      }
+    },
     "Cooking" : {
       "localizations" : {
         "zh-Hans" : {
@@ -631,22 +679,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "複製「%@」"
-          }
-        }
-      }
-    },
-    "Could not sign in. Tap to try again." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "登录失败。点按重试。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "登入失敗。點按重試。"
           }
         }
       }
@@ -1115,6 +1147,22 @@
         }
       }
     },
+    "In the app on your other device, go to Settings and Scan a Code. To use the web app there, scan this with the phone's camera. Do not show it to anyone else: with it they can read your progress." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在另一台设备的应用里，打开设置，点按「扫描二维码」。如果那台手机想用网页版，用相机扫描即可。不要给别人看：有了它就能看到你的进度。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在另一部裝置的應用程式裏，打開設定，點按「掃描二維碼」。如果那部手機想用網頁版，用相機掃描即可。不要給別人看：有了它就能看到你的進度。"
+          }
+        }
+      }
+    },
     "Its review history goes too." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1159,6 +1207,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "粵拼，例如 nei5 hou2"
+          }
+        }
+      }
+    },
+    "Keep your devices the same" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让你的设备保持一致"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讓你的裝置保持一致"
           }
         }
       }
@@ -1595,6 +1659,22 @@
         }
       }
     },
+    "No Camera" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法使用相机"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法使用相機"
+          }
+        }
+      }
+    },
     "No connection. It goes on by itself." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1687,6 +1767,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "路上聽"
+          }
+        }
+      }
+    },
+    "On your other device, go to Settings and Show a Code." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在另一台设备上打开设置，点按「显示二维码」。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在另一部裝置上打開設定，點按「顯示二維碼」。"
           }
         }
       }
@@ -2094,6 +2190,22 @@
         }
       }
     },
+    "Scan a Code" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "扫描二维码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "掃描二維碼"
+          }
+        }
+      }
+    },
     "School and Languages" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2158,6 +2270,22 @@
         }
       }
     },
+    "Show a Code" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示二维码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示二維碼"
+          }
+        }
+      }
+    },
     "Show Cantonese" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2202,22 +2330,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "對錯顯示時間"
-          }
-        }
-      }
-    },
-    "Sign in once on each device, and they all have the same progress and cards, by themselves. Chucken sees only its own files." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每台设备登录一次，之后进度和卡片自动保持一致。Chucken 只能看到自己的文件。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每部裝置登入一次，之後進度和卡片自動保持一致。Chucken 只能看到自己的檔案。"
           }
         }
       }
@@ -2414,22 +2526,6 @@
         }
       }
     },
-    "Sync with Google Drive" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "用 Google 云端硬盘同步"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "用 Google 雲端硬碟同步"
-          }
-        }
-      }
-    },
     "Syncing" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2442,22 +2538,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在同步"
-          }
-        }
-      }
-    },
-    "Tap to sign in again." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "点按重新登录。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "點按重新登入。"
           }
         }
       }
@@ -2490,6 +2570,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這個檔案不是 Chucken 的備份，或者不完整。沒有作任何更改。"
+          }
+        }
+      }
+    },
+    "That is not a code from Chucken." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这不是 Chucken 的二维码。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這不是 Chucken 的二維碼。"
           }
         }
       }
@@ -2876,22 +2972,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "個詞"
-          }
-        }
-      }
-    },
-    "Your Google Drive is full." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google 云端硬盘已满。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google 雲端硬碟已滿。"
           }
         }
       }

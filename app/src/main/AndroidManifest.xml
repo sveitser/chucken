@@ -4,8 +4,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- Only to fetch the recordings, when asked to. -->
+    <!-- Only to fetch the recordings and to sync, when asked to. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Only to scan the code of another device. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
     <queries>
         <intent>

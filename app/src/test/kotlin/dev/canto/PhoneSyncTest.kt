@@ -15,12 +15,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -29,42 +32,43 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
-/** Answers as Google does. */
-class FakeGoogle : Google {
-    private val files = LinkedHashMap<String, Pair<String, String>>()
-    var status = 0
+/** Keeps the last file of each name, and tells everybody who is connected. How relays misbehave is in shared's tests. */
+private class FakeRelay : Network {
+    val files = HashMap<String, JSONObject>()
+    var refuses = false
+    private val listeners = ArrayList<Channel<String>>()
 
-    @Synchronized
-    private fun answer(request: Request): String {
-        val id = request.url.substringBefore('?').substringAfterLast('/')
-        fun about(id: String) = JSONObject().put("id", id).put("name", files[id]!!.first).put("md5Checksum", md5(files[id]!!.second))
-        return when (request.method) {
-            "GET" -> if (id == "files") JSONObject().put("files", JSONArray(files.keys.map(::about))).toString() else files[id]!!.second
-            "PATCH" -> {
-                files[id] = files[id]!!.first to request.body!!
-                about(id).toString()
-            }
-            else -> {
-                val (about, text) = request.body!!.split("\r\n\r\n").drop(1).map { it.substringBefore("\r\n--") }
-                val new = "id${files.size}"
-                files[new] = JSONObject(about).getString("name") to text
-                about(new).toString()
-            }
+    override suspend fun connect(relay: String, use: suspend (Connection) -> Unit) {
+        val back = Channel<String>(Channel.UNLIMITED)
+        listeners += back
+        fun say(vararg words: Any) = back.trySend("${JSONArray(words.toList())}")
+        try {
+            use(Connection(back.receiveAsFlow()) { text ->
+                delay(5)
+                val message = JSONArray(text)
+                when (message.getString(0)) {
+                    "REQ" -> {
+                        files.values.forEach { say("EVENT", message.getString(1), it) }
+                        say("EOSE", message.getString(1))
+                    }
+                    "EVENT" -> {
+                        val file = message.getJSONObject(1)
+                        if (!refuses) {
+                            files["${file.getJSONArray("tags")}"] = file
+                            listeners.forEach { it.trySend("${JSONArray(listOf("EVENT", "live", file))}") }
+                        }
+                        say("OK", file.getString("id"), !refuses, "blocked: no")
+                    }
+                }
+            })
+        } finally {
+            listeners -= back
         }
-    }
-
-    val answers get() = files.values.flatMap { Backup.parse(it.second).answers }.map { it.copy(id = 0) }.toSet()
-
-    override suspend fun token(refused: String?) = "token"
-
-    override suspend fun send(request: Request, token: String): Reply {
-        delay(5)
-        return if (status != 0) Reply(status, "") else Reply(200, answer(request))
     }
 }
 
-/** What a phone stores and shows, with everything but Google and the screen. */
-private class TestPhone(google: Google, private val scope: CoroutineScope) {
+/** What a phone stores and shows, with everything but the relay and the screen. */
+private class TestPhone(relay: Network, private val scope: CoroutineScope) {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val name = UUID.randomUUID().toString()
     val database = Room.inMemoryDatabaseBuilder<CantoDatabase>(context).setDriver(AndroidSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO).build()
@@ -74,13 +78,13 @@ private class TestPhone(google: Google, private val scope: CoroutineScope) {
     var study = Study.empty(Random(1))
     private val given = HashSet<Long>()
     private var clock = 1_800_000_000_000 + name.hashCode()
-    private val cache = object : SyncCache {
-        val texts = HashMap<String, String>()
-        override fun get(md5: String) = texts[md5]
-        override fun put(md5: String, text: String) { texts[md5] = text }
-        override fun keep(md5s: Set<String>) { texts.keys.retainAll(md5s) }
+    private val shelf = object : SyncShelf {
+        override var group: String? = null
+        override suspend fun get(name: String): String? = null
+        override suspend fun put(name: String, text: String) {}
+        override suspend fun keep(names: Set<String>) {}
     }
-    val syncer = Syncer(GoogleDrive(google), name, cache, progress, Dispatchers.Default)
+    val sync = Sync(scope, progress, shelf, System::currentTimeMillis, Dispatchers.Default, relay) {}
 
     private fun now() = Now(clock++, clock, 20_000)
 
@@ -137,17 +141,21 @@ class PhoneSyncTest {
     /** Both studied at the same time, with answers coming in the middle of merging. What is stored, what is on screen and what is in Drive stay the same. */
     @Test
     fun studiesOnTwoPhonesAtOnce() = onMain {
-        val google = FakeGoogle()
-        val phones = List(2) { TestPhone(google, this) }
+        val relay = FakeRelay()
+        val phones = List(2) { TestPhone(relay, this) }
         phones.forEach { it.start() }
+        phones[1].sync.join(phones[0].sync.invite())
         val random = Random.Default
-        val syncs = phones.map { phone -> launch { repeat(15) { phone.syncer.round() } } }
-        while (syncs.any { it.isActive }) {
+        phones.forEach { it.sync.start() }
+        // Merges all the time.
+        val hurry = phones.map { phone -> launch { while (true) phone.sync.finish().also { delay(1) } } }
+        repeat(150) {
             val phone = phones[random.nextInt(2)]
             if (random.nextInt(6) == 0) phone.undo() else phone.answer(random.nextInt(3) > 0)
             if (random.nextInt(3) == 0) delay(random.nextLong(1, 25)) else yield()
         }
-        repeat(2) { phones.forEach { it.syncer.round() } }
+        hurry.forEach { it.cancel() }
+        repeat(2) { phones.forEach { assertTrue(it.sync.finish()) } }
         val stored = phones.map { it.progress.read() }
         fun Backup.shown() = reviews.map { "${it.copy(stability = 0.0, difficulty = 0.0)}" }.sorted()
         assertTrue(stored[0].answers.size > 10)
@@ -159,7 +167,6 @@ class PhoneSyncTest {
             // The schedule is what follows from all the answers.
             assertTrue(backup.changesTo(backup.synced(backup)).isEmpty)
         }
-        assertEquals(stored[0].answers.size, google.answers.map { it.copy(undone = false) }.toSet().size)
         phones.forEach { it.database.close() }
     }
 
@@ -167,33 +174,35 @@ class PhoneSyncTest {
     @Test
     fun turnsOnAndOff() = onMain {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val google = FakeGoogle()
-        val phone = TestPhone(google, this)
-        phone.start()
-        val sync = PhoneSync(context, phone.progress, this, google)
+        val relay = FakeRelay()
+        val (phone, other) = List(2) { TestPhone(relay, this) }
+        listOf(phone, other).forEach { it.start() }
+        val sync = PhoneSync(context, phone.progress, this, relay)
         sync.onStart()
         assertNull(sync.state.value)
         phone.answer(true)
-        sync.turnOn()
-        suspend fun waitFor(what: () -> Boolean) { while (!what()) delay(5) }
-        waitFor { sync.state.value?.doneAt != null }
-        assertEquals(1, google.answers.size)
+        other.sync.start()
+        assertTrue(other.sync.join(sync.invite()))
+        suspend fun waitFor(what: suspend () -> Boolean) { while (!what()) delay(5) }
+        waitFor { sync.state.value == SyncState(done = true, others = 1) }
+        waitFor { other.progress.answers().size == 1 }
         // By itself, after the next one.
         phone.answer(true)
-        waitFor { google.answers.size == 2 }
-        google.status = 503
+        waitFor { other.progress.answers().size == 2 }
+        relay.refuses = true
         phone.answer(true)
         waitFor { sync.state.value?.problem == SyncProblem.Other }
-        google.status = 0
-        assertTrue(sync.once())
-        assertEquals(3, google.answers.size)
+        assertFalse(sync.finish())
+        relay.refuses = false
+        assertTrue(sync.finish())
+        waitFor { other.progress.answers().size == 3 }
         // Still on after a restart, as the same device.
-        val again = PhoneSync(context, phone.progress, this, google)
-        assertTrue(again.state.value != null)
-        again.once()
-        assertEquals(3, google.answers.size)
+        val again = PhoneSync(context, phone.progress, this, relay)
+        assertTrue(again.finish())
+        assertEquals(SyncState(done = true, others = 1), again.state.value)
         sync.turnOff()
-        assertNull(PhoneSync(context, phone.progress, this, google).state.value)
+        assertNull(PhoneSync(context, phone.progress, this, relay).state.value)
+        other.database.close()
         phone.database.close()
     }
 }

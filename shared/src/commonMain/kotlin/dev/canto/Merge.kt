@@ -79,8 +79,11 @@ fun Backup.merged(other: Backup) = with(other, takeSettings = reviews.isEmpty() 
 /** The same, but the settings and reports always stay this device's. */
 fun Backup.synced(other: Backup) = with(other, takeSettings = false)
 
-private fun Backup.with(other: Backup, takeSettings: Boolean): Backup {
-    val both = listOf(upgraded(), other.upgraded())
+private fun Backup.with(other: Backup, takeSettings: Boolean) = listOf(this, other).together(if (takeSettings) 1 else 0)
+
+/** Any number of them at once, with the settings and reports of the one at [settings]. */
+internal fun List<Backup>.together(settings: Int = 0): Backup {
+    val both = map { it.upgraded() }
     val stores = both.map { Stored(it.settings) }
     fun ident(it: Answer) = Triple(it.at, it.cardKey, it.front)
     val undone = both.flatMap { it.answers }.filter { it.undone }.mapTo(HashSet(), ::ident)
@@ -90,9 +93,10 @@ private fun Backup.with(other: Backup, takeSettings: Boolean): Backup {
 
     // A card that has a time but is not there was deleted.
     val cardTimes = stores.flatMap { it.cardTimes.entries }.groupBy({ it.key }, { it.value }).mapValues { it.value.max() }
+    val byKey = both.map { backup -> backup.cards.associateBy { it.key } }
     val cards = (both.flatMap { it.cards }.map { it.key } + cardTimes.keys).distinct().mapNotNull { key ->
-        latest(both.zip(stores).mapNotNull { (backup, stored) ->
-            val card = backup.cards.find { it.key == key }
+        latest(byKey.zip(stores).mapNotNull { (cards, stored) ->
+            val card = cards[key]
             val time = stored.cardTimes[key]
             if (card == null && time == null) null else Version(time ?: 0, card, card?.toString().orEmpty())
         })
@@ -110,16 +114,19 @@ private fun Backup.with(other: Backup, takeSettings: Boolean): Backup {
     val own = cards.mapTo(HashSet()) { it.key }
     val logged = answers.groupBy { it.slot }
     val reviews = (logged.keys + bases.keys).filter { !UserCard.isKey(it.key) || it.key in own }.mapNotNull { replay(bases[it], logged[it].orEmpty()) }
-    val stored = stores[if (takeSettings) 1 else 0]
+    val stored = stores[settings]
     return Backup(
         reviews.sortedWith(compareBy({ it.cardKey }, { it.front })), cards, answers,
         stored.with(bases.values.sortedWith(BY_SLOT)).with(removed.toSet(), removedTimes, cardTimes).values,
     )
 }
 
-/** All but answers that merging needs, without the settings and what follows from the rest. In one order, to compare it. */
-internal fun Backup.rest(): Backup = Stored(settings).let { stored ->
-    Backup(emptyList(), cards.sortedBy { it.id }, emptyList(), Stored().with(stored.bases.orEmpty().sortedWith(BY_SLOT)).with(stored.removed, stored.removedTimes, stored.cardTimes).values)
+/** All but answers that merging needs, without the settings and what follows from the rest. In one order, to compare it. Only of the cards that are [chosen]. */
+internal fun Backup.rest(chosen: (String) -> Boolean = { true }): Backup = Stored(settings).let { stored ->
+    fun Map<String, Long>.chosen() = filterKeys(chosen)
+    val kept = Stored().with(stored.bases.orEmpty().filter { chosen(it.review.cardKey) }.sortedWith(BY_SLOT))
+        .with(stored.removed.filterTo(HashSet(), chosen), stored.removedTimes.chosen(), stored.cardTimes.chosen())
+    Backup(emptyList(), cards.filter { chosen(it.key) }.sortedBy { it.id }, emptyList(), kept.values)
 }
 
 /** What to store so that one backup becomes another. The settings are not in it, only whether [rest] differs. */

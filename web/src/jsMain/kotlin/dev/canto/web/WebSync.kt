@@ -1,148 +1,71 @@
 package dev.canto.web
 
-import dev.canto.Google
-import dev.canto.GoogleClients
-import dev.canto.GoogleDrive
-import dev.canto.Reply
-import dev.canto.Request
-import dev.canto.SyncCache
-import dev.canto.SyncProblem
+import dev.canto.Sync
+import dev.canto.SyncShelf
 import dev.canto.SyncState
 import dev.canto.SyncStore
-import dev.canto.Syncer
-import dev.canto.Syncing
 import kotlin.js.Date
 import kotlinx.browser.document
 import kotlinx.browser.localStorage
-import kotlinx.browser.sessionStorage
 import kotlinx.browser.window
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.await
+import kotlinx.coroutines.launch
 import org.w3c.dom.get
 import org.w3c.dom.set
-import org.w3c.fetch.RequestInit
 
 /** Keeps this browser the same as your other devices, if you want. */
-class WebSync(scope: CoroutineScope, store: SyncStore, private val onChange: () -> Unit) {
-    /** Null when it is off. */
-    var state: SyncState? = null
-        private set
-    private var syncing: Syncing? = null
-    private val scope = scope
-    private val store = store
+class WebSync(private val scope: CoroutineScope, store: SyncStore, shelf: Shelf, private val onChange: () -> Unit) {
+    private var others = 0
 
-    fun begin() {
-        val device = localStorage[DEVICE] ?: return
-        state = SyncState()
-        syncing = Syncing(scope, Syncer(GoogleDrive(Browser), device, Memory(), store), { Date.now().toLong() }) { new ->
-            val old = state
-            state = new
-            // Whether it is working just now is nothing to draw a page for.
-            if (old?.problem != new.problem || old?.doneAt == null && new.doneAt != null) onChange()
-        }
-        if (Browser.canRenew()) return SignIn.go(silent = true)
-        document.addEventListener("visibilitychange", { if (visible) syncing?.start() else syncing?.stop() })
-        if (visible) syncing?.start()
-    }
+    /** Another device was seen for the first time. */
+    var onConnected: () -> Unit = {}
 
-    private val visible get() = document.asDynamic().visibilityState == "visible"
-
-    fun changed() {
-        syncing?.changed()
-    }
-
-    /** At a moment when nothing is lost by leaving the page for a second. */
-    fun renew() {
-        if (syncing != null && Browser.canRenew()) SignIn.go(silent = true)
-    }
-
-    fun turnOn() = SignIn.go(silent = false)
-
-    /** What is in Drive stays there, for your other devices. */
-    fun turnOff() {
-        syncing?.stop()
-        syncing = null
-        state = null
-        listOf(DEVICE, TOKEN, UNTIL).forEach(localStorage::removeItem)
+    private val sync: Sync = Sync(scope, store, Files(shelf), { Date.now().toLong() }) { new ->
+        if ((new?.others ?: 0) > others) onConnected()
+        others = new?.others ?: 0
         onChange()
     }
 
-    private class Memory : SyncCache {
-        private val texts = HashMap<String, String>()
-        override fun get(md5: String) = texts[md5]
-        override fun put(md5: String, text: String) { texts[md5] = text }
-        override fun keep(md5s: Set<String>) { texts.keys.retainAll(md5s) }
+    /** Null when it is off. */
+    val state: SyncState? get() = sync.state
+
+    fun begin() {
+        fun look() = if (document.asDynamic().visibilityState == "visible") sync.start() else {
+            sync.stop()
+            // The browser gives it a moment.
+            scope.launch { sync.finish() }
+        }
+        document.addEventListener("visibilitychange", { look() })
+        look()
+        // Turned on or off in another tab.
+        window.addEventListener("storage", { if (it.asDynamic().key == GROUP) window.location.reload() })
     }
 
-    companion object {
-        internal const val DEVICE = "chucken-device"
-        internal const val TOKEN = "chucken-token"
-        internal const val UNTIL = "chucken-token-until"
-    }
-}
+    fun invite() = sync.invite()
 
-/**
- * A page without a server gets a token for an hour only. For the next one it goes to Google and back, which shows nothing as long as you
- * are signed in to Google.
- */
-object SignIn {
-    private const val STATE = "chucken-state"
-    private const val PLACE = "chucken-place"
+    fun join(link: String) = sync.join(link)
 
-    /** Google said that it has to ask you. */
-    private const val ASK = "chucken-ask"
-    val hasToAsk get() = sessionStorage[ASK] != null
+    fun turnOff() = sync.turnOff()
 
-    fun go(silent: Boolean) {
-        val state = js("crypto.randomUUID()") as String
-        sessionStorage[STATE] = state
-        sessionStorage[PLACE] = window.location.hash
-        val values = mapOf(
-            "client_id" to GoogleClients.WEB, "redirect_uri" to window.location.run { origin + pathname }, "response_type" to "token",
-            "scope" to GoogleDrive.SCOPE, "state" to state,
-        ) + if (silent) mapOf("prompt" to "none") else emptyMap()
-        window.location.assign("https://accounts.google.com/o/oauth2/v2/auth?" + values.entries.joinToString("&") { "${it.key}=${encode(it.value)}" })
+    fun changed() = sync.changed()
+
+    private class Files(private val shelf: Shelf) : SyncShelf {
+        override var group: String?
+            get() = localStorage[GROUP]
+            set(value) = if (value == null) localStorage.removeItem(GROUP) else localStorage[GROUP] = value
+
+        override suspend fun get(name: String) = shelf.get(FOLDER + name)
+
+        override suspend fun put(name: String, text: String) {
+            shelf.put(FOLDER + name, text).await()
+        }
+
+        override suspend fun keep(names: Set<String>) = shelf.names().filter { it.startsWith(FOLDER) && it.removePrefix(FOLDER) !in names }.forEach { shelf.remove(it) }
     }
 
-    /** Takes what Google said out of the address. To be called before anything else looks at it. */
-    fun back() {
-        val said = window.location.hash.removePrefix("#").split("&").associate { it.substringBefore('=') to decode(it.substringAfter('=', "")) }
-        if ("state" !in said) return
-        window.history.replaceState(null, "", window.location.pathname + sessionStorage[PLACE].orEmpty())
-        // Not what this page asked for.
-        if (said["state"] != sessionStorage[STATE]) return
-        sessionStorage.removeItem(STATE)
-        val token = said["access_token"]
-        if (token == null || GoogleDrive.SCOPE !in said["scope"].orEmpty()) return run { sessionStorage[ASK] = said["error"].orEmpty() }
-        sessionStorage.removeItem(ASK)
-        localStorage[WebSync.TOKEN] = token
-        localStorage[WebSync.UNTIL] = "${Date.now() + (said["expires_in"]?.toIntOrNull() ?: 3600) * 1000.0}"
-        if (localStorage[WebSync.DEVICE] == null) localStorage[WebSync.DEVICE] = js("crypto.randomUUID()") as String
-    }
-
-    private fun encode(text: String) = js("encodeURIComponent(text)") as String
-    private fun decode(text: String) = js("decodeURIComponent(text)") as String
-}
-
-private object Browser : Google {
-    private fun lasts(minutes: Int) = (localStorage[WebSync.UNTIL]?.toDoubleOrNull() ?: 0.0) - Date.now() > minutes * 60_000
-
-    /** Before it ends, so that it lasts for a while of studying. */
-    fun canRenew() = !lasts(10) && !SignIn.hasToAsk && window.navigator.onLine
-
-    override suspend fun token(refused: String?): String? {
-        if (refused != null && refused == localStorage[WebSync.TOKEN]) localStorage.removeItem(WebSync.UNTIL)
-        return if (lasts(0)) localStorage[WebSync.TOKEN] else null
-    }
-
-    override suspend fun send(request: Request, token: String): Reply = try {
-        val headers = js("({})")
-        headers["Authorization"] = "Bearer $token"
-        request.type?.let { headers["Content-Type"] = it }
-        val reply = window.fetch(request.url, RequestInit(method = request.method, headers = headers, body = request.body)).await()
-        Reply(reply.status.toInt(), reply.text().await())
-    } catch (e: Throwable) {
-        if (e is kotlinx.coroutines.CancellationException) throw e
-        Reply(0, "")
+    private companion object {
+        const val GROUP = "chucken-group"
+        const val FOLDER = "sync/"
     }
 }

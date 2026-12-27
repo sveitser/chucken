@@ -11,7 +11,7 @@ Chicken + duck, after 雞同鴨講, "a chicken talking to a duck".
   <img src="design/screens/stats-dark.png" width="24%" alt="Statistics in the dark, with the estimated vocabulary">
 </p>
 
-**[Try it in the browser](https://sveitser.github.io/chucken/)**, also on an iPhone. Your progress stays in that browser.
+**[Try it in the browser](https://sveitser.github.io/chucken/)**, also on an iPhone.
 
 - Spaced repetition, from easy to hard, and your own cards
 - Tones to practise, which grades itself
@@ -20,6 +20,7 @@ Chicken + duck, after 雞同鴨講, "a chicken talking to a duck".
 - Characters coloured by tone, and a dictionary one tap away
 - Cards to share as a picture, to ask a friend about them
 - Hands-free listening on the road
+- The same progress on all your devices: connect them once with a code, no account needed ([how](proofs/README.md))
 - In English, 简体 and 繁體
 
 ## Install

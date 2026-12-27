@@ -12,7 +12,6 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import dev.canto.CantoViewModel
-import dev.canto.GoogleClients
 import dev.canto.Lang
 import dev.canto.Settings
 import dev.canto.UserCard
@@ -157,7 +156,7 @@ fun Screens(model: CantoViewModel, settings: Settings) {
                     onBack = ::back,
                     sync = {
                         val state by model.sync.state.collectAsStateWithLifecycle()
-                        if (state != null || GoogleClients.ANDROID) SyncSection(state, model.sync::turnOn, model.sync::turnOff)
+                        SyncSection(state, model.sync::invite, model.sync::join, model.sync::turnOff)
                     },
                     backup = {
                         val file by model.backupFile.collectAsStateWithLifecycle()

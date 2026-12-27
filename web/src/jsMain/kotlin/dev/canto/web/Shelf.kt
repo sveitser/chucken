@@ -12,6 +12,12 @@ class Shelf private constructor(private val database: dynamic) {
     /** One after the other, in the order they were asked for. */
     fun put(name: String, text: String): Promise<Any?> = done(texts("readwrite").put(text, name))
 
+    suspend fun names(): List<String> = (done(texts("readonly").getAllKeys()).await().unsafeCast<Array<String>>()).toList()
+
+    suspend fun remove(name: String) {
+        done(texts("readwrite").delete(name)).await()
+    }
+
     companion object {
         private const val NAME = "texts"
 

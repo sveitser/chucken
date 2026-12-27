@@ -11,7 +11,10 @@ kotlin {
     jvm()
     // For the web app.
     // MergeTest can take longer than the usual two seconds.
-    js { nodejs { testTask { useMocha { timeout = "60s" } } } }
+    js {
+        useEsModules()
+        nodejs { testTask { useMocha { timeout = "60s" } } }
+    }
     for (target in listOf(iosArm64(), iosSimulatorArm64())) target.binaries.framework {
         baseName = "Shared"
         isStatic = true
@@ -25,12 +28,32 @@ kotlin {
             implementation(libs.room.common)
             implementation(libs.serialization.json)
             implementation(libs.coroutines)
+            implementation(libs.ktor.websockets)
+        }
+        jvmMain.dependencies {
+            implementation(libs.ktor.okhttp)
+            implementation(libs.secp256k1)
+        }
+        jsMain.dependencies {
+            implementation(libs.ktor.js)
+            implementation(npm("@noble/ciphers", "2.5.0"))
+            implementation(npm("fflate", "0.8.4"))
+            implementation(npm("@noble/curves", "2.5.2"))
+            implementation(npm("@noble/hashes", "2.5.1"))
+        }
+        iosMain.dependencies {
+            implementation(libs.ktor.darwin)
+            implementation(libs.cryptography)
+            implementation(libs.secp256k1)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotest.property)
             implementation(libs.coroutines.test)
         }
-        jvmTest.dependencies { implementation(kotlin("test-junit")) }
+        jvmTest.dependencies {
+            implementation(kotlin("test-junit"))
+            implementation(libs.secp256k1.jvm)
+        }
     }
 }

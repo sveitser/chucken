@@ -9,7 +9,7 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Group {
-                    if app.sync.state != nil || PhoneSync.isOffered { SyncSection() }
+                    SyncSection()
                     sound
                     cards
                     appearance
@@ -132,40 +132,6 @@ struct SettingsView: View {
 }
 
 /// Saves everything to a file and reads it back. The Android app understands the same file.
-private struct SyncSection: View {
-    @Environment(AppModel.self) private var app
-
-    var body: some View {
-        let state = app.sync.state
-        Section {
-            if state == nil || state?.problem == .signIn {
-                Button("Sync with Google Drive", systemImage: "arrow.triangle.2.circlepath") { Task { await app.sync.signIn() } }
-            } else {
-                Label("Sync with Google Drive", systemImage: "arrow.triangle.2.circlepath")
-            }
-            if let state {
-                Text(message(state)).foregroundStyle(.secondary)
-                Button("Stop Syncing", role: .destructive) { app.sync.turnOff() }
-            }
-            if app.sync.signInFailed { Text("Could not sign in. Tap to try again.").foregroundStyle(.red) }
-        } header: {
-            Text("Sync")
-        } footer: {
-            Text("Sign in once on each device, and they all have the same progress and cards, by themselves. Chucken sees only its own files.")
-        }
-    }
-
-    private func message(_ state: SyncState) -> LocalizedStringKey {
-        switch state.problem {
-        case nil: state.doneAt == nil ? "Syncing" : "Up to date"
-        case .some(.offline): "No connection. It goes on by itself."
-        case .some(.signIn): "Tap to sign in again."
-        case .some(.full): "Your Google Drive is full."
-        default: "That did not work. It tries again by itself."
-        }
-    }
-}
-
 private struct BackupSection: View {
     @Environment(AppModel.self) private var app
     @State private var saving: JSONFile?

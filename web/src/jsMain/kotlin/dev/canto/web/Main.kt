@@ -3,6 +3,7 @@ package dev.canto.web
 import dev.canto.ColorTheme
 import dev.canto.Interface
 import dev.canto.Lang
+import dev.canto.Sync
 import dev.canto.ThemeMode
 import dev.canto.accents
 import kotlinx.browser.document
@@ -18,7 +19,6 @@ private var model: Model? = null
 private val darkness = window.matchMedia("(prefers-color-scheme: dark)")
 
 fun main() {
-    SignIn.back()
     val scope = MainScope()
     scope.launch {
         val model = Model.load(scope, ::draw, ::showSpeaking)
@@ -32,6 +32,16 @@ fun main() {
     }
 }
 
+/** From a code that a phone's camera read. The link says it all, so it should not stay in the address or the history. */
+private fun Model.askToJoin(link: String) {
+    window.history.replaceState(null, "", window.location.pathname)
+    open()
+    showDialog(div(
+        "invitation", div("title", strings.join), div("", strings.joinHow),
+        div("options", button("option on", "join-yes", strings.connect) { closeDialog(); sync.join(link); go("settings") }, button("option", "join-no", strings.cancel, onClick = ::closeDialog)),
+    ))
+}
+
 private val place get() = window.location.hash.removePrefix("#")
 
 fun go(to: String) {
@@ -39,6 +49,7 @@ fun go(to: String) {
 }
 
 private fun Model.open() {
+    if (Sync.isInvitation(window.location.hash)) return askToJoin(window.location.href)
     if (place != "road") road.stop()
     sound.stop()
     stopTones()
@@ -47,7 +58,6 @@ private fun Model.open() {
     window.scrollTo(0.0, 0.0)
     if (place == "study") startStudy()
     if (place == "tones") startTones()
-    if (place.isEmpty()) sync.renew()
 }
 
 /** Draws the page anew. They are small, and nothing on them needs to survive. */

@@ -8,6 +8,6 @@
 - UI text is in English, 简体 and 繁體: `Strings.kt` (Android, web) and `Localizable.xcstrings` (iOS).
 - A new setting also goes in `Stored.kt` and `ios/Canto/Kotlin.swift`.
 - Stored on phones, so never rename: card ids, enum names, backup fields.
-- Sync is hidden until `GoogleClients` in `GoogleDrive.kt` has the client IDs.
+- Sync goes through public Nostr relays (`Sync.kt`, `Nostr.kt`, `Relays.kt`). Devices with older versions read the same files: never change how `Keys` works, and keep most relays.
 - Release: raise `versionName` and `versionCode`, add to `CHANGELOG.md`, start `release.yml` by hand.
 - Colours and layout: `design/README.md`.

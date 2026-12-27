@@ -2,13 +2,11 @@ package dev.canto.web
 
 import dev.canto.CardFont
 import dev.canto.DayStats
-import dev.canto.GoogleClients
 import dev.canto.Interface
 import dev.canto.Lang
 import dev.canto.Settings
 import dev.canto.Stats
 import dev.canto.Study
-import dev.canto.SyncProblem
 import dev.canto.ThemeMode
 import dev.canto.accents
 import kotlin.js.Date
@@ -164,12 +162,18 @@ private fun Model.toneTime(): HTMLElement {
     return div("setting", span("grow", strings.toneSeconds), says, slider)
 }
 
-/** Tapped, it asks you to sign in, unless you are. */
-private fun Model.syncRow(): HTMLElement {
+private fun Model.syncRows(): List<HTMLElement> {
     val state = sync.state
-    val text = span("grow", strings.syncDrive, div("small soft", if (state == null) strings.syncOff else strings.syncState(state)))
-    val signIn = if (state == null || state.problem == SyncProblem.SignIn) button("option", "sync-on", strings.signIn) { sync.turnOn() } else null
-    return div("setting", text, div("options", signIn, if (state == null) null else button("option", "sync-off", strings.stop) { sync.turnOff() }))
+    val text = span("grow", strings.syncDevices, div("small soft", if (state == null) strings.syncOff else strings.syncState(state)))
+    return listOf(
+        div("setting", text, if (state == null) null else button("option", "sync-off", strings.stop) { sync.turnOff() }),
+        button("setting", "sync-code", span("grow", strings.showCode), Icon.Next()) { showCode() },
+    )
+}
+
+private fun Model.showCode() {
+    val sheet = showDialog(div("invitation", code(sync.invite()), div("", strings.showCodeHow)))
+    sync.onConnected = { if (sheet.isConnected) sheet.firstElementChild!!.textContent = strings.connected }
 }
 
 fun Model.settingsPage(): HTMLElement {
@@ -187,7 +191,7 @@ fun Model.settingsPage(): HTMLElement {
     val s = settings
     return div(
         "screen", bar(node("h1", "", strings.settings)),
-        if (sync.state != null || GoogleClients.WEB.isNotEmpty()) group(strings.sync, syncRow()) else null,
+        group(strings.sync, syncRows()),
         group(
             strings.appearance,
             choice(strings.language, Interface.entries, s.language, Interface::label) { copy(language = it) },

@@ -140,10 +140,18 @@ interface Strings {
 
     // Backup
     val sync: String
-    val syncDrive: String
+    val syncDevices: String
     val syncOff: String
-    val signInFailed: String
-    val signIn: String
+    val showCode: String
+    val showCodeHow: String
+    val scanCode: String
+    val scanCodeHow: String
+    val notACode: String
+    val noCamera: String
+    val connected: String
+    val join: String
+    val joinHow: String
+    val connect: String
     /** The browser refuses to store more. */
     val notSaved: String
     fun syncState(state: SyncState): String
@@ -361,17 +369,23 @@ private object EnglishStrings : Strings {
     override val expand = "Expand"
 
     override val sync = "Sync"
-    override val syncDrive = "Sync with Google Drive"
-    override val syncOff = "Sign in once on each device, and they all have the same progress and cards, by themselves. Chucken sees only its own files."
-    override val signInFailed = "Could not sign in. Tap to try again."
-    override val signIn = "Sign in"
+    override val syncDevices = "Keep your devices the same"
+    override val syncOff = "Connect them once with a code. After that it happens by itself. No account, and nobody else can read it."
+    override val showCode = "Show a code"
+    override val showCodeHow = "In the app on your other device, go to Settings and Scan a code. To use the web app there, scan this with the phone's camera. Do not show it to anyone else: with it they can read your progress."
+    override val scanCode = "Scan a code"
+    override val scanCodeHow = "On your other device, go to Settings and Show a code."
+    override val notACode = "That is not a code from Chucken."
+    override val noCamera = "Chucken needs the camera to scan the code. You can allow it in the phone's settings."
+    override val connected = "Connected"
+    override val join = "Connect this browser?"
+    override val joinHow = "It will have the same progress and cards as the device that showed you the code. Only do this if that device is yours."
+    override val connect = "Connect"
     override val notSaved = "This browser cannot store your answers. Free some space, or they are gone when you close this page."
     override fun syncState(state: SyncState) = when (state.problem) {
         SyncProblem.Offline -> "No connection. It goes on by itself."
-        SyncProblem.SignIn -> "Tap to sign in again."
-        SyncProblem.Full -> "Your Google Drive is full."
-        SyncProblem.Changed, SyncProblem.Other -> "That did not work. It tries again by itself."
-        null -> if (state.doneAt == null) "Syncing" else "Up to date"
+        SyncProblem.Other -> "That did not work. It tries again by itself."
+        null -> if (state.done) "Up to date" else "Syncing"
     }
     override val backup = "Backup"
     override val keepBackup = "Keep a backup file"
@@ -580,17 +594,23 @@ private object SimplifiedStrings : Strings {
     override val expand = "展开"
 
     override val sync = "同步"
-    override val syncDrive = "用 Google 云端硬盘同步"
-    override val syncOff = "每台设备登录一次，之后进度和卡片自动保持一致。Chucken 只能看到自己的文件。"
-    override val signInFailed = "登录失败。点按重试。"
-    override val signIn = "登录"
+    override val syncDevices = "让你的设备保持一致"
+    override val syncOff = "用二维码连接一次，之后自动同步。无需账号，别人也看不到内容。"
+    override val showCode = "显示二维码"
+    override val showCodeHow = "在另一台设备的应用里，打开设置，点按「扫描二维码」。如果那台手机想用网页版，用相机扫描即可。不要给别人看：有了它就能看到你的进度。"
+    override val scanCode = "扫描二维码"
+    override val scanCodeHow = "在另一台设备上打开设置，点按「显示二维码」。"
+    override val notACode = "这不是 Chucken 的二维码。"
+    override val noCamera = "扫描二维码需要使用相机。你可以在手机设置里允许。"
+    override val connected = "已连接"
+    override val join = "连接这个浏览器？"
+    override val joinHow = "它会和显示二维码的设备有相同的进度和卡片。只有那是你自己的设备时才连接。"
+    override val connect = "连接"
     override val notSaved = "浏览器无法保存你的答案。请清理空间，否则关闭页面后答案会丢失。"
     override fun syncState(state: SyncState) = when (state.problem) {
         SyncProblem.Offline -> "没有网络。恢复后自动继续。"
-        SyncProblem.SignIn -> "点按重新登录。"
-        SyncProblem.Full -> "Google 云端硬盘已满。"
-        SyncProblem.Changed, SyncProblem.Other -> "同步失败。稍后自动重试。"
-        null -> if (state.doneAt == null) "正在同步" else "已同步"
+        SyncProblem.Other -> "同步失败。稍后自动重试。"
+        null -> if (state.done) "已同步" else "正在同步"
     }
     override val backup = "备份"
     override val keepBackup = "保存备份文件"
@@ -799,17 +819,23 @@ private object TraditionalStrings : Strings {
     override val expand = "展開"
 
     override val sync = "同步"
-    override val syncDrive = "用 Google 雲端硬碟同步"
-    override val syncOff = "每部裝置登入一次，之後進度和卡片自動保持一致。Chucken 只能看到自己的檔案。"
-    override val signInFailed = "登入失敗。點按重試。"
-    override val signIn = "登入"
+    override val syncDevices = "讓你的裝置保持一致"
+    override val syncOff = "用二維碼連接一次，之後自動同步。無需帳號，別人也看不到內容。"
+    override val showCode = "顯示二維碼"
+    override val showCodeHow = "在另一部裝置的應用程式裏，打開設定，點按「掃描二維碼」。如果那部手機想用網頁版，用相機掃描即可。不要給別人看：有了它就能看到你的進度。"
+    override val scanCode = "掃描二維碼"
+    override val scanCodeHow = "在另一部裝置上打開設定，點按「顯示二維碼」。"
+    override val notACode = "這不是 Chucken 的二維碼。"
+    override val noCamera = "掃描二維碼需要使用相機。你可以在手機設定裏允許。"
+    override val connected = "已連接"
+    override val join = "連接這個瀏覽器？"
+    override val joinHow = "它會和顯示二維碼的裝置有相同的進度和卡片。只有那是你自己的裝置時才連接。"
+    override val connect = "連接"
     override val notSaved = "瀏覽器無法儲存你的答案。請清理空間，否則關閉頁面後答案會遺失。"
     override fun syncState(state: SyncState) = when (state.problem) {
         SyncProblem.Offline -> "沒有網絡。恢復後自動繼續。"
-        SyncProblem.SignIn -> "點按重新登入。"
-        SyncProblem.Full -> "Google 雲端硬碟已滿。"
-        SyncProblem.Changed, SyncProblem.Other -> "同步失敗。稍後自動重試。"
-        null -> if (state.doneAt == null) "正在同步" else "已同步"
+        SyncProblem.Other -> "同步失敗。稍後自動重試。"
+        null -> if (state.done) "已同步" else "正在同步"
     }
     override val backup = "備份"
     override val keepBackup = "保存備份檔案"

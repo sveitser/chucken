@@ -4,6 +4,7 @@ plugins {
 
 kotlin {
     js {
+        useEsModules()
         browser { commonWebpackConfig { outputFileName = "chucken.js" } }
         binaries.executable()
     }
@@ -11,6 +12,7 @@ kotlin {
         jsMain.dependencies {
             implementation(project(":shared"))
             implementation(libs.coroutines)
+            implementation(npm("qrcode-generator", "2.0.4"))
         }
     }
 }

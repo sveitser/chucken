@@ -35,6 +35,32 @@ fun button(classes: String, id: String, vararg children: Any?, label: String? = 
         setUp()
     }
 
+/** At the bottom of the page, until you tap outside of it. */
+fun showDialog(vararg children: Any?): HTMLElement {
+    val sheet = node("dialog", "", *children) { onclick = { if (it.target == this) closeDialog() } }
+    sheet.addEventListener("close", { sheet.remove() })
+    document.body!!.appendChild(sheet)
+    sheet.asDynamic().showModal()
+    return sheet
+}
+
+fun closeDialog() {
+    document.querySelector("dialog")?.asDynamic()?.close()
+}
+
+@JsModule("qrcode-generator")
+private external fun qrCode(size: Int, correction: String): dynamic
+
+/** Black on white in dark mode, too, as not every camera reads it the other way around. */
+fun code(text: String): HTMLElement {
+    val code = qrCode(0, "M")
+    code.addData(text)
+    code.make()
+    val size = code.getModuleCount() as Int
+    val squares = (0..<size).flatMap { y -> (0..<size).filter { x -> code.isDark(y, x) as Boolean }.map { x -> "M$x ${y}h1v1h-1z" } }.joinToString("")
+    return div("code") { innerHTML = """<svg viewBox="-4 -4 ${size + 8} ${size + 8}" shape-rendering="crispEdges" role="img"><path d="$squares"/></svg>""" }
+}
+
 /** The icons of the Android app. */
 enum class Icon(private val lines: String, private val filled: String = "", private val stroke: Double = 2.0) {
     Undo("M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H9"),

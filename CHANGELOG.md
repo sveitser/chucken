@@ -1,5 +1,9 @@
 # Changelog
 
+## Next
+
+- Keep your phones and browsers the same, by themselves. In the settings, show a code on one device and scan it with the other, once. No account, and nobody else can read what goes between them.
+
 ## 1.18.0
 
 - Bring together what you learned on two phones, also Android and iPhone: add a backup file of one on the other. It used to replace everything; now nothing is lost, in any order and however often. Both phones need this version.

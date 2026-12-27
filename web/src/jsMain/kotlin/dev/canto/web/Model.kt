@@ -117,7 +117,7 @@ class Model private constructor(
     val sync = WebSync(scope, object : SyncStore {
         override suspend fun read() = saved
         override suspend fun take(old: Backup, new: Backup) = this@Model.take(old, new)
-    }, onChange)
+    }, shelf, onChange)
 
     /** Another tab has saved something, which would be lost with the next thing saved here. */
     private suspend fun meet() {

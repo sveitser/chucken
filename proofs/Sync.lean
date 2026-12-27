@@ -450,7 +450,10 @@ theorem edit_wins {s : Log} (now c : Nat) (text : Option Nat) (t : Log) (old : �
 
 /-! ## Part 2: how devices come to know the same
 
-Every device writes only files of its own, one a month, and reads all of them. -/
+Every device writes only files of its own, and reads all of them.
+
+This is about one relay. With several, all of it holds for each: what a device learns from another one is something that it `receive`s here.
+It is the same when a device moves to other ones, and brings along all it knows. -/
 
 section Protocol
 variable {Dev : Type} [DecidableEq Dev]
@@ -463,14 +466,14 @@ structure World (Dev : Type) where
   /-- Broken, stolen or wiped. A new or reinstalled app is another device, which knows nothing. -/
   lost : Dev → Bool
   /-- Of a device, by the name of the file. -/
-  drive : Nat → Nat → Log
+  relay : Nat → Nat → Log
   /-- Everything that ever happened. -/
   made : Log
 
 def World.start : World Dev := ⟨fun _ => [], fun _ => [], fun _ => false, fun _ _ => [], []⟩
 
 def World.knows (w : World Dev) (d : Dev) : Log := w.own d ++ w.seen d
-def World.stored (w : World Dev) (e : Event) := ∃ i m, e ∈ w.drive i m
+def World.stored (w : World Dev) (e : Event) := ∃ i m, e ∈ w.relay i m
 
 def put {α β} [DecidableEq α] (f : α → β) (a : α) (b : β) : α → β := fun x => if x = a then b else f x
 
@@ -481,18 +484,18 @@ inductive Sync (ident : Dev → Nat) : World Dev → World Dev → Prop
   /-- A backup file, however old. Also what a device saw that is in no file any more. -/
   | receive (w d) (s : Log) : w.lost d = false → (∀ e ∈ s, e ∈ w.made) → Sync ident w { w with own := put w.own d (s ++ w.own d) }
   /-- Replaces one of its files. What was in it is in the new one or in another one of its files already, so that answers can move
-  from the file for new ones to that of their month. It may be interrupted after any of them. -/
+  from the file for new ones to one of many. It may be interrupted after any of them. -/
   | upload (w d) (k : Nat) (s : Log) : w.lost d = false → (∀ e ∈ s, e ∈ w.own d) →
-      (∀ e ∈ w.drive (ident d) k, e ∈ s ∨ ∃ l, l ≠ k ∧ e ∈ w.drive (ident d) l) → Sync ident w
-      { w with drive := fun i m => if i = ident d ∧ m = k then s else w.drive i m }
+      (∀ e ∈ w.relay (ident d) k, e ∈ s ∨ ∃ l, l ≠ k ∧ e ∈ w.relay (ident d) l) → Sync ident w
+      { w with relay := fun i m => if i = ident d ∧ m = k then s else w.relay i m }
   /-- Reads any part of what is there: a file may be missing, old or broken. -/
   | download (w d) (s : Log) : w.lost d = false → (∀ e ∈ s, w.stored e) → Sync ident w { w with seen := put w.seen d (s ++ w.seen d) }
   | lose (w d) : Sync ident w { w with lost := put w.lost d true }
 
-/-- Also, somebody deletes the app's data in Drive, or changes to another account. -/
+/-- Also, the relay loses everything. -/
 inductive Step (ident : Dev → Nat) : World Dev → World Dev → Prop
   | sync {w w'} : Sync ident w w' → Step ident w w'
-  | wipe (w) : Step ident w { w with drive := fun _ _ => [] }
+  | wipe (w) : Step ident w { w with relay := fun _ _ => [] }
 
 inductive Steps (r : World Dev → World Dev → Prop) : World Dev → World Dev → Prop
   | refl (w) : Steps r w w
@@ -514,9 +517,9 @@ def Unique (ident : Dev → Nat) := ∀ a b, ident a = ident b → a = b
 structure Good (ident : Dev → Nat) (w : World Dev) : Prop where
   own_made : ∀ d, ∀ e ∈ w.own d, e ∈ w.made
   seen_made : ∀ d, ∀ e ∈ w.seen d, e ∈ w.made
-  drive_made : ∀ e, w.stored e → e ∈ w.made
+  relay_made : ∀ e, w.stored e → e ∈ w.made
   /-- A device still has all that is in its files. -/
-  drive_own : ∀ d, w.lost d = false → ∀ m, ∀ e ∈ w.drive (ident d) m, e ∈ w.own d
+  relay_own : ∀ d, w.lost d = false → ∀ m, ∀ e ∈ w.relay (ident d) m, e ∈ w.own d
 
 theorem good_step (u : Unique ident) {w w' : World Dev} (g : Good ident w) (s : Step ident w w') : Good ident w' := by
   obtain ⟨g1, g2, g3, g4⟩ := g
@@ -558,7 +561,7 @@ theorem good_steps (u : Unique ident) {v w : World Dev} (g : Good ident v) (r : 
 theorem good (u : Unique ident) {w : World Dev} (r : Reachable ident w) : Good ident w :=
   good_steps u ⟨by simp [World.start], by simp [World.start], by simp [World.start, World.stored], by simp [World.start]⟩ r
 
-/-- **No device ever forgets**, whatever the others or Drive do. -/
+/-- **No device ever forgets**, whatever the others or the relay do. -/
 theorem device_keeps {w w' : World Dev} (s : Steps (Step ident) w w') {d e} (h : e ∈ w.knows d) : e ∈ w'.knows d := by
   induction s with
   | refl => exact h
@@ -567,8 +570,8 @@ theorem device_keeps {w w' : World Dev} (s : Steps (Step ident) w w') {d e} (h :
     | wipe => exact ih
     | sync s => cases s <;> simp only [World.knows, put] at * <;> grind
 
-/-- **No device ever removes anything from Drive.** So what was uploaded once outlives the device. It may move to another file. -/
-theorem drive_keeps_one {w w' : World Dev} (s : Sync ident w w') {e} (h : w.stored e) : w'.stored e := by
+/-- **No device ever removes anything from a relay.** So what was uploaded once outlives the device. It may move to another file. -/
+theorem relay_keeps_one {w w' : World Dev} (s : Sync ident w w') {e} (h : w.stored e) : w'.stored e := by
   obtain ⟨i, m, h⟩ := h
   cases s with
   | upload d k s l hs hk =>
@@ -580,10 +583,10 @@ theorem drive_keeps_one {w w' : World Dev} (s : Sync ident w w') {e} (h : w.stor
     · exact ⟨i, m, by simpa [c] using h⟩
   | _ => exact ⟨i, m, h⟩
 
-theorem drive_keeps {w w' : World Dev} (s : Steps (Sync ident) w w') {e} (h : w.stored e) : w'.stored e := by
+theorem relay_keeps {w w' : World Dev} (s : Steps (Sync ident) w w') {e} (h : w.stored e) : w'.stored e := by
   induction s with
   | refl => exact h
-  | tail _ s ih => exact drive_keeps_one s ih
+  | tail _ s ih => exact relay_keeps_one s ih
 
 /-- Everybody has uploaded what they know that is not there, and read what is. -/
 def Settled (w : World Dev) := ∀ d, w.lost d = false → ∀ e, e ∈ w.knows d ↔ w.stored e
@@ -604,9 +607,9 @@ theorem upload_all (u : Unique ident) (ds : List Dev) {w : World Dev} (g : Good 
     · have s1 := Sync.receive (ident := ident) v d (v.seen d) (by rw [lv, hd]) (gv.seen_made d)
       have g1 := good_step u gv (.sync s1)
       have s2 := Sync.upload (ident := ident) { v with own := put v.own d (v.seen d ++ v.own d) } d 0 (v.seen d ++ v.own d) (show v.lost d = false by rw [lv, hd])
-        (by simp [put]) (fun e h => .inl (by simpa [put] using g1.drive_own d (show v.lost d = false by rw [lv, hd]) 0 e h))
+        (by simp [put]) (fun e h => .inl (by simpa [put] using g1.relay_own d (show v.lost d = false by rw [lv, hd]) 0 e h))
       have g2 := good_step u g1 (.sync s2)
-      have keep : ∀ e, v.stored e → World.stored _ e := fun e h => drive_keeps_one s2 (drive_keeps_one s1 h)
+      have keep : ∀ e, v.stored e → World.stored _ e := fun e h => relay_keeps_one s2 (relay_keeps_one s1 h)
       refine ⟨_, .tail (.tail sv s1) s2, g2, lv, fun x e h => ?_, fun e h => keep e (tv e h), fun x hx l e h => ?_⟩
       · have := kv x e h; simp only [World.knows, put] at *; split <;> grind
       · by_cases hxd : x = d
@@ -620,7 +623,7 @@ theorem upload_all (u : Unique ident) (ds : List Dev) {w : World Dev} (g : Good 
     · exact ⟨v, sv, gv, lv, kv, tv, fun x hx l => uv x ((List.mem_cons.1 hx).resolve_left fun e => hd (e ▸ l)) l⟩
 
 theorem download_all (ds : List Dev) {w : World Dev} (g : Good ident w) :
-    ∃ w', Steps (Sync ident) w w' ∧ w'.lost = w.lost ∧ w'.own = w.own ∧ w'.drive = w.drive ∧
+    ∃ w', Steps (Sync ident) w w' ∧ w'.lost = w.lost ∧ w'.own = w.own ∧ w'.relay = w.relay ∧
       (∀ d, ∀ e ∈ w.seen d, e ∈ w'.seen d) ∧ (∀ d, ∀ e ∈ w'.seen d, e ∈ w.seen d ∨ w.stored e) ∧
       ∀ d ∈ ds, w.lost d = false → ∀ e, w.stored e → e ∈ w'.seen d := by
   classical
@@ -641,12 +644,12 @@ theorem download_all (ds : List Dev) {w : World Dev} (g : Good ident w) :
         · exact bv x e h
       · simp only [put]
         split
-        · exact List.mem_append.2 (.inl (by simp [h, g.drive_made e h]))
+        · exact List.mem_append.2 (.inl (by simp [h, g.relay_made e h]))
         · next k => exact uv x (by simpa [k] using hx) l e h
     · exact ⟨v, sv, lv, ov, dv, kv, bv, fun x hx l => uv x ((List.mem_cons.1 hx).resolve_left fun e => hd (e ▸ l)) l⟩
 
 /-- **From any mess, one round of syncing settles everything**: each device uploads, then each downloads.
-All that a working device knew, and all that was in Drive, is then on every one of them. -/
+All that a working device knew, and all that was on the relay, is then on every one of them. -/
 theorem can_settle (u : Unique ident) {w : World Dev} (r : Reachable ident w) (ds : List Dev) (all : ∀ d, d ∈ ds) :
     ∃ w', Steps (Sync ident) w w' ∧ w'.lost = w.lost ∧ Settled w' ∧
       ∀ e, (w.stored e ∨ ∃ d, w.lost d = false ∧ e ∈ w.knows d) → ∀ d, w'.lost d = false → e ∈ w'.knows d := by
@@ -720,9 +723,9 @@ answer added. The first one's is gone, and `upload` cannot keep its promise abou
 example : let file : Log := []; let first := .answer a1 :: file; let second := .answer a2 :: file
     Event.answer a1 ∈ first ∧ Event.answer a1 ∉ second := by simp [a1, a2]
 
-/-- Uploading only what a device made itself: phone `true` is gone, and Drive is emptied. Phone `false` saw its answer,
+/-- Uploading only what a device made itself: phone `true` is gone, and the relay has lost everything. Phone `false` saw its answer,
 has nothing of its own to upload, and has uploaded everything, but no new phone will ever hear of it. -/
-theorem emptied_drive_forgets : ∃ w : World Bool, Reachable (fun d => if d then 1 else 0) w ∧
+theorem emptied_relay_forgets : ∃ w : World Bool, Reachable (fun d => if d then 1 else 0) w ∧
     .answer a1 ∈ w.knows false ∧ w.own false = [] ∧ ¬ w.stored (.answer a1) := by
   refine ⟨_, .tail (.tail (.tail (.tail (.tail (.refl _) (.sync (.make _ true (.answer a1) rfl))) (.sync (.upload _ true 0 [.answer a1] rfl (by simp [put]) (by simp [World.start]))))
     (.sync (.download _ false [.answer a1] rfl ?_))) (.sync (.lose _ true))) (.wipe _), ?_, ?_, ?_⟩
@@ -731,7 +734,7 @@ theorem emptied_drive_forgets : ∃ w : World Bool, Reachable (fun d => if d the
   · simp [put, World.start]
   · simp [World.stored]
 
-/-- Emptying the file for new answers before the file of the month has them, and being interrupted: only the device still has the answer. -/
+/-- Emptying the file for new answers before another file has them, and being interrupted: only the device still has the answer. -/
 example : ∃ before after : Nat → Log, Event.answer a1 ∈ before 0 ∧ after = (fun m => if m = 0 then [] else before m) ∧ ∀ m, Event.answer a1 ∉ after m :=
   ⟨fun m => if m = 0 then [.answer a1] else [], _, by simp, rfl, by intro m; by_cases h : m = 0 <;> simp [h]⟩
 
@@ -757,7 +760,7 @@ end Traps
 #print axioms undo_stays
 #print axioms edit_wins
 #print axioms device_keeps
-#print axioms drive_keeps
+#print axioms relay_keeps
 #print axioms settled_agree
 #print axioms can_settle
 #print axioms latest_is_enough

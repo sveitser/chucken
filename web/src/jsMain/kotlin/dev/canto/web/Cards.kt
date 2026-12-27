@@ -129,10 +129,7 @@ private fun HTMLElement.size(count: Int, small: Boolean) {
 /** The words of [card] with their meanings, opened at the one that syllable [at] belongs to. */
 private fun Model.lookUp(card: Card, at: Int) {
     val list = div("words", div("soft", strings.loading))
-    val sheet = node("dialog", "", list) { onclick = { if (it.target == this) asDynamic().close() } }
-    sheet.addEventListener("close", { sheet.remove() })
-    document.body!!.appendChild(sheet)
-    sheet.asDynamic().showModal()
+    val sheet = showDialog(list)
     MainScope().launch {
         val words = try {
             words(card)

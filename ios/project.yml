@@ -50,6 +50,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         # Asks whether Pleco is installed.
         LSApplicationQueriesSchemes: [plecoapi]
+        NSCameraUsageDescription: To scan the code of your other device.
         ITSAppUsesNonExemptEncryption: false
   CantoTests:
     type: bundle.unit-test

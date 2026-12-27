@@ -31,10 +31,13 @@ iOS 26 or later: build it on a Mac with Xcode and [Nix](https://nixos.org/downlo
 
 ```sh
 ios/simulator.sh   # builds it and starts it in the simulator
+ios/device.sh      # builds it and puts it on the iPhone or iPad plugged in
 ```
 
-For an iPhone, open `ios/Canto.xcodeproj`, which that script makes, and under Signing & Capabilities choose your team
-and a bundle identifier of your own. A free Apple account will do, but then the app has to be installed again every week.
+For the device, put `DEVELOPMENT_TEAM=<your team id>` in `ios/.env`; the script lists your teams if it is missing.
+`dev.canto` is taken, so put a `PRODUCT_BUNDLE_IDENTIFIER=` of your own there too. Turn on Developer Mode on the
+device, and trust the developer under Settings > General > VPN & Device Management. A free Apple account will do, but
+then the app has to be installed again every week.
 
 ## Develop
 

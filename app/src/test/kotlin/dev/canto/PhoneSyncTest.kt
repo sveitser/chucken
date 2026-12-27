@@ -106,10 +106,10 @@ private class TestPhone(relay: Network, private val scope: CoroutineScope) {
         progress.onMerged = { all ->
             // Not even for a moment is an answer gone that was given while merging.
             assertTrue(all.answers.map { it.at }.containsAll(given))
-            act { it.load(deck, all.reviews, Stored(all.settings), now()) }
+            act { it.load(deck, all.reviews, all.answers, Stored(all.settings), now()) }
         }
         val start = progress.read()
-        act { it.load(deck, start.reviews, Stored(start.settings), now()) }
+        act { it.load(deck, start.reviews, start.answers, Stored(start.settings), now()) }
     }
 }
 

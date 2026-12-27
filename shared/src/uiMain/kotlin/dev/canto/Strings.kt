@@ -76,6 +76,9 @@ interface Strings {
     val cross: String
     val soon: String
     val tick: String
+    fun shows(shows: Shows): String
+    fun then(then: Then): String
+    val thenMore: String
     fun inDays(days: Int): String
     fun reviewed(count: Int): String
     fun nextReview(days: Int): String
@@ -98,6 +101,11 @@ interface Strings {
     val autoSpeak: String
     val learning: String
     val newPerDay: String
+    val soundOnly: String
+    fun soundAfter(answers: Int): String
+    fun learnedOn(day: Int?): String
+    val always: String
+    val never: String
     val mixTones: String
     val mixTonesDetail: String
     val toneSeconds: String
@@ -309,6 +317,18 @@ private object EnglishStrings : Strings {
     override val cross = "Cross, I missed it"
     override val soon = "again soon"
     override val tick = "Tick, I knew it"
+    override fun shows(shows: Shows) = when (shows) {
+        Shows.Everything -> "Everything shows"
+        Shows.Most -> "Some is hidden"
+        Shows.Little -> "Most is hidden"
+        Shows.Sound -> soundOnly
+    }
+    override fun then(then: Then) = when (then) {
+        Then.Less -> "then with less"
+        Then.Sound -> "then sound only"
+        Then.Learned -> "learned by ear"
+    }
+    override val thenMore = "with more showing"
     override fun inDays(days: Int) = when {
         days == 1 -> "tomorrow"
         days < 60 -> "in $days days"
@@ -334,6 +354,19 @@ private object EnglishStrings : Strings {
     override val autoSpeak = "Speak automatically"
     override val learning = "Learning"
     override val newPerDay = "New cards a day"
+    override val soundOnly = "Sound only"
+    override fun soundAfter(answers: Int) = when (answers) {
+        0 -> "always"
+        Settings.NEVER -> "never"
+        else -> "after ${count(answers, "right answer")}"
+    }
+    override fun learnedOn(day: Int?) = when (day) {
+        null -> "Everything always shows."
+        1 -> "Nothing to read, from the first time."
+        else -> "Each time you know a card, more of it is hidden. If you always do, you learn it on day $day."
+    }
+    override val always = "Always"
+    override val never = "Never"
     override val mixTones = "Mix in tones"
     override val mixTonesDetail = "A tone question after every third card"
     override val toneSeconds = "Show right or wrong for"
@@ -534,6 +567,18 @@ private object SimplifiedStrings : Strings {
     override val cross = "叉，没答出来"
     override val soon = "稍后再来"
     override val tick = "勾，答对了"
+    override fun shows(shows: Shows) = when (shows) {
+        Shows.Everything -> "全部显示"
+        Shows.Most -> "隐藏了一些"
+        Shows.Little -> "隐藏了大部分"
+        Shows.Sound -> soundOnly
+    }
+    override fun then(then: Then) = when (then) {
+        Then.Less -> "下次显示更少"
+        Then.Sound -> "下次只有声音"
+        Then.Learned -> "听懂就学会了"
+    }
+    override val thenMore = "下次显示更多"
     override fun inDays(days: Int) = when {
         days == 1 -> "明天"
         days < 60 -> "$days 天后"
@@ -559,6 +604,19 @@ private object SimplifiedStrings : Strings {
     override val autoSpeak = "自动朗读"
     override val learning = "学习"
     override val newPerDay = "每天新卡"
+    override val soundOnly = "只听声音"
+    override fun soundAfter(answers: Int) = when (answers) {
+        0 -> "始终"
+        Settings.NEVER -> "从不"
+        else -> "答对 $answers 次后"
+    }
+    override fun learnedOn(day: Int?) = when (day) {
+        null -> "始终全部显示。"
+        1 -> "从第一次起就没有文字。"
+        else -> "每答对一次，就多隐藏一些。一直答对的话，第 $day 天学会。"
+    }
+    override val always = "始终"
+    override val never = "从不"
     override val mixTones = "穿插声调题"
     override val mixTonesDetail = "每三张卡片后来一道声调题"
     override val toneSeconds = "对错显示时间"
@@ -759,6 +817,18 @@ private object TraditionalStrings : Strings {
     override val cross = "叉，沒答出來"
     override val soon = "稍後再來"
     override val tick = "剔，答對了"
+    override fun shows(shows: Shows) = when (shows) {
+        Shows.Everything -> "全部顯示"
+        Shows.Most -> "隱藏了一些"
+        Shows.Little -> "隱藏了大部分"
+        Shows.Sound -> soundOnly
+    }
+    override fun then(then: Then) = when (then) {
+        Then.Less -> "下次顯示更少"
+        Then.Sound -> "下次只有聲音"
+        Then.Learned -> "聽懂就學會了"
+    }
+    override val thenMore = "下次顯示更多"
     override fun inDays(days: Int) = when {
         days == 1 -> "明天"
         days < 60 -> "$days 天後"
@@ -784,6 +854,19 @@ private object TraditionalStrings : Strings {
     override val autoSpeak = "自動朗讀"
     override val learning = "學習"
     override val newPerDay = "每天新卡"
+    override val soundOnly = "只聽聲音"
+    override fun soundAfter(answers: Int) = when (answers) {
+        0 -> "始終"
+        Settings.NEVER -> "從不"
+        else -> "答對 $answers 次後"
+    }
+    override fun learnedOn(day: Int?) = when (day) {
+        null -> "始終全部顯示。"
+        1 -> "從第一次起就沒有文字。"
+        else -> "每答對一次，就多隱藏一些。一直答對的話，第 $day 天學會。"
+    }
+    override val always = "始終"
+    override val never = "從不"
     override val mixTones = "穿插聲調題"
     override val mixTonesDetail = "每三張卡片後來一道聲調題"
     override val toneSeconds = "對錯顯示時間"

@@ -27,7 +27,7 @@ fun PlayOrCopy(playLabel: String, onPlay: (() -> Unit)?, texts: List<String>, mo
     val scope = rememberCoroutineScope()
     Box(
         modifier.combinedClickable(
-            onClickLabel = playLabel.takeIf { onPlay != null }, role = Role.Button, onLongClickLabel = strings.copy, onLongClick = { open = true }, onClick = onPlay ?: {},
+            onClickLabel = playLabel.takeIf { onPlay != null }, role = Role.Button, onLongClickLabel = strings.copy, onLongClick = { open = true }.takeIf { texts.isNotEmpty() }, onClick = onPlay ?: {},
         )
     ) {
         content()

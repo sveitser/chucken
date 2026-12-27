@@ -23,19 +23,19 @@ class RomanizationTest {
     @Test
     fun pairsCharactersWithReadings() {
         assertEquals(
-            listOf(Syllable("喺", "hai2"), Syllable("邊", "bin1"), Syllable("度", "dou6")),
+            listOf(Syllable("喺", "hai2", "hai"), Syllable("邊", "bin1", "bin"), Syllable("度", "dou6", "dou")),
             Romanization.align("喺邊度？", "hai2 bin1 dou6", yale = false),
         )
         assertEquals(
-            listOf(Syllable("0", "ling4"), Syllable("傾", "king1")),
+            listOf(Syllable("0", "ling4", "ling"), Syllable("傾", "king1", "king")),
             Romanization.align("0傾", "ling4 king1", yale = false),
         )
         assertEquals(
-            listOf(Syllable("好", "hou2"), Syllable("dope", "")),
+            listOf(Syllable("好", "hou2", "hou"), Syllable("dope", "")),
             Romanization.align("好dope", "hou2", yale = false),
         )
         // Lift is written with a character outside the basic plane.
-        assertEquals(listOf(Syllable("𨋢", "lip1")), Romanization.align("𨋢", "lip1", yale = false))
+        assertEquals(listOf(Syllable("𨋢", "lip1", "lip")), Romanization.align("𨋢", "lip1", yale = false))
     }
 
     @Test

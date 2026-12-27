@@ -1,7 +1,7 @@
 package dev.canto
 
 /** One written unit and its reading: a character, a digit, or a run of Latin letters. */
-data class Syllable(val text: String, val reading: String)
+data class Syllable(val text: String, val reading: String, /** The reading without its tone. */ val toneless: String = "")
 
 object Romanization {
     private val LATIN = Regex("""[A-Za-z][A-Za-z.' ]*[A-Za-z]|[A-Za-z]""")
@@ -28,7 +28,7 @@ object Romanization {
         val spoken = tokens.count { !it.isLatin() }
         if (tokens.isEmpty() || spoken != readings.size) return null
         val next = readings.iterator()
-        return tokens.map { Syllable(it, if (it.isLatin()) "" else show(next.next(), yale)) }
+        return tokens.map { if (it.isLatin()) Syllable(it, "") else next.next().let { reading -> Syllable(it, show(reading, yale), toneless(reading, yale)) } }
     }
 
     /** Where the characters, digits and runs of letters are, without the punctuation. */
@@ -80,6 +80,9 @@ object Romanization {
 
     fun show(jyutping: String, yale: Boolean) =
         if (yale) jyutping.split(' ').joinToString(" ", transform = ::toYale) else jyutping
+
+    /** One syllable without its tone. In Yale those are the letters of the mid one. */
+    fun toneless(syllable: String, yale: Boolean) = if (yale) toYale(syllable.dropLast(1) + 3) else syllable.trimEnd { it.isDigit() }
 
     private fun String.isLatin() = first() in 'A'..'Z' || first() in 'a'..'z'
 

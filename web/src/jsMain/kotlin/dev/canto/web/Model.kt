@@ -5,6 +5,7 @@ import dev.canto.Card
 import dev.canto.Clip
 import dev.canto.Deck
 import dev.canto.Dictionary
+import dev.canto.Faded
 import dev.canto.Frequency
 import dev.canto.Interface
 import dev.canto.Lang
@@ -64,6 +65,10 @@ class Model private constructor(
     val moreNew get() = study.moreNew
     val canUndo get() = study.canUndo
     val tones get() = study.tones
+    val wait get() = study.wait ?: 0
+    val nextReview get() = study.nextReview
+    /** Null if everything shows. It has to where nothing can be heard. */
+    val faded: Faded? get() = study.faded?.takeIf { sound.canSay(Lang.Cantonese, session.current!!, settings) }
 
     val sound = Sound(scope, clips, onSpeaking)
     val road = Road(scope, { settings }, { card, lang, settings -> sound.say(card, lang, settings) }, sound::stop)
@@ -78,7 +83,7 @@ class Model private constructor(
         saved = backup?.upgraded() ?: saved.copy(settings = Stored().with(Settings(language = browserLanguage())).values)
         val stored = Stored(saved.settings)
         settings = stored.settings
-        study = study.load(cards, saved.reviews, stored, now()).study
+        study = study.load(cards, saved.reviews, saved.answers, stored, now()).study
         tabs.onmessage = { scope.launch { meet() } }
         scope.launch {
             road.state.collect { state ->
@@ -110,7 +115,7 @@ class Model private constructor(
     private suspend fun take(old: Backup, new: Backup): Boolean {
         if (saved !== old) return false
         keep(new)
-        act { it.load(cards, new.reviews, Stored(new.settings), now()) }
+        act { it.load(cards, new.reviews, new.answers, Stored(new.settings), now()) }
         return true
     }
 
@@ -202,7 +207,7 @@ class Model private constructor(
 
     suspend fun words(card: Card): List<Word> = dictionary.await().words(card)
 
-    fun stats() = Stats.of(cards, saved.reviews, saved.answers, frequency, today())
+    fun stats() = Stats.of(cards, saved.reviews, saved.answers, frequency, today(), settings.soundAfter)
 
     companion object {
         private const val SAVED = "chucken"

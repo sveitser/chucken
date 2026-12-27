@@ -29,6 +29,12 @@ data class StudyState(
     val moreNew: Boolean = false,
     /** A question about a tone comes before the next card. */
     val asking: Boolean = false,
+    /** What of the card does not show, null if everything does. */
+    val faded: Faded? = null,
+    /** In how many days the card comes back if you know it. */
+    val wait: Int = 1,
+    /** In how many days there is something to review again. */
+    val nextReview: Int? = null,
 )
 
 class CantoViewModel(app: Application) : AndroidViewModel(app) {
@@ -84,7 +90,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch { deck.value = withContext(Dispatchers.IO) { Deck.load(app) } }
-        progress.onMerged = { all -> show(all.cards.asReversed(), all.reviews, Stored(all.settings)) }
+        progress.onMerged = { all -> show(all.cards.asReversed(), all.reviews, all.answers, Stored(all.settings)) }
         viewModelScope.launch {
             store.settings.map { it.engine }.distinctUntilChanged().collect(speaker::start)
         }
@@ -98,7 +104,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     private fun act(event: (Study) -> Outcome) {
         val outcome = event(studying)
         studying = outcome.study
-        _study.value = studying.run { StudyState(session, revealed, canUndo, moreNew, asking) }
+        _study.value = studying.run { StudyState(session, revealed, canUndo, moreNew, asking, faded, wait ?: 1, nextReview) }
         _tones.value = studying.tones
         outcome.write?.let(progress::keep)
         if (outcome.hush) speaker.stop()
@@ -112,19 +118,19 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun show(own: List<UserCard>, reviews: List<Review>, stored: Stored) {
+    private fun show(own: List<UserCard>, reviews: List<Review>, answers: List<Answer>, stored: Stored) {
         val deck = deck.value ?: return
-        act { it.load(own.map(UserCard::toCard) + deck, reviews, stored, now()) }
+        act { it.load(own.map(UserCard::toCard) + deck, reviews, answers, stored, now()) }
     }
 
     /** At the start, and when your own cards changed. */
     private suspend fun load() {
         while (true) {
             val at = progress.changes
-            val (own, reviews) = progress.cards() to progress.reviews()
+            val (own, reviews, answers) = Triple(progress.cards(), progress.reviews(), progress.answers())
             val stored = store.stored.first()
             // [studying] knows of every change since the start, so what it gets has to have them all too.
-            if (progress.changes == at) return show(own.asReversed(), reviews, stored)
+            if (progress.changes == at) return show(own.asReversed(), reviews, answers, stored)
         }
     }
 
@@ -265,7 +271,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun refreshStats() = withContext(Dispatchers.Default) {
         val (reviews, answers) = progress.reviews() to progress.answers()
         val cards = allCards.first { it.isNotEmpty() }
-        _stats.value = Stats.of(cards, reviews, answers, frequency, studyDay())
+        _stats.value = Stats.of(cards, reviews, answers, frequency, studyDay(), (settings.value ?: Settings()).soundAfter)
     }
 
     private fun heardOn(card: Card) =

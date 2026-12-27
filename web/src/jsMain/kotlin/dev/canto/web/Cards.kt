@@ -1,9 +1,10 @@
 package dev.canto.web
 
 import dev.canto.Card
+import dev.canto.Faded
 import dev.canto.Lang
 import dev.canto.Romanization
-import dev.canto.Session
+import dev.canto.Shows
 import dev.canto.Study
 import dev.canto.TonePractice
 import dev.canto.Contour
@@ -28,7 +29,7 @@ fun Model.studyPage(): HTMLElement {
     }
     if (card == null) return div(
         "screen", bar(span("grow"), undo),
-        div("panel tick grow", div("display", strings.done), div("", strings.reviewed(session.done) + next(session)?.let(strings::nextReview).orEmpty())),
+        div("panel tick grow", div("display", strings.done), div("", strings.reviewed(session.done) + nextReview?.let(strings::nextReview).orEmpty())),
         if (moreNew) button("wide primary", "more", strings.learnMore(Study.MORE)) { learnMore(); startStudy() } else null,
         button("wide", "stats", strings.seeStats) { go("stats") },
     )
@@ -37,28 +38,31 @@ fun Model.studyPage(): HTMLElement {
     val progress = div("progress", div { style.width = "${100.0 * session.done / (session.done + left)}%" })
     return div(
         "screen", bar(progress, span("soft", strings.leftToday(left)), undo, share),
-        panels(card, session.front, revealed, onLookUp = { lookUp(card, it) }) { play(card, it) },
+        panels(card, session.front, revealed, onLookUp = { lookUp(card, it) }, faded = faded) { play(card, it) },
         if (revealed) {
-            val days = (session.grade(true).run { dueDay - lastDay }).toInt()
             div(
                 "grades",
-                button("cross", "cross", Icon.Cross(48), span("", strings.soon), label = strings.cross) { grade(false) },
-                button("tick", "tick", Icon.Tick(48), span("", strings.inDays(days)), label = strings.tick) { grade(true) },
+                button("cross", "cross", Icon.Cross(48), span("", strings.soon), if (faded?.helps == true) span("small", strings.thenMore) else null, label = strings.cross) { grade(false) },
+                button("tick", "tick", Icon.Tick(48), span("", strings.inDays(wait)), faded?.then?.let { span("small", strings.then(it)) }, label = strings.tick) { grade(true) },
             )
         } else button("reveal", "reveal", if (session.front == Lang.Cantonese) strings.showMeaning else strings.showCantonese) { reveal() },
     )
 }
 
-/** In how many days there is something to review again. */
-private fun next(session: Session) = session.reviews.values.map { it.dueDay }.filter { it > session.day }.minOrNull()?.let { (it - session.day).toInt() }
-
 /** The front of [card], and below it the answer once that shows. */
-fun Model.panels(card: Card, front: Lang, revealed: Boolean, onLookUp: ((Int) -> Unit)?, practice: TonePractice? = null, onPlay: (Lang) -> Unit): HTMLElement {
+fun Model.panels(card: Card, front: Lang, revealed: Boolean, onLookUp: ((Int) -> Unit)?, practice: TonePractice? = null, faded: Faded? = null, onPlay: (Lang) -> Unit): HTMLElement {
     fun panel(side: Lang, small: Boolean): HTMLElement {
         val speaks = settings.speaks(side) && sound.canSay(side, card, settings)
-        val content = if (side == Lang.Cantonese) cantonese(card, small, onLookUp.takeIf { revealed }, practice) else meaning(card, small)
+        val fades = faded.takeIf { side == Lang.Cantonese }
+        val ear = fades?.shows == Shows.Sound && !revealed
+        val content = when {
+            ear -> span("ear", Icon.Speak(88))
+            side == Lang.Cantonese -> cantonese(card, small, onLookUp.takeIf { revealed }, practice, faded, revealed)
+            else -> meaning(card, small)
+        }
+        val stage = if (fades == null || revealed) null else div("stage", div("left", div { style.width = "${100 * fades.left}%" }), strings.shows(fades.shows))
         val note = card.note(settings).takeIf { side != front && it.isNotEmpty() }?.let { div("note", it) }
-        return div("panel ${if (side == Lang.Cantonese) "canto" else "mando"}${if (small) "" else " grow"}", content, note, if (speaks) Icon.Speak(28) else null) {
+        return div("panel ${if (side == Lang.Cantonese) "canto" else "mando"}${if (small) "" else " grow"}${if (stage == null) "" else " fades"}", content, note, stage, if (speaks && !ear) Icon.Speak(28) else null) {
             setAttribute("data-side", side.name)
             if (speaks) {
                 classList.add("speaks")
@@ -74,17 +78,24 @@ fun Model.panels(card: Card, front: Lang, revealed: Boolean, onLookUp: ((Int) ->
 }
 
 /** Every character with its reading below it. */
-private fun Model.cantonese(card: Card, small: Boolean, onLookUp: ((Int) -> Unit)?, practice: TonePractice? = null): HTMLElement {
+private fun Model.cantonese(card: Card, small: Boolean, onLookUp: ((Int) -> Unit)?, practice: TonePractice? = null, faded: Faded? = null, revealed: Boolean = false): HTMLElement {
     val syllables = Romanization.align(card.cantonese, card.jyutping, settings.yale)
         ?: return div("", div("han", card.cantonese), div("", Romanization.show(card.jyutping, settings.yale)))
     val tones = Romanization.tones(card.cantonese, card.jyutping)
     return div("syllables", syllables.mapIndexed { i, syllable ->
         val asked = practice?.question?.takeIf { it.at == i }
         val open = asked != null && practice.picked == null
+        val hidden = faded.takeIf { !revealed }
+        // The answer marks what was hidden, unless that was everything.
+        val told = asked != null && !open || revealed && faded != null && faded.shows != Shows.Sound && i in faded.characters
+        val toneless = open || hidden != null && i in hidden.tones
         span(
-            if (asked == null) "syllable" else if (open) "syllable asked" else "syllable asked told",
-            span(if (open) "han" else "han t${tones?.get(i) ?: ""}", syllable.text),
-            span("reading", if (open) asked.open(settings.yale) else syllable.reading),
+            if (open) "syllable asked" else if (told) "syllable asked told" else "syllable",
+            // As wide as what it is in place of.
+            if (hidden != null && i in hidden.characters) span("han gone", "\u3000".repeat(if (syllable.reading.isEmpty()) (syllable.text.length + 1) / 2 else 1))
+            else span(if (toneless) "han" else "han t${tones?.get(i) ?: ""}", syllable.text),
+            if (hidden != null && i in hidden.readings) span("reading gone", "\u00a0")
+            else span("reading", if (open) asked.open(settings.yale) else if (toneless) syllable.toneless else syllable.reading),
         ) {
             // Letters are not in the dictionary. Tapping those plays the card.
             if (onLookUp != null && syllable.reading.isNotEmpty()) onclick = {

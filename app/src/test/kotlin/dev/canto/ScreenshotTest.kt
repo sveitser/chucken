@@ -46,12 +46,13 @@ class ScreenshotTest {
     private val rain = Card("user-1", "It's raining", "下雨了", "下雨了", "xiàyǔ le", "落雨喇", "lok6 jyu5 laa3")
     private val umbrella = Card("user-2", "Umbrella", "伞", "傘", "sǎn", "遮", "ze1")
 
-    private fun study(name: String, card: Card?, revealed: Boolean, settings: Settings = Settings(), dark: Boolean = false, speech: SpeechState = this.speech, recorded: Boolean = true, language: Interface = Interface.English) {
+    private fun study(name: String, card: Card?, revealed: Boolean, settings: Settings = Settings(), dark: Boolean = false, speech: SpeechState = this.speech, recorded: Boolean = true, language: Interface = Interface.English, level: Int? = null) {
         val queue = listOfNotNull(card) + if (card == null) emptyList() else deck.take(6)
         val session = Session(100, settings.front, queue, emptyMap(), done = 3)
         val problems = if (card != null && revealed) mapOf(card.key to Problem(Source.Person)) else emptyMap()
         shoot(name, dark, language, settings.colors) {
-            StudyScreen(StudyState(session, revealed, canUndo = true, moreNew = true), null, {}, speech, settings, recorded, Lookup({ emptyList() }, null, null), {}, {}, {}, { _, _ -> }, problems, {}, { _, _ -> }, {}, {}, {}, {}, {})
+            val faded = level?.let { knew -> Fading(settings.soundAfter, List(knew) { Answer(at = it.toLong(), day = 30_000, cardKey = card!!.key, front = Lang.Cantonese, knew = true, revealMillis = 0, totalMillis = 0, plays = 0) }).of(card!!, 5) }
+            StudyScreen(StudyState(session, revealed, canUndo = true, moreNew = true, faded = faded, wait = 4), null, {}, speech, settings, recorded, Lookup({ emptyList() }, null, null), {}, {}, {}, { _, _ -> }, problems, {}, { _, _ -> }, {}, {}, {}, {}, {})
         }
     }
 
@@ -65,6 +66,15 @@ class ScreenshotTest {
     @Test fun oneCharacterBack() = study("one-character-back", umbrella, true)
     @Test fun mandarinFirst() = study("mandarin-first", card("y4"), true, Settings(front = Lang.Mandarin, font = CardFont.Kai, yale = true))
     @Test fun mandarinFirstFront() = study("mandarin-first-front", card("y31"), false, Settings(front = Lang.Mandarin, font = CardFont.Serif, traditionalMandarin = true), dark = true)
+    @Test fun fadedNew() = study("faded-new", card("y81"), false, level = 0)
+    @Test fun fadedSome() = study("faded-some", card("y81"), false, level = 1)
+    @Test fun fadedMost() = study("faded-most", card("y4"), false, Settings(yale = true), dark = true, level = 2)
+    @Test fun fadedBack() = study("faded-back", card("y81"), true, level = 1)
+    @Test fun fadedBackDark() = study("faded-back-dark", card("y4"), true, dark = true, level = 2)
+    @Test fun fadedLongest() = study("faded-longest", deck.maxBy { it.cantonese.length }, false, level = 2)
+    @Test fun soundOnly() = study("sound-only", card("y81"), false, level = 3)
+    @Test fun soundOnlyDark() = study("sound-only-dark", card("y81"), false, dark = true, level = 4, language = Interface.Traditional)
+    @Test fun fadedNoVoice() = study("faded-no-voice", card("y81"), false, speech = SpeechState(ready = true), recorded = false, level = 3)
     @Test fun longestFront() = study("longest-front", deck.maxBy { it.cantonese.length }, false)
     @Test fun longestBack() = study("longest-back", deck.maxBy { it.cantonese.length }, true)
     @Test fun noteBack() = study("note-back", card("y5"), true)

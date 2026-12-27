@@ -18,6 +18,15 @@ import Observation
     var revealed: Bool { rules.revealed }
     var canUndo: Bool { rules.canUndo }
     var moreNew: Bool { rules.moreNew }
+    /// In how many days the card comes back if you know it.
+    var wait: Int { rules.wait?.intValue ?? 1 }
+    /// In how many days there is something to review again.
+    var nextReview: Int? { rules.nextReview?.intValue }
+    /// What of the card does not show. Nil if everything does, which it has to if it cannot be heard.
+    var faded: Faded? {
+        guard let card, app.canHear(card) else { return nil }
+        return rules.faded
+    }
     /// Changes with every card shown, also when the same one comes again.
     var turn: Int32 { rules.turn }
     /// The question on screen, on its own page or while ``asking``.
@@ -50,15 +59,15 @@ import Observation
     /// Your own cards came, went or changed. What is stored is read only once, as the rules know of every change since.
     func show(_ cards: [Card]) {
         if session == nil {
-            let reviews = app.write { try $0.reviews() }
-            act { $0.load(cards: cards, reviews: reviews, stored: app.stored, now: now) }
+            let (reviews, answers) = app.write { try ($0.reviews(), $0.answers()) }
+            act { $0.load(cards: cards, reviews: reviews, answers: answers, stored: app.stored, now: now) }
         } else {
             act { $0.withCards(cards: cards, now: now) }
         }
     }
 
     /// Something came from another device. The card on screen stays, unless there is no need for it any more.
-    func reload(_ cards: [Card], _ reviews: [Review]) { act { $0.load(cards: cards, reviews: reviews, stored: app.stored, now: now) } }
+    func reload(_ cards: [Card], _ reviews: [Review], _ answers: [Answer]) { act { $0.load(cards: cards, reviews: reviews, answers: answers, stored: app.stored, now: now) } }
 
     /// Before a restored backup, so that nothing is kept.
     func forget() { act { $0.forget() } }

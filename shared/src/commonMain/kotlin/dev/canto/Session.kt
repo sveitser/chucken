@@ -66,13 +66,15 @@ data class Session(
             /** Total new cards for the day, when more than the daily amount was asked for. */
             allowed: Int = 0,
             random: Random = Random.Default,
+            /** The day a review is due. */
+            due: (Review) -> Long = Review::dueDay,
         ): Session {
             val byKey = reviews.filterNot { ToneQuestion.isTone(it.cardKey) }.associateBy { it.cardKey }
             val wanted = cards.filter(settings::studies)
-            val due = wanted.filter { card -> byKey[card.key]?.let { it.dueDay <= day } == true }.shuffled(random)
+            val again = wanted.filter { card -> byKey[card.key]?.let { due(it) <= day } == true }.shuffled(random)
             val room = (maxOf(settings.newPerDay, allowed) - introduced(reviews, day)).coerceAtLeast(0)
             val fresh = wanted.filter { it.key !in byKey }.take(room)
-            return Session(day, settings.front, due + fresh, byKey)
+            return Session(day, settings.front, again + fresh, byKey)
         }
     }
 }

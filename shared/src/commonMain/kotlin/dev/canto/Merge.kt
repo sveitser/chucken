@@ -16,7 +16,7 @@ internal val Review.slot get() = Slot(cardKey, front)
 internal val Answer.slot get() = Slot(cardKey, front)
 
 /** By time first. The rest only decides ties, but the same way on every device. */
-private val IN_ORDER = compareBy<Answer>(
+internal val IN_ORDER = compareBy<Answer>(
     { it.at }, { it.cardKey }, { it.front }, { it.day }, { it.knew }, { it.revealMillis }, { it.totalMillis }, { it.plays },
 )
 private val LATER_BASE = compareBy<Base>(

@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -51,31 +53,35 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isUnspecified
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import dev.canto.Card
+import dev.canto.Faded
 import dev.canto.Field
-import dev.canto.Fsrs
 import dev.canto.Lang
 import dev.canto.Part
 import dev.canto.Problem
 import dev.canto.Session
 import dev.canto.Settings
+import dev.canto.Shows
 import dev.canto.SpeechState
 import dev.canto.Study
 import dev.canto.StudyState
@@ -127,27 +133,30 @@ fun StudyScreen(
                 session.current?.let { if (it.key !in problems) onReport(it) }
                 marking = !marking
             }, onRemove, onBack)
-            if (!study.asking && speech.lacks(Lang.Cantonese) && !(settings.recordings && recorded)) MissingVoice(Lang.Cantonese)
+            val silent = speech.lacks(Lang.Cantonese) && !(settings.recordings && recorded)
+            if (!study.asking && silent) MissingVoice(Lang.Cantonese)
             val card = session.current
             if (study.asking) {
                 if (tones != null) ToneAsked(tones, settings, speech, onSpeak, onTone, Modifier.weight(1f))
             } else if (card == null) {
-                Done(session, study.moreNew, onMore, onStats, Modifier.weight(1f))
+                Done(session, study.nextReview, study.moreNew, onMore, onStats, Modifier.weight(1f))
             } else {
                 // A new key per showing, so a fresh card starts folded instead of animating back.
                 val marks = if (marking) Marks(problems[card.key]?.parts.orEmpty()) { onMark(card, it) } else null
+                // What cannot be heard has to be read.
+                val faded = study.faded.takeIf { !silent }
                 BoxWithConstraints(Modifier.weight(1f)) {
-                    val (text, fit) = rememberCardText(card, settings, session.front, maxWidth - 32.dp, maxHeight * 2 / 3, min(maxHeight * 0.8f, maxHeight - 130.dp))
+                    val (text, fit) = rememberCardText(card, settings, session.front, maxWidth - 32.dp, maxHeight * 2 / 3, min(maxHeight * 0.8f, maxHeight - 130.dp), fades = faded != null)
                     Column {
                         key(card.key, session.done, session.queue.size) {
                             // Not before the answer shows, as it would give it away.
                             Box(Modifier.pictured(picture, MaterialTheme.colorScheme.surface)) {
-                                CardPanels(card, session.front, study.revealed, speech, settings, onSpeak, marks, text, fit, onLookUp = { tapped = it })
+                                CardPanels(card, session.front, study.revealed, speech, settings, onSpeak, marks, text, fit, onLookUp = { tapped = it }, faded = faded)
                             }
                         }
                         Column(Modifier.weight(1f)) {
                             if (marks != null) MarkBar(marks) { marking = false; onTakeBack(card) }
-                            Actions(session, study.revealed, onReveal, onGrade, Modifier.weight(1f))
+                            Actions(session, study.revealed, study.wait, faded, onReveal, onGrade, Modifier.weight(1f))
                         }
                     }
                 }
@@ -279,6 +288,8 @@ internal fun CardPanels(
     onLookUp: ((Int) -> Unit)? = null,
     /** Whether the tone that [text] asks for may show. */
     told: Boolean = true,
+    /** What of the Cantonese does not show before the answer does. */
+    faded: Faded? = null,
 ) {
     val answer = if (front == Lang.Cantonese) Lang.Mandarin else Lang.Cantonese
     // Starts settled, so undo and rotation show the answer at once.
@@ -291,8 +302,14 @@ internal fun CardPanels(
     val seam = 12.dp
     Column(Modifier.height(fit.panels).fillMaxWidth().padding(horizontal = 16.dp)) {
         val leadShape = if (revealed) RoundedCornerShape(outer, outer, seam, seam) else RoundedCornerShape(outer)
-        Panel(front, speech.speaking == front, { onSpeak(card, front) }.takeIf { settings.speaks(front) }, Modifier.height(lead), leadShape, if (told) card.texts(front, settings) else listOf(card.cantonese)) {
-            if (revealed) Strip(card, front, text, fit.lead, marks, onLookUp) else Face(card, front, text, fit.front, marks, null, told)
+        Panel(front, speech.speaking == front, { onSpeak(card, front) }.takeIf { settings.speaks(front) }, Modifier.height(lead), leadShape,
+            // Not what is hidden.
+            texts = if (faded != null && !revealed && faded.shows != Shows.Everything) emptyList() else if (told) card.texts(front, settings) else listOf(card.cantonese),
+            stage = faded.takeIf { !revealed },
+        ) {
+            if (revealed) Strip(card, front, text, fit.lead, marks, onLookUp, faded)
+            else if (faded?.shows == Shows.Sound) Ear(speech.speaking == front)
+            else Face(card, front, text, fit.front, marks, null, told, faded)
         }
         val rest = fit.panels - lead - SEAM
         if (revealed && rest > 0.dp) {
@@ -318,13 +335,16 @@ private fun Panel(
     modifier: Modifier,
     shape: RoundedCornerShape,
     texts: List<String>,
+    /** Says how much of the card shows. */
+    stage: Faded? = null,
     content: @Composable () -> Unit,
 ) {
     val colors = langColors(lang)
     Surface(modifier.fillMaxWidth(), shape = shape, color = colors.panel, contentColor = colors.ink) {
         PlayOrCopy(strings.playLang(lang), onPlay, texts, Modifier.fillMaxSize()) {
             content()
-            if (onPlay != null) Icon(
+            if (stage != null) Stage(stage, Modifier.align(Alignment.BottomStart))
+            if (onPlay != null && stage?.shows != Shows.Sound) Icon(
                 Icons.Speak,
                 if (speaking) strings.playing else null,
                 Modifier.align(Alignment.BottomEnd).padding(20.dp).size(28.dp),
@@ -334,15 +354,41 @@ private fun Panel(
     }
 }
 
+/** How much is left to read, as a bar and in words. */
+@Composable
+private fun Stage(faded: Faded, modifier: Modifier) {
+    val ink = LocalContentColor.current
+    // As high as the speaker mark next to it.
+    Row(modifier.padding(start = 24.dp, bottom = 20.dp, end = 60.dp).height(28.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Canvas(Modifier.size(72.dp, 10.dp)) {
+            val line = 2.dp.toPx()
+            drawRoundRect(ink, Offset(line / 2, line / 2), Size(size.width - line, size.height - line), CornerRadius(size.height / 2), Stroke(line))
+            drawRoundRect(ink, size = Size(size.width * faded.left, size.height), cornerRadius = CornerRadius(size.height / 2))
+        }
+        Text(strings.shows(faded.shows), style = MaterialTheme.typography.titleSmall, maxLines = 1)
+    }
+}
+
+/** In place of a card of which only the sound is left. */
+@Composable
+private fun Ear(speaking: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    Box(Modifier.fillMaxSize().padding(bottom = 40.dp), Alignment.Center) {
+        Box(Modifier.size(176.dp).background(langColors(Lang.Cantonese).button.copy(alpha = if (speaking) 0.75f else 1f), CircleShape), Alignment.Center) {
+            Icon(Icons.Speak, if (speaking) strings.playing else null, Modifier.size(88.dp), tint = scheme.onTertiary)
+        }
+    }
+}
+
 /** A language at full size. */
 @Composable
-private fun Face(card: Card, lang: Lang, text: CardText, sizes: Sizes, marks: Marks?, onLookUp: ((Int) -> Unit)?, told: Boolean = true) {
+private fun Face(card: Card, lang: Lang, text: CardText, sizes: Sizes, marks: Marks?, onLookUp: ((Int) -> Unit)?, told: Boolean = true, faded: Faded? = null) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(horizontal = Place.Face.sides / 2, vertical = sizes.pad),
             verticalArrangement = Arrangement.spacedBy(sizes.gap, Alignment.CenterVertically),
         ) {
-            if (lang == Lang.Cantonese) CantoneseText(card, text, sizes, marks, onLookUp, told) else MandarinText(card, text, sizes, Place.Face, marks)
+            if (lang == Lang.Cantonese) CantoneseText(card, text, sizes, marks, onLookUp, told, hidden = faded) else MandarinText(card, text, sizes, Place.Face, marks)
             if (sizes.note) Text(card.note, Modifier.padding(end = MARK_ROOM).mark(marks, NOTE), marks.ink(NOTE), style = text.note(sizes.text))
         }
     }
@@ -350,19 +396,29 @@ private fun Face(card: Card, lang: Lang, text: CardText, sizes: Sizes, marks: Ma
 
 /** The front, kept in view above the answer. */
 @Composable
-private fun Strip(card: Card, lang: Lang, text: CardText, sizes: Sizes, marks: Marks?, onLookUp: ((Int) -> Unit)?) {
+private fun Strip(card: Card, lang: Lang, text: CardText, sizes: Sizes, marks: Marks?, onLookUp: ((Int) -> Unit)?, faded: Faded?) {
     Box(Modifier.fillMaxSize().padding(start = 24.dp, end = Place.Strip.sides - 24.dp), Alignment.CenterStart) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(vertical = sizes.pad),
             verticalArrangement = Arrangement.spacedBy(sizes.gap),
         ) {
-            if (lang == Lang.Cantonese) CantoneseText(card, text, sizes, marks, onLookUp) else MandarinText(card, text, sizes, Place.Strip, marks)
+            if (lang == Lang.Cantonese) CantoneseText(card, text, sizes, marks, onLookUp, wasHidden = faded?.takeIf { it.shows != Shows.Sound }?.characters.orEmpty()) else MandarinText(card, text, sizes, Place.Strip, marks)
         }
     }
 }
 
 @Composable
-private fun CantoneseText(card: Card, text: CardText, sizes: Sizes, marks: Marks?, onLookUp: ((Int) -> Unit)?, told: Boolean = true) {
+private fun CantoneseText(
+    card: Card,
+    text: CardText,
+    sizes: Sizes,
+    marks: Marks?,
+    onLookUp: ((Int) -> Unit)?,
+    told: Boolean = true,
+    hidden: Faded? = null,
+    /** Characters that did not show before, to be marked. */
+    wasHidden: Set<Int> = emptySet(),
+) {
     if (text.syllables == null) {
         Column {
             val (whole, readings) = Part(Field.Cantonese) to Part(Field.Jyutping)
@@ -376,7 +432,10 @@ private fun CantoneseText(card: Card, text: CardText, sizes: Sizes, marks: Marks
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(text.cellGap(sizes.text)),
         verticalArrangement = Arrangement.spacedBy(text.rowGap(sizes.text)),
-        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = card.cantonese },
+        modifier = Modifier.semantics(mergeDescendants = true) {
+            contentDescription = if (hidden == null || hidden.characters.isEmpty()) card.cantonese
+            else text.syllables.withIndex().joinToString("") { (i, it) -> if (i in hidden.characters) "…" else it.text }
+        },
     ) {
         text.syllables.forEachIndexed { i, syllable ->
             val (glyph, sound) = Part(Field.Cantonese, i) to Part(Field.Jyutping, i)
@@ -384,13 +443,35 @@ private fun CantoneseText(card: Card, text: CardText, sizes: Sizes, marks: Marks
             val look = if (marks != null || onLookUp == null || syllable.reading.isEmpty()) Modifier
             else Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClickLabel = strings.lookUp) { onLookUp(i) }
             val asked = text.asked?.takeIf { it.at == i }
-            Column(if (asked == null) look else look.asked(told), horizontalAlignment = Alignment.CenterHorizontally) {
-                val ink = marks.ink(glyph).takeOrElse { colors.of(Lang.Cantonese, text.tones?.get(i))?.takeIf { asked == null || told } ?: Color.Unspecified }
-                Text(syllable.text, Modifier.mark(marks, glyph), ink, style = character, maxLines = 1, softWrap = false)
-                val tap = if (syllable.reading.isEmpty()) Modifier else Modifier.mark(marks, sound)
-                Text(if (asked == null || told) syllable.reading else asked.open(text.yale), tap, marks.ink(sound), style = reading, maxLines = 1, softWrap = false)
+            val open = asked != null && !told
+            val toneless = open || hidden != null && i in hidden.tones
+            Column(if (asked == null && i !in wasHidden) look else look.asked(told), horizontalAlignment = Alignment.CenterHorizontally) {
+                val ink = marks.ink(glyph).takeOrElse { colors.of(Lang.Cantonese, text.tones?.get(i))?.takeIf { !toneless } ?: Color.Unspecified }
+                Text(syllable.text, if (hidden != null && i in hidden.characters) Modifier.slot() else Modifier.mark(marks, glyph), ink, style = character, maxLines = 1, softWrap = false)
+                val tap = if (syllable.reading.isEmpty()) Modifier else if (hidden != null && i in hidden.readings) Modifier.bar() else Modifier.mark(marks, sound)
+                Text(if (open) asked.open(text.yale) else if (toneless) syllable.toneless else syllable.reading, tap, marks.ink(sound), style = reading, maxLines = 1, softWrap = false)
             }
         }
+    }
+}
+
+/** An empty place of the same size as the character that is hidden. */
+@Composable
+private fun Modifier.slot(): Modifier {
+    val ground = LocalContentColor.current.copy(alpha = 0.15f)
+    return clearAndSetSemantics {}.drawWithContent {
+        val by = size.height * 0.08f
+        drawRoundRect(ground, Offset(0f, by), Size(size.width, size.height - 2 * by), CornerRadius(size.height * 0.18f))
+    }
+}
+
+/** In place of a reading. It does not tell how long that is. */
+@Composable
+private fun Modifier.bar(): Modifier {
+    val ground = LocalContentColor.current.copy(alpha = 0.15f)
+    return clearAndSetSemantics {}.drawWithContent {
+        val bar = Size(size.height * 1.5f, size.height * 0.45f)
+        drawRoundRect(ground, Offset((size.width - bar.width) / 2, (size.height - bar.height) / 2), bar, CornerRadius(bar.height / 2))
     }
 }
 
@@ -417,7 +498,7 @@ private fun MandarinText(card: Card, text: CardText, sizes: Sizes, place: Place,
 }
 
 @Composable
-private fun Actions(session: Session, revealed: Boolean, onReveal: () -> Unit, onGrade: (Boolean) -> Unit, modifier: Modifier) {
+private fun Actions(session: Session, revealed: Boolean, wait: Int, faded: Faded?, onReveal: () -> Unit, onGrade: (Boolean) -> Unit, modifier: Modifier) {
     val haptics = LocalHapticFeedback.current
     Row(
         modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 12.dp),
@@ -439,12 +520,11 @@ private fun Actions(session: Session, revealed: Boolean, onReveal: () -> Unit, o
             return@Row
         }
         val scheme = MaterialTheme.colorScheme
-        val days = remember(session) { Fsrs.intervalDays(session.grade(true).memory) }
-        GradeButton(strings.cross, strings.soon, Icons.Cross, scheme.errorContainer, scheme.onErrorContainer, Modifier.weight(1f)) {
+        GradeButton(strings.cross, strings.soon, strings.thenMore.takeIf { faded?.helps == true }, Icons.Cross, scheme.errorContainer, scheme.onErrorContainer, Modifier.weight(1f)) {
             haptics.performHapticFeedback(HapticFeedbackType.Reject)
             onGrade(false)
         }
-        GradeButton(strings.tick, strings.inDays(days), Icons.Tick, scheme.secondaryContainer, scheme.onSecondaryContainer, Modifier.weight(1f)) {
+        GradeButton(strings.tick, strings.inDays(wait), faded?.then?.let(strings::then), Icons.Tick, scheme.secondaryContainer, scheme.onSecondaryContainer, Modifier.weight(1f)) {
             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
             onGrade(true)
         }
@@ -455,6 +535,8 @@ private fun Actions(session: Session, revealed: Boolean, onReveal: () -> Unit, o
 private fun GradeButton(
     description: String,
     caption: String,
+    /** What happens to the card. */
+    detail: String?,
     icon: ImageVector,
     container: Color,
     content: Color,
@@ -472,12 +554,13 @@ private fun GradeButton(
             // Smaller when a long card or the marking bar takes some of the room.
             Icon(icon, description, Modifier.weight(1f, fill = false).size(72.dp))
             Text(caption, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+            if (detail != null) Text(detail, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
 
 @Composable
-private fun Done(session: Session, moreNew: Boolean, onMore: () -> Unit, onStats: () -> Unit, modifier: Modifier) {
+private fun Done(session: Session, nextReview: Int?, moreNew: Boolean, onMore: () -> Unit, onStats: () -> Unit, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
     Box(modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Column(
@@ -485,9 +568,8 @@ private fun Done(session: Session, moreNew: Boolean, onMore: () -> Unit, onStats
             verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
         ) {
             Text(strings.done, style = MaterialTheme.typography.displayMedium, color = scheme.onSecondaryContainer)
-            val next = session.reviews.values.filter { it.dueDay > session.day }.minOfOrNull { it.dueDay }
             Text(
-                strings.reviewed(session.done) + if (next == null) "" else strings.nextReview((next - session.day).toInt()),
+                strings.reviewed(session.done) + nextReview?.let(strings::nextReview).orEmpty(),
                 style = MaterialTheme.typography.bodyLarge,
                 color = scheme.onSecondaryContainer,
             )

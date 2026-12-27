@@ -42,14 +42,14 @@ internal data class Sizes(val glyph: Dp, val text: Float, val pad: Dp, val gap: 
 /** How tall the panels and the strip are and what goes on them, so that the whole card shows at once. */
 internal data class Fit(val panels: Dp, val strip: Dp, val front: Sizes, val lead: Sizes, val answer: Sizes)
 
-/** Fits a card into [width] by [usual], or up to [most] for a long one. A tone [asked] for takes the same room before and after the answer. */
+/** Fits a card into [width] by [usual], or up to [most] for a long one. One that [fades] says so at the bottom of its front. A tone [asked] for takes the same room before and after the answer. */
 @Composable
-internal fun rememberCardText(card: Card, settings: Settings, front: Lang, width: Dp, usual: Dp, most: Dp, asked: ToneQuestion? = null): Pair<CardText, Fit> {
+internal fun rememberCardText(card: Card, settings: Settings, front: Lang, width: Dp, usual: Dp, most: Dp, asked: ToneQuestion? = null, fades: Boolean = false): Pair<CardText, Fit> {
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val density = LocalDensity.current
     val type = MaterialTheme.typography
-    return remember(card, settings.font, settings.yale, settings.toneColors, settings.traditionalMandarin, settings.english, settings.mandarin, front, width, usual, most, density, type, asked) {
-        val text = CardText(card, settings, width, measurer, density, type, asked)
+    return remember(card, settings.font, settings.yale, settings.toneColors, settings.traditionalMandarin, settings.english, settings.mandarin, front, width, usual, most, density, type, asked, fades) {
+        val text = CardText(card, settings, width, measurer, density, type, asked, fades)
         text to text.fit(front, usual, most)
     }
 }
@@ -63,6 +63,7 @@ internal class CardText(
     private val density: Density,
     private val type: Typography,
     val asked: ToneQuestion? = null,
+    private val fades: Boolean = false,
 ) {
     /** The phone's font scale. Enlarged text has further to shrink before it is hard to read. */
     private val large = density.fontScale.coerceAtLeast(1f)
@@ -157,7 +158,7 @@ internal class CardText(
             if (s.note) add(tall(card.note, note(s.text), width - MARK_ROOM))
         }
         // Without other text below them, big characters would run into the speaker mark.
-        val mark = if (lang == Lang.Cantonese && place == Place.Face && !s.note) 40.dp * s.text else 0.dp
+        val mark = if (lang == Lang.Cantonese && place == Place.Face && !s.note) (40.dp * s.text).coerceAtLeast(if (fades) 50.dp - s.pad else 0.dp) else 0.dp
         return s.pad * 2 + mark + parts.fold(0.dp) { a, b -> a + b } + s.gap * (parts.size - 1)
     }
 

@@ -55,6 +55,9 @@ data class Study internal constructor(
     private val following: TonePractice? = null,
     /** Another with every card shown, also when the same one comes again. */
     val turn: Int = 0,
+    private val fading: Fading = Fading(settings.soundAfter),
+    /** Decides what is hidden on the card on screen, anew with every [turn]. */
+    private val seed: Int = 0,
     private val history: List<Step> = emptyList(),
     /** Cards graded since the last question. */
     private val sinceTone: Int = 0,
@@ -64,9 +67,23 @@ data class Study internal constructor(
     private val plays: Int = 0,
 ) {
     /** What [undo] takes back: the answer given at [at], or if null the current card's removal from the deck. */
-    internal data class Step(val session: Session, val revealed: Boolean, val at: Long?)
+    internal data class Step(val session: Session, val revealed: Boolean, val seed: Int, val at: Long?)
 
     val canUndo get() = history.isNotEmpty() && !asking
+
+    /** What of the card on screen does not show. Null if everything does, whatever is answered. */
+    val faded: Faded? get() = session?.takeIf { it.front == Lang.Cantonese }?.current?.let { fading.of(it, seed) }
+
+    /** In how many days the card on screen comes back if you know it. */
+    val wait: Int? get() {
+        val session = session?.takeIf { it.current != null } ?: return null
+        val review = session.grade(true)
+        val fading = fading + Answer(at = Long.MAX_VALUE, day = session.day, cardKey = review.cardKey, front = review.front, knew = true, revealMillis = 0, totalMillis = 0, plays = 0)
+        return (fading.due(review) - session.day).toInt()
+    }
+
+    /** In how many days there is something to review again. */
+    val nextReview: Int? get() = session?.run { reviews.values.map(fading::due).filter { it > day }.minOrNull()?.let { (it - day).toInt() } }
 
     /** The cards that may be heard next, to fetch their recordings before. */
     val soon: List<Card> get() {
@@ -77,8 +94,9 @@ data class Study internal constructor(
     // What there is to study
 
     /** What is stored: at first, or because another device's came to it. The card on screen stays, unless there is no need for it any more. */
-    fun load(cards: List<Card>, reviews: List<Review>, stored: Stored, now: Now) =
-        Outcome(copy(cards = cards, reviews = reviews.associateBy { it.slot }, stored = stored, settings = stored.settings).rebuilt(now))
+    fun load(cards: List<Card>, reviews: List<Review>, answers: List<Answer>, stored: Stored, now: Now) = stored.settings.let { settings ->
+        Outcome(copy(cards = cards, reviews = reviews.associateBy { it.slot }, stored = stored, settings = settings, fading = Fading(settings.soundAfter, answers)).rebuilt(now))
+    }
 
     /** Before something else is loaded, so that nothing is kept. */
     fun forget() = Outcome(copy(session = null, revealed = false, asking = false, tones = null, following = null, history = emptyList()))
@@ -90,8 +108,9 @@ data class Study internal constructor(
     }
 
     fun withSettings(settings: Settings, now: Now): Outcome {
-        val same = settings.front == this.settings.front && settings.newPerDay == this.settings.newPerDay && settings.topic == this.settings.topic
-        return copy(settings = settings).let { Outcome(if (same) it else it.rebuilt(now)) }
+        val same = settings.front == this.settings.front && settings.newPerDay == this.settings.newPerDay && settings.topic == this.settings.topic &&
+            settings.soundAfter == this.settings.soundAfter
+        return copy(settings = settings, fading = fading.copy(after = settings.soundAfter)).let { Outcome(if (same) it else it.rebuilt(now)) }
     }
 
     /** Takes any card out of the deck, or puts it back. */
@@ -109,7 +128,7 @@ data class Study internal constructor(
     private fun rebuilt(now: Now): Study {
         if (cards.isEmpty()) return this
         val cards = wanted
-        val new = Session.build(cards, reviews.values.filter { it.front == settings.front }, settings, now.day, stored.allowed(settings.front, now.day), random)
+        val new = Session.build(cards, reviews.values.filter { it.front == settings.front }, settings, now.day, stored.allowed(settings.front, now.day), random, fading::due)
         // Adding a card or changing the daily amount should not swap the card on screen.
         val old = session?.takeIf { it.front == new.front && it.day == new.day }
         val kept = old?.current?.key?.let { key -> new.queue.find { it.key == key } }
@@ -124,7 +143,7 @@ data class Study internal constructor(
 
     // The card on screen
 
-    private fun turned(now: Now, revealed: Boolean = false) = copy(turn = turn + 1, revealed = revealed).looked(now)
+    private fun turned(now: Now, revealed: Boolean = false) = copy(turn = turn + 1, seed = random.nextInt(), revealed = revealed).looked(now)
 
     private fun looked(now: Now) = copy(shownAt = now.ticks, revealedAt = now.ticks, plays = 0)
 
@@ -148,13 +167,14 @@ data class Study internal constructor(
     fun grade(knew: Boolean, now: Now): Outcome {
         if (session?.current == null || !revealed || asking) return Outcome(this)
         val review = session.grade(knew)
+        val answer = answer(review, session.day, knew, revealedAt, now)
         val since = if (settings.mixTones) sinceTone + 1 else sinceTone
         val asking = since >= TonePractice.EVERY
         val next = copy(
-            session = session.after(review, knew), reviews = reviews + (review.slot to review), history = history + Step(session, revealed, now.at),
+            session = session.after(review, knew), reviews = reviews + (review.slot to review), history = history + Step(session, revealed, seed, now.at), fading = fading + answer,
             asking = asking, sinceTone = if (asking) 0 else since,
         ).turned(now)
-        return Outcome(next, Write.Graded(review, answer(review, session.day, knew, revealedAt, now)), hush = true, say = next.auto(session.front), ask = asking)
+        return Outcome(next, Write.Graded(review, answer), hush = true, say = next.auto(session.front), ask = asking)
     }
 
     private fun answer(review: Review, day: Long, knew: Boolean, revealedAt: Long, now: Now) = Answer(
@@ -166,7 +186,7 @@ data class Study internal constructor(
     fun remove(now: Now): Outcome {
         val card = session?.current?.takeIf { !asking } ?: return Outcome(this)
         val next = copy(
-            session = session.removed(), stored = stored.setRemoved(card.key, true, now.at), history = history + Step(session, revealed, at = null),
+            session = session.removed(), stored = stored.setRemoved(card.key, true, now.at), history = history + Step(session, revealed, seed, at = null),
         ).turned(now)
         return Outcome(next, Write.Removal(card.key, true), hush = true, say = next.auto(session.front))
     }
@@ -175,11 +195,11 @@ data class Study internal constructor(
         if (!canUndo) return Outcome(this)
         val step = history.last()
         val slot = Slot(step.session.queue.first().key, step.session.front)
-        val back = copy(session = step.session, history = history.dropLast(1)).turned(now, step.revealed)
+        val back = copy(session = step.session, history = history.dropLast(1)).turned(now, step.revealed).copy(seed = step.seed)
         if (step.at == null) return Outcome(back.copy(stored = stored.setRemoved(slot.key, false, now.at)), Write.Removal(slot.key, false), hush = true)
         val previous = step.session.reviews[slot.key]
         return Outcome(
-            back.copy(reviews = if (previous == null) reviews - slot else reviews + (slot to previous)), Write.TakenBack(slot.key, slot.front, step.at, previous), hush = true,
+            back.copy(reviews = if (previous == null) reviews - slot else reviews + (slot to previous), fading = fading.without(slot.key, step.at)), Write.TakenBack(slot.key, slot.front, step.at, previous), hush = true,
         )
     }
 

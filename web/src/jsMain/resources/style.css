@@ -77,6 +77,16 @@ footer { text-align: center; font-size: .9rem; color: var(--soft) }
 .syllable { display: inline-flex; flex-direction: column; align-items: center }
 .syllables .han, .meaning .han { font-size: var(--size) }
 .reading { font-weight: 500 }
+.han.gone { line-height: 1; margin-block: .125em; border-radius: .22em; background: color-mix(in srgb, currentColor 15%, transparent) }
+.reading.gone { position: relative; width: 2.5rem }
+.reading.gone::after { content: ""; position: absolute; inset: .45rem 0; border-radius: 1rem; background: color-mix(in srgb, currentColor 15%, transparent) }
+.cards .panel.fades { padding-bottom: 4rem }
+.stage { position: absolute; inset: auto 4rem 1.1rem 1.5rem; display: flex; align-items: center; gap: .75rem; font-size: .95rem; font-weight: 500 }
+.left { width: 4.5rem; height: .6rem; box-sizing: border-box; border: 2px solid; border-radius: 1rem; overflow: hidden }
+.left div { height: 100%; background: currentColor }
+.ear { align-self: center; display: grid; place-items: center; width: 11rem; height: 11rem; border-radius: 50%; background: var(--canto); color: var(--on-accent) }
+.speaking .ear .icon { animation: speak 1s infinite alternate }
+@media (prefers-reduced-motion: reduce) { .speaking .ear .icon { animation: none } }
 .meaning { display: flex; flex-direction: column; gap: .75rem }
 .english { font-size: 1.4rem; line-height: 1.35 }
 .meaning .han { font-size: min(var(--size), 3rem) }
@@ -146,4 +156,5 @@ dialog::backdrop { background: #0006 }
 .tone.tick .contour, .tone.cross .contour { color: inherit }
 .contour { height: 22px }
 .tone-reading { font-size: 1.35rem; font-weight: 600; line-height: 1.25 }
+.ends { width: 100% }
 .slider { width: 100%; height: 2rem; margin: 0; accent-color: var(--mando) }

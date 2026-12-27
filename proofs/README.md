@@ -1,12 +1,31 @@
-# How progress syncs
+# The rules, proven
 
-`Sync.lean` models the rules and proves them. To check it, which takes seconds:
+`Study.lean` has the rules of studying and `Sync.lean` those of syncing. To check them, which takes seconds:
 
 ```sh
-nix shell --inputs-from . nixpkgs#lean4 -c lean proofs/Sync.lean
+nix develop -c lean proofs/Study.lean
+nix develop -c lean proofs/Sync.lean
 ```
 
-It is right if it prints no error and no `sorryAx`.
+They are right if they print no error and no `sorryAx`. The tests run both as programs and compare the apps with them on random cases, more of them with `HISTORIES=4000 nix develop -c gradle :shared:jvmTest --rerun --tests '*ModelTest*'`.
+
+To change a rule, change the model first. A theorem that no longer holds is something users could count on until now: decide whether that is wanted, then change the code.
+
+# How studying works
+
+`Study.lean` is written to be read. In short:
+
+1. A card with Cantonese in front has a level: one up for a right answer, one down from what was on screen for a wrong one.
+2. At level 0 everything shows. In between, that part of the characters, of the readings and of the tones is hidden, each at random and anew every time. After as many right answers as the setting says, only the sound is left. Known there, the card is learned.
+3. FSRS says when a card comes back, but not after more than 4 days until it is learned.
+4. The level is not stored. It follows from the answers since cards fade (`Fading.SINCE`), so devices that know the same answers agree, and the setting applies to all cards at once.
+5. Each day asks all that is due, then as many new cards as wanted. A missed card comes back after five others.
+
+Proven: it is never sound only too early (`not_too_early`), always gets there (`gets_there`, `gets_learned`), and is learned only by the sound (`learned_by_ear`). A right answer never brings anything back, a wrong one never hides more, and there is something to read again after missing the sound (`right_hides`, `wrong_shows`, `wrong_helps`). No card comes later than FSRS wants, and with "never" all is as FSRS says (`due_le`, `never_changes_nothing`). Nothing due is left out, nothing comes too early, and no card gets lost (`due_is_asked`, `asked_is_due`, `missed_stays`).
+
+Not in the model: FSRS itself, undo, removed cards and topics, which `StudyTest` covers. Where a card cannot be heard, the app shows all of it, and the answer still counts.
+
+# How progress syncs
 
 `Merge.kt` follows rules 1 to 4, also for backup files. `Sync.kt` follows 5 to 7.
 
@@ -59,4 +78,4 @@ For any number of devices, with lost phones, no connection, interrupted uploads,
 
 - A relay replaces a file as a whole or not at all.
 - No two different answers to a card have the same millisecond.
-- The code does what the model does. `SyncTest.kt` runs three devices at once over relays that are slow, hang up, forget everything and give only a few files at a time, with clocks that are wrong. `ModelTest.kt` plays random histories with the app's code, and `Sync.lean`, run as a program, says what must come out. 200 new ones run with the tests, more with `HISTORIES=4000 nix develop -c gradle :shared:jvmTest --rerun --tests '*ModelTest*'`.
+- The code does what the model does. `SyncTest.kt` runs three devices at once over relays that are slow, hang up, forget everything and give only a few files at a time, with clocks that are wrong. `ModelTest.kt` plays random histories with the app's code, and `Sync.lean`, run as a program, says what must come out. 200 new ones run with the tests.

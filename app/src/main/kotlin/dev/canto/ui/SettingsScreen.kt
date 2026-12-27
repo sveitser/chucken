@@ -65,6 +65,7 @@ import dev.canto.Speaker
 import dev.canto.SpeechState
 import dev.canto.ThemeMode
 import dev.canto.VoiceOption
+import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(
@@ -127,6 +128,7 @@ fun SettingsScreen(
             }
             Group(strings.learning) {
                 Choice(strings.newPerDay, listOf(5, 10, 20), settings.newPerDay, Int::toString) { v -> onChange { it.copy(newPerDay = v) } }
+                SoundAfter(settings, onChange)
                 SwitchRow(strings.mixTones, settings.mixTones, strings.mixTonesDetail) { v -> onChange { it.copy(mixTones = v) } }
                 ToneTime(settings, onChange)
                 LinkRow(strings.allCards, onCards)
@@ -282,6 +284,34 @@ private fun RadioRow(label: String, detail: String?, selected: Boolean, lang: La
         if (detail != null) {
             Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+/** After how many right answers only the sound of a card is left. Only stored once let go of. */
+@Composable
+private fun SoundAfter(settings: Settings, onChange: ((Settings) -> Settings) -> Unit) {
+    var moved by remember(settings.soundAfter) { mutableStateOf(settings) }
+    val chosen = strings.soundAfter(moved.soundAfter)
+    val title = strings.soundOnly
+    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+        Row(Modifier.clearAndSetSemantics {}) {
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            Text(chosen, style = MaterialTheme.typography.bodyLarge)
+        }
+        Slider(
+            moved.soundAfter.toFloat(), { moved = moved.copy(soundAfter = it.roundToInt()) },
+            Modifier.semantics { contentDescription = title; stateDescription = chosen },
+            onValueChangeFinished = { onChange { it.copy(soundAfter = moved.soundAfter) } },
+            valueRange = 0f..Settings.NEVER.toFloat(), steps = Settings.NEVER - 1,
+            colors = SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+        )
+        val small = MaterialTheme.typography.bodyMedium
+        val soft = MaterialTheme.colorScheme.onSurfaceVariant
+        Row(Modifier.fillMaxWidth().clearAndSetSemantics {}, Arrangement.SpaceBetween) {
+            Text(strings.always, style = small, color = soft)
+            Text(strings.never, style = small, color = soft)
+        }
+        Text(strings.learnedOn(moved.learnedOn), Modifier.padding(top = 8.dp), style = small, color = soft)
     }
 }
 

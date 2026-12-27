@@ -138,6 +138,31 @@ private fun Model.days(stats: Stats): HTMLElement {
     )
 }
 
+/** After how many right answers only the sound is left. Only stored once let go of. */
+private fun Model.soundAfter(): List<HTMLElement> {
+    val says = span()
+    val detail = div("small soft")
+    val slider = node("input", "slider") {
+        this as HTMLInputElement
+        id = "sound-after"
+        type = "range"
+        min = "0"
+        max = "${Settings.NEVER}"
+        value = "${settings.soundAfter}"
+        fun moved() = settings.copy(soundAfter = value.toInt())
+        fun say() {
+            says.textContent = strings.soundAfter(moved().soundAfter)
+            detail.textContent = strings.learnedOn(moved().learnedOn)
+            setAttribute("aria-valuetext", says.textContent.orEmpty())
+        }
+        setAttribute("aria-label", strings.soundOnly)
+        say()
+        oninput = { say() }
+        onchange = { change { moved() } }
+    }
+    return listOf(div("setting", span("grow", strings.soundOnly), says, slider, div("row spread small soft ends", span("", strings.always), span("", strings.never)), detail))
+}
+
 /** How long the result of a tone shows. Only stored once let go of. */
 private fun Model.toneTime(): HTMLElement {
     val says = span("", strings.seconds(settings.toneSeconds))
@@ -221,6 +246,7 @@ fun Model.settingsPage(): HTMLElement {
         ),
         group(
             strings.learning,
+            soundAfter(),
             choice(strings.newPerDay, listOf(5, 10, 20), s.newPerDay, { "$it" }) { copy(newPerDay = it) },
             switch(strings.mixTones, s.mixTones, strings.mixTonesDetail) { copy(mixTones = it) },
             toneTime(),

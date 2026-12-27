@@ -40,6 +40,7 @@ This is the Neon theme. The others are in `Palettes.kt`: each puts its own accen
 - Home has two panels that are buttons: what is left today, pink, or green once done, and what was done today, in cyan.
 - Between them, a button to choose the topic, which says the chosen one, and one each for tones and the road, which follow it.
 - A tone question greys the ground of one character, which has no colour until a tone is chosen. The six tones are always in the same places. The result shows in place, so that nothing moves.
+- A card shows less each time you know it. What is hidden leaves an empty place in the panel's ink at 15 %, so nothing moves; readings leave a short bar of one length, which gives nothing away. A bar and a few words at the bottom say how much is left. With only the sound left, a large speaker takes the place of the text. The answer marks what was hidden, on the ground of a tone question.
 - Outer corners are 36 dp, the seam between the two panels 12 dp.
 - Tapping a panel plays its language. A small speaker mark hints at this and lights up during playback.
 - Primary actions take the bottom third, so a thumb reaches them without stretching down.

@@ -45,9 +45,11 @@ abstract class CardFit {
         val speech = SpeechState(ready = true, voices = Lang.entries.associateWith { listOf(VoiceOption("a", 1, false, true)) })
         compose.setContent {
             val (card, revealed) = shown
+            // All of it shows at first, with a line below that says so.
+            val faded = if (front == Lang.Cantonese) Fading(settings.soundAfter).of(card, 1) else null
             CantoTheme(false) {
                 StudyScreen(
-                    StudyState(Session(100, front, listOf(card), emptyMap(), done = 3), revealed), null, {}, speech, settings, true, Lookup({ emptyList() }, null, null),
+                    StudyState(Session(100, front, listOf(card), emptyMap(), done = 3), revealed, faded = faded), null, {}, speech, settings, true, Lookup({ emptyList() }, null, null),
                     {}, {}, {}, { _, _ -> }, emptyMap(), {}, { _, _ -> }, {}, {}, {}, {}, {},
                 )
             }

@@ -72,6 +72,15 @@ struct SettingsView: View {
             Picker("New Cards a Day", selection: binding(\.newPerDay) { $0.with(newPerDay: $1) }) {
                 ForEach([Int32(5), 10, 20], id: \.self) { Text(Int($0), format: .number) }
             }
+            VStack(alignment: .leading) {
+                LabeledContent("Sound Only") { Text(soundAfter) }.accessibilityHidden(true)
+                Slider(
+                    value: Binding { Double(app.settings.soundAfter) } set: { app.change(app.settings.with(soundAfter: Int32($0.rounded()))) },
+                    in: 0...Double(Settings.companion.NEVER), step: 1
+                ) { Text("Sound Only") } minimumValueLabel: { Text("Always") } maximumValueLabel: { Text("Never") }
+                .accessibilityValue(Text(soundAfter))
+                Text(learnedOn).font(.footnote).foregroundStyle(.secondary)
+            }
             Toggle(isOn: binding(\.mixTones) { $0.with(mixTones: $1) }) {
                 Text("Mix in Tones")
                 Text("A tone question after every third card")
@@ -104,6 +113,23 @@ struct SettingsView: View {
                 Text(verbatim: "简体").tag(false)
                 Text(verbatim: "繁體").tag(true)
             }
+        }
+    }
+
+    private var soundAfter: LocalizedStringKey {
+        switch app.settings.soundAfter {
+        case 0: "Always"
+        case 1: "After 1 right answer"
+        case Settings.companion.NEVER: "Never"
+        default: "After \(Int(app.settings.soundAfter)) right answers"
+        }
+    }
+
+    private var learnedOn: LocalizedStringKey {
+        switch app.settings.learnedOn?.intValue {
+        case nil: "Everything always shows."
+        case 1: "Nothing to read, from the first time."
+        case let day?: "Each time you know a card, more of it is hidden. If you always do, you learn it on day \(day)."
         }
     }
 

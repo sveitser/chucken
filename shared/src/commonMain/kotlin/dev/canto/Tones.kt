@@ -18,8 +18,8 @@ data class ToneQuestion(
     /** The reading with [tone] in place of its own. */
     fun option(tone: Int, yale: Boolean) = Romanization.show(reading.dropLast(1) + tone, yale)
 
-    /** The reading without a tone. In Yale those are the letters of the mid one. */
-    fun open(yale: Boolean) = (if (yale) option(3, true) else reading.dropLast(1)) + "?"
+    /** The reading with its tone left open. */
+    fun open(yale: Boolean) = Romanization.toneless(reading, yale) + "?"
 
     companion object {
         private const val PREFIX = "tone-"

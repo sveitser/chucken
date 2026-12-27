@@ -2,41 +2,18 @@ package dev.canto
 
 import io.kotest.property.PropTestConfig
 import io.kotest.property.checkAll
-import java.io.File
-import java.util.concurrent.TimeUnit
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.test.runTest
-import org.junit.Assume.assumeTrue
 
 /**
  * Plays random histories and lets the proven model in proofs/Sync.lean say what must come out. New ones each time, or as many as HISTORIES
- * says in the environment. Lean comes with `nix develop`; without it this is skipped.
+ * says in the environment.
  */
 class ModelTest {
-    private val lean = System.getenv("PATH").split(File.pathSeparator).map { File(it, "lean") }.find { it.canExecute() }?.let {
-        ProcessBuilder(it.path, "--run", "../proofs/Sync.lean").redirectError(ProcessBuilder.Redirect.INHERIT).start()
-    }
-    private val input = lean?.outputWriter()
-    private val output = lean?.inputReader()
-
-    @AfterTest
-    fun stop() {
-        input?.close()
-        if (lean?.waitFor(5, TimeUnit.SECONDS) == false) lean.destroy()
-    }
-
-    private fun ask(log: String): List<String> {
-        input!!.run { write(log + "\n"); flush() }
-        return line().split(";")
-    }
-
-    private fun line() = output!!.readLine() ?: error("Lean ended")
-
     /** What the model makes of the events that [phone] knows is what the app has. */
-    private fun check(phone: Phone) {
+    private fun check(lean: Lean, phone: Phone) {
         val events = phone.knows
         val backup = phone.backup
         val stored = Stored(backup.settings)
@@ -47,7 +24,7 @@ class ModelTest {
         val reviews = events.filterIsInstance<Event.Old>().map { it.review }.distinct()
             .sortedWith(compareBy({ it.lastDay }, { it.dueDay }, { it.introducedDay }, { it.stability }, { it.difficulty }))
         val texts = events.filterIsInstance<Event.Saved>().mapNotNull { it.text }.distinct().sorted()
-        val answer = ask(
+        val answer = lean.ask(
             (listOf("${slots.size}", "${cards.size + removable.size}") + events.map {
                 when (it) {
                     is Event.Answered -> it.answer.run { "answer $at ${slots.indexOf(cardKey to front)} $day ${if (knew) 1 else 0} $plays" }
@@ -58,7 +35,7 @@ class ModelTest {
                     is Event.Moved -> "version ${cards.size + removable.indexOf(it.key)} ${it.time} ${if (it.removed) 1 else 0}"
                 }
             }).joinToString(";"),
-        )
+        ).split(";")
         val own = cards.zip(answer.drop(slots.size)).filter { it.second != "-" }.associate { (key, text) -> key to texts[text.toInt()] }
         assertEquals(own, backup.cards.associate { it.key to it.english })
         assertEquals(removable.zip(answer.drop(slots.size + cards.size)).filter { it.second == "1" }.map { it.first }.toSet(), stored.removed)
@@ -76,8 +53,6 @@ class ModelTest {
 
     @Test
     fun theAppDoesWhatTheModelDoes() = runTest(timeout = 60.minutes) {
-        assumeTrue("No Lean here", lean != null)
-        while (line() != "ready") Unit
-        checkAll(PropTestConfig(iterations = System.getenv("HISTORIES")?.toInt() ?: 200), histories) { it.play(::check) }
+        Lean("Sync").use { lean -> checkAll(PropTestConfig(iterations = cases(200)), histories) { it.play { phone -> check(lean, phone) } } }
     }
 }

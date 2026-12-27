@@ -140,6 +140,8 @@ import SwiftData
 
     // MARK: Problems
 
+    func canHear(_ card: Card) -> Bool { source(card) == .person || speaker.voice(.cantonese, settings) != nil }
+
     private func source(_ card: Card) -> Source { settings.recordings && recordings.file(card) != nil ? .person : .phone }
 
     private func heardOn(_ card: Card) -> Source { heard?.key == card.key ? heard!.source : source(card) }
@@ -163,14 +165,14 @@ import SwiftData
     // MARK: Stats
 
     func refreshStats() async {
-        stats = await Self.stats(database, cards, frequency, Day.today)
+        stats = await Self.stats(database, cards, frequency, Day.today, settings.soundAfter)
     }
 
     /// Away from the screen, as years of answers take a moment.
-    @concurrent private nonisolated static func stats(_ container: ModelContainer, _ cards: [Card], _ frequency: Frequency, _ today: Int64) async -> Stats? {
+    @concurrent private nonisolated static func stats(_ container: ModelContainer, _ cards: [Card], _ frequency: Frequency, _ today: Int64, _ soundAfter: Int32) async -> Stats? {
         let database = ModelContext(container)
         guard let reviews = try? database.reviews(), let answers = try? database.answers() else { return nil }
-        return Stats.companion.of(cards: cards, reviews: reviews, answers: answers, frequency: frequency, today: today)
+        return Stats.companion.of(cards: cards, reviews: reviews, answers: answers, frequency: frequency, today: today, soundAfter: soundAfter)
     }
 
     // MARK: Backup
@@ -197,7 +199,7 @@ import SwiftData
         stored = Stored(values: new.settings)
         own = new.cards.sorted { $0.id > $1.id }
         cards = own.map { $0.toCard() } + deck
-        study.reload(cards, new.reviews)
+        study.reload(cards, new.reviews, new.answers)
     }
 
     /// Between the syncing, which works in the background, and what is here.

@@ -296,6 +296,38 @@
         }
       }
     },
+    "After %lld right answers" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "答对 %lld 次后"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "答對 %lld 次後"
+          }
+        }
+      }
+    },
+    "After 1 right answer" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "答对 1 次后"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "答對 1 次後"
+          }
+        }
+      }
+    },
     "Again soon" : {
       "localizations" : {
         "zh-Hans" : {
@@ -324,6 +356,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "所有話題"
+          }
+        }
+      }
+    },
+    "Always" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "始终"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "始終"
           }
         }
       }
@@ -811,6 +859,22 @@
         }
       }
     },
+    "Each time you know a card, more of it is hidden. If you always do, you learn it on day %lld." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每答对一次，就多隐藏一些。一直答对的话，第 %lld 天学会。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每答對一次，就多隱藏一些。一直答對的話，第 %lld 天學會。"
+          }
+        }
+      }
+    },
     "Eating Out" : {
       "localizations" : {
         "zh-Hans" : {
@@ -903,6 +967,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "估計詞彙量"
+          }
+        }
+      }
+    },
+    "Everything always shows." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "始终全部显示。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "始終全部顯示。"
+          }
+        }
+      }
+    },
+    "Everything Shows" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部显示"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部顯示"
           }
         }
       }
@@ -1291,6 +1387,22 @@
         }
       }
     },
+    "learned by ear" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "听懂就学会了"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聽懂就學會了"
+          }
+        }
+      }
+    },
     "Leave the pinyin empty to have it filled in." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1547,6 +1659,22 @@
         }
       }
     },
+    "Most Is Hidden" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏了大部分"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏了大部分"
+          }
+        }
+      }
+    },
     "Nature and Weather" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1575,6 +1703,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "霓虹"
+          }
+        }
+      }
+    },
+    "Never" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从不"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從不"
           }
         }
       }
@@ -1751,6 +1895,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "甚麼都播放不了。請在設定裏檢查語音。"
+          }
+        }
+      }
+    },
+    "Nothing to read, from the first time." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从第一次起就没有文字。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從第一次起就沒有文字。"
           }
         }
       }
@@ -2382,6 +2542,38 @@
         }
       }
     },
+    "Some Is Hidden" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏了一些"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏了一些"
+          }
+        }
+      }
+    },
+    "Sound Only" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只听声音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只聽聲音"
+          }
+        }
+      }
+    },
     "Speak Automatically" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2622,6 +2814,38 @@
         }
       }
     },
+    "then sound only" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下次只有声音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下次只有聲音"
+          }
+        }
+      }
+    },
+    "then with less" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下次显示更少"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下次顯示更少"
+          }
+        }
+      }
+    },
     "They make up about %@ of everyday Hong Kong speech." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2842,6 +3066,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "「%@」是第幾聲？"
+          }
+        }
+      }
+    },
+    "with more showing" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下次显示更多"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下次顯示更多"
           }
         }
       }

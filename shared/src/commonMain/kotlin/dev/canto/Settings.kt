@@ -15,6 +15,8 @@ data class Settings(
     val newPerDay: Int = 10,
     /** The only one to study and to hear on the road. Null means every card. */
     val topic: Topic? = null,
+    /** After so many right answers only the sound of a card is left, from 0, which is always, to [NEVER]. */
+    val soundAfter: Int = 3,
     /** Asks for a tone now and then while studying. */
     val mixTones: Boolean = false,
     /** For how many seconds a tone shows as right or wrong, before the next one comes by itself. */
@@ -43,6 +45,9 @@ data class Settings(
     val cantoneseVoice: String? = null,
     val mandarinVoice: String? = null,
 ) {
+    /** The day a new card is learned on, the first being 1, if you always know it. Null if everything always shows. */
+    val learnedOn: Int? get() = Fading.learnedOn(soundAfter)
+
     val toneMillis get() = (toneSeconds * 1000).roundToLong()
 
     /** Whether [card] is wanted now. */
@@ -86,6 +91,9 @@ data class Settings(
     fun withToneSeconds(seconds: Float) = copy(toneSeconds = (seconds * 10).roundToInt() / 10f)
 
     companion object {
+        /** The last stop of the slider for [soundAfter], after 10. */
+        const val NEVER = 11
+
         /** What the slider for [toneSeconds] goes from and to. */
         const val TONE_SECONDS_LEAST = 0.2f
         const val TONE_SECONDS_MOST = 3f

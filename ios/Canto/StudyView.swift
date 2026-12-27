@@ -57,7 +57,7 @@ struct StudyView: View {
             ScrollView {
                 CardPanels(
                     card: card, front: session.front, revealed: app.study.revealed,
-                    onPlay: { app.study.play(card, $0) }, onLookUp: { tapped = Tapped(card: card, id: $0) }
+                    onPlay: { app.study.play(card, $0) }, onLookUp: { tapped = Tapped(card: card, id: $0) }, faded: app.study.faded
                 )
                 .padding(.horizontal)
                 .frame(minHeight: space.size.height)
@@ -90,14 +90,14 @@ struct StudyView: View {
 
     @ViewBuilder private func actions(_ session: Session) -> some View {
         if app.study.revealed {
-            let days = Int(Fsrs.shared.intervalDays(memory: session.grade(knew: true).memory))
+            let faded = app.study.faded
             HStack(spacing: 12) {
-                gradeButton("xmark", "Again soon", app.settings.look.cross) {
+                gradeButton("xmark", "Again soon", faded?.helps == true ? "with more showing" : nil, app.settings.look.cross) {
                     app.study.grade(false)
                     crosses += 1
                 }
                 .accessibilityLabel("Missed it")
-                gradeButton("checkmark", interval(days), app.settings.look.tick) {
+                gradeButton("checkmark", interval(app.study.wait), faded?.then.map(then), app.settings.look.tick) {
                     app.study.grade(true)
                     ticks += 1
                 }
@@ -112,16 +112,25 @@ struct StudyView: View {
         }
     }
 
-    private func gradeButton(_ icon: String, _ caption: LocalizedStringKey, _ tint: Color, action: @escaping () -> Void) -> some View {
+    private func gradeButton(_ icon: String, _ caption: LocalizedStringKey, _ detail: LocalizedStringKey?, _ tint: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 4) {
                 Image(systemName: icon).font(.title.bold())
                 Text(caption).font(.subheadline)
+                if let detail { Text(detail).font(.footnote) }
             }
             .frame(maxWidth: .infinity, minHeight: 60)
         }
         .buttonStyle(.bordered)
         .tint(tint)
+    }
+
+    private func then(_ then: Then) -> LocalizedStringKey {
+        switch then {
+        case .less: "then with less"
+        case .sound: "then sound only"
+        default: "learned by ear"
+        }
     }
 
     private func interval(_ days: Int) -> LocalizedStringKey {
@@ -167,7 +176,7 @@ private struct Done: View {
     }
 
     private var next: Date? {
-        guard let session = app.study.session else { return nil }
-        return session.reviews.values.map(\.dueDay).filter { $0 > session.day }.min().map(Day.date)
+        guard let session = app.study.session, let days = app.study.nextReview else { return nil }
+        return Day.date(session.day + Int64(days))
     }
 }

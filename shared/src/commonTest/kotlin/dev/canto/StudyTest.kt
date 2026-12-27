@@ -26,9 +26,9 @@ private val DECK = listOf(
 /** What an app is around [Study], with a list for a database and a clock that only goes when told to. */
 private class App(settings: Settings = Settings(newPerDay = 5), var cards: List<Card> = DECK) {
     var store = Backup(emptyList(), emptyList(), emptyList(), Stored().with(settings).values)
-    var millis = 100 * 86_400_000L
+    var millis = (Fading.SINCE + 100) * 86_400_000L
     val now get() = Now(at = millis + 7, ticks = millis, day = millis / 86_400_000)
-    var study = Study.empty(Random(1)).load(cards, emptyList(), Stored(store.settings), now).study
+    var study = Study.empty(Random(1)).load(cards, emptyList(), emptyList(), Stored(store.settings), now).study
     val said = ArrayList<Say>()
     var waits: Long? = null
     /** Cards graded since the last question between them. */
@@ -93,7 +93,7 @@ class StudyTest {
             3 to Arb.boolean().map { right -> Event("tone $right") { pick(right); act { next(it) } } },
             1 to Arb.long(1L..60L).map { hours -> Event("$hours hours") { millis += hours * 3_600_000; act { resume(it) } } },
             1 to Arb.int(0..3).map { i ->
-                Event("settings $i") { change(Settings(newPerDay = 2 + i, mixTones = i > 0, front = Lang.sides[i / 3], topic = Topic.Food.takeIf { i == 2 }, autoSpeak = i != 1)) }
+                Event("settings $i") { change(Settings(newPerDay = 2 + i, mixTones = i > 0, front = Lang.sides[i / 3], topic = Topic.Food.takeIf { i == 2 }, autoSpeak = i != 1, soundAfter = listOf(3, 0, 1, Settings.NEVER)[i])) }
             },
             1 to Arb.boolean().map { adds ->
                 Event(if (adds) "add own card" else "delete own card") {
@@ -120,6 +120,11 @@ class StudyTest {
         assertFalse(study.asking && study.tones == null)
         assertFalse(study.asking && study.canUndo)
         if (session.current == null) assertFalse(study.revealed)
+        // How much is hidden follows from what is stored. Which places does not, but stays while the card is on screen.
+        val fading = Fading(stored.settings.soundAfter, store.answers)
+        val faded = study.faded
+        assertEquals(session.current?.takeIf { session.front == Lang.Cantonese }?.let { fading.of(it, 0) }?.run { listOf(shows, characters.size, then, helps) }, faded?.run { listOf(shows, characters.size, then, helps) })
+        assertEquals(faded, study.faded)
     }
 
     @Test
@@ -131,10 +136,11 @@ class StudyTest {
                 app.check()
             }
             // Starting the app again finds the same.
-            val again = Study.empty().load(app.cards, app.store.reviews, Stored(app.store.settings), app.now).study
+            val again = Study.empty().load(app.cards, app.store.reviews, app.store.answers, Stored(app.store.settings), app.now).study
             app.act { withCards(app.cards, it) }
             assertEquals(app.study.session!!.queue.map { it.key }.toSet(), again.session!!.queue.map { it.key }.toSet())
             assertEquals(app.study.moreNew, again.moreNew)
+            assertEquals(app.study.nextReview, again.nextReview)
         }
     }
 
@@ -153,6 +159,7 @@ class StudyTest {
             app.act { undo(it) }
             assertEquals(study.session, app.study.session)
             assertEquals(study.canUndo, app.study.canUndo)
+            assertEquals(study.faded, app.study.faded, "The same places are hidden")
             assertTrue(app.study.revealed && app.study.turn != study.turn)
             assertEquals(store.reviews.toSet(), app.store.reviews.toSet())
             assertEquals(Stored(store.settings).removed, Stored(app.store.settings).removed)
@@ -271,6 +278,83 @@ class StudyTest {
         assertEquals(setOf("deck-0", "deck-1", "deck-2", "deck-3", "deck-4"), app.study.session!!.queue.map { it.key }.toSet())
         assertEquals("deck-1", app.card, "The card on screen stays")
         assertEquals(emptyList(), app.store.answers)
+    }
+
+    /** Answers the only card on the day it is due, and gives what it showed before that with the days it then waited. */
+    private fun App.visit(knew: Boolean): Pair<Shows?, Int> {
+        act { resume(it) }
+        val shows = study.faded?.shows
+        val wait = study.wait!!
+        answer(knew)
+        if (knew) {
+            assertEquals(wait, study.nextReview)
+            millis += wait * 86_400_000L
+        }
+        return shows to wait
+    }
+
+    @Test
+    fun fadesUntilOnlyTheSoundIsLeft() {
+        val app = App(Settings(newPerDay = 1), DECK.take(1))
+        assertEquals(listOf(Shows.Everything to 2, Shows.Most to 4, Shows.Little to 4), List(3) { app.visit(true) })
+        app.act { resume(it) }
+        assertEquals(Then.Learned, app.study.faded?.then)
+        val (shows, wait) = app.visit(true)
+        assertEquals(Shows.Sound, shows)
+        assertTrue(wait > 4, "Learned, so it waits $wait days")
+        // Missed, it shows something again, and comes back at once.
+        assertEquals(Shows.Sound, app.visit(false).first)
+        assertEquals(Shows.Little, app.study.faded?.shows)
+        assertEquals(Shows.Little, app.visit(true).first)
+        assertEquals(Shows.Sound, app.visit(true).first)
+    }
+
+    @Test
+    fun saysWhenACardIsLearned() {
+        assertEquals(listOf(1, 3, 7, 11, null), listOf(0, 1, 2, 3, Settings.NEVER).map { Settings(soundAfter = it).learnedOn })
+        assertEquals(39, Settings(soundAfter = 10).learnedOn)
+    }
+
+    @Test
+    fun neverFadesNothing() {
+        val app = App(Settings(newPerDay = 1, soundAfter = Settings.NEVER), DECK.take(1))
+        assertEquals(listOf(null, null, null), List(3) { app.visit(true).first })
+        assertTrue(app.study.nextReview!! > 40, "As FSRS says")
+        // Another choice applies to all cards at once, also when they are due.
+        app.millis -= 30 * 86_400_000L
+        app.act { resume(it) }
+        assertNull(app.card)
+        app.change(Settings(newPerDay = 1, soundAfter = 3))
+        assertEquals(Shows.Sound, app.study.faded?.shows)
+    }
+
+    @Test
+    fun cardsFromBeforeKeepTheirDay() {
+        val old = Review("deck-0", Lang.Cantonese, 90.0, 5.0, lastDay = Fading.SINCE - 1, dueDay = Fading.SINCE + 89, introducedDay = 1)
+        val before = Answer(at = 1, day = Fading.SINCE - 1, cardKey = "deck-0", front = Lang.Cantonese, knew = true, revealMillis = 0, totalMillis = 0, plays = 0)
+        val app = App(Settings(newPerDay = 0))
+        fun load() = app.act { load(app.cards, listOf(old), listOf(before), Stored(app.store.settings), it) }
+        app.millis = (Fading.SINCE + 88) * 86_400_000
+        load()
+        assertEquals(null to 1, app.card to app.study.nextReview)
+        app.millis += 86_400_000
+        load()
+        assertEquals("deck-0" to Shows.Everything, app.card to app.study.faded?.shows)
+        assertEquals(4, app.study.wait)
+    }
+
+    @Test
+    fun hidesOtherPlacesEachTime() {
+        val app = App(Settings(newPerDay = 1, soundAfter = 10), DECK.take(1))
+        repeat(5) { app.visit(true) }
+        val places = List(20) {
+            app.visit(false)
+            app.visit(true)
+            app.act { resume(it) }
+            app.study.faded!!.characters
+        }
+        assertTrue(places.toSet().size > 8)
+        assertTrue(app.study.faded!!.run { setOf(characters, readings, tones).size > 1 }, "Each has places of its own")
     }
 
     @Test

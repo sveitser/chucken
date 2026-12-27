@@ -62,7 +62,8 @@ data class Stats(
         /** Longer than this on one card is time away from it. */
         const val LONGEST_LOOK = 60_000L
 
-        fun of(cards: List<Card>, reviews: List<Review>, answers: List<Answer>, frequency: Frequency, today: Long): Stats {
+        fun of(cards: List<Card>, reviews: List<Review>, answers: List<Answer>, frequency: Frequency, today: Long, soundAfter: Int = Settings.NEVER): Stats {
+            val fading = Fading(soundAfter, answers)
             // Reviews of cards that have left the deck are kept, but only count as time and answers.
             val keys = cards.mapTo(HashSet()) { it.key }
             val current = reviews.filter { it.cardKey in keys }
@@ -85,7 +86,7 @@ data class Stats(
                 studied = recall.size,
                 cards = cards.size,
                 solid = current.filter { it.dueDay > it.lastDay && it.stability >= SOLID_DAYS }.distinctBy { it.cardKey }.size,
-                dueTomorrow = current.count { it.dueDay <= today + 1 },
+                dueTomorrow = current.count { fading.due(it) <= today + 1 },
                 streak = generateSequence(last) { it - 1 }.takeWhile { it in active }.count(),
                 millis = millis.values.sum(),
                 reviews = kept.size,

@@ -1,6 +1,6 @@
 # Changelog
 
-## Next
+## 1.19.0
 
 - Keep your phones and browsers the same, by themselves. In the settings, show a code on one device and scan it with the other, once. No account, and nobody else can read what goes between them.
 

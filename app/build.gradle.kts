@@ -23,8 +23,8 @@ android {
         applicationId = "dev.canto"
         minSdk = 36
         targetSdk = 37
-        versionCode = 26
-        versionName = "1.18.0"
+        versionCode = 27
+        versionName = "1.19.0"
     }
 
     signingConfigs {

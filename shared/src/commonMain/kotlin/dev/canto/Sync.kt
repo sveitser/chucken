@@ -1,5 +1,6 @@
 package dev.canto
 
+import kotlin.coroutines.ContinuationInterceptor
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.io.encoding.Base64
@@ -397,11 +398,13 @@ class Sync internal constructor(
             val newest get() = files.values.maxOfOrNull { it.event.at } ?: 0
 
             suspend fun stayConnected() {
+                // A web socket calls back on a thread of its own.
+                val home = currentCoroutineContext()[ContinuationInterceptor] ?: EmptyCoroutineContext
                 var failures = 0
                 while (true) {
                     var ready = false
                     failure = try {
-                        network.connect(relay) { Talk(it).talk { ready = true } }
+                        network.connect(relay) { withContext(home) { Talk(it).talk { ready = true } } }
                         RelayException("Closed")
                     } catch (e: Throwable) {
                         // Only a relay that is silent for too long is a failure here, not that the app left the screen.

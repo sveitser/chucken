@@ -16,6 +16,8 @@ Pick new cards from there, or look for a topic:
 4. `build.py clips cut` adds the cards that are not in the deck yet, with readings, sorts the deck from easy to hard, and writes to `sources.tsv`
    where the app finds each clip and how to cut it. Proofread the new cards and give them their topics
    in `deck.tsv`, where later corrections go too.
+5. `level.py leveled ../../app/src/main/assets/sources.tsv` makes them all as loud, which cutting alone cannot do for a quiet clip with a loud
+   peak. The apps do this when they play a clip, so nobody has to fetch it again. Always run it after `build.py`, which leaves it out.
 
 No audio goes into this repository. The app fetches the original clips and cuts them itself, between MP3 frames and without decoding,
 the way `mp3.py` does here. The dataset's version is pinned in `find.py` and `Recordings.kt`; change both together.

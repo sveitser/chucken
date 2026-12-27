@@ -205,7 +205,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
             card.spoken(lang),
             lang,
             settings,
-            recording = if (lang == Lang.Cantonese) recordings.file(card) else null,
+            recording = if (lang == Lang.Cantonese) recordings.sound(card) else null,
         )
     }
 

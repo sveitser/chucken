@@ -22,6 +22,9 @@ fun openDictionary(file: NSData, frequency: Frequency) = Dictionary(file.toByteA
 @Throws(IllegalArgumentException::class)
 fun cutClip(clip: Clip, mp3: NSData): NSData = clip.cut(mp3.toByteArray()).toData()
 
+/** [Level.apply], from and to Data. */
+fun levelClip(clip: Clip, mp3: NSData): NSData = clip.level.apply(mp3.toByteArray()).toData()
+
 @OptIn(ExperimentalForeignApi::class)
 private fun NSData.toByteArray(): ByteArray = bytes?.readBytes(length.toInt()) ?: ByteArray(0)
 

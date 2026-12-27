@@ -28,6 +28,12 @@ import Observation
 
     func file(_ card: Card) -> URL? { have.contains(card.key) ? files[card.key] : nil }
 
+    /// What to play for a card, as loud as the others, if it is here.
+    func sound(_ card: Card) -> Data? {
+        guard let file = file(card), let data = try? Data(contentsOf: file), !data.isEmpty, let clip = clips.first(where: { $0.key == card.key })?.clip else { return nil }
+        return IosKt.levelClip(clip: clip, mp3: data)
+    }
+
     /// Fetches what is missing. What arrived stays, so trying again carries on from there.
     func download() async {
         guard !busy, missing > 0 else { return }

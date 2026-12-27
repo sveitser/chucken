@@ -120,7 +120,7 @@ import SwiftData
 
     /// Returns once it has been said, and whether there was anything to hear.
     @discardableResult func say(_ card: Card, _ lang: Lang) async -> Bool {
-        let recording = lang == .cantonese && settings.recordings ? recordings.file(card) : nil
+        let recording = lang == .cantonese && settings.recordings ? recordings.sound(card) : nil
         return await speaker.say(card.spoken(lang: lang), lang, settings, recording: recording)
     }
 

@@ -3,6 +3,7 @@
 ## Next
 
 - Learn by ear: each time you know a card, more of its characters, readings and tones are hidden, at random, until only the sound is left. Know it then and it is learned. Choose in the settings after how many right answers that is, or always, or never, which is as it was. Cards you have studied before start with everything showing.
+- Quiet recordings are louder, and all of them about the same. Nothing has to be downloaded again.
 
 ## 1.19.0
 

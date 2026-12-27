@@ -25,9 +25,9 @@ import Observation
     }
 
     /// Says it to the end. False if there was nothing to hear, or if it was cut short.
-    func say(_ text: String, _ lang: Lang, _ settings: Settings, recording: URL? = nil) async -> Bool {
+    func say(_ text: String, _ lang: Lang, _ settings: Settings, recording: Data? = nil) async -> Bool {
         stop()
-        if let recording, let player = try? AVAudioPlayer(contentsOf: recording) {
+        if let recording, let player = try? AVAudioPlayer(data: recording, fileTypeHint: AVFileType.mp3.rawValue) {
             player.delegate = self
             player.enableRate = true
             player.rate = settings.speed

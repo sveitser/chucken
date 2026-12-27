@@ -2,6 +2,7 @@ package dev.canto
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.MediaDataSource
 import android.media.MediaPlayer
 import android.media.PlaybackParams
 import android.speech.tts.TextToSpeech
@@ -31,6 +32,20 @@ data class SpeechState(
 ) {
     /** True once the engine has loaded and turned out to have no voice for [lang]. */
     fun lacks(lang: Lang) = ready && voices[lang].orEmpty().none { it.installed }
+}
+
+/** Sound to play from memory. */
+private class Bytes(private val data: ByteArray) : MediaDataSource() {
+    override fun getSize() = data.size.toLong()
+
+    override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
+        if (position >= data.size) return -1
+        val count = minOf(size, data.size - position.toInt())
+        data.copyInto(buffer, offset, position.toInt(), position.toInt() + count)
+        return count
+    }
+
+    override fun close() {}
 }
 
 /** Plays the recordings, and Android's text to speech, narrowed to the languages of the cards, for the rest. */
@@ -97,10 +112,10 @@ class Speaker(private val context: Context) {
         _state.value = _state.value.copy(speaking = lang)
     }
 
-    /** [recording] is a file to play instead, if the settings allow it and it can be played. */
-    fun speak(text: String, lang: Lang, settings: Settings, recording: File? = null) {
+    /** [recording] is an MP3 to play instead, if the settings allow it and it can be played. */
+    fun speak(text: String, lang: Lang, settings: Settings, recording: ByteArray? = null) {
         stop()
-        if (settings.recordings && recording != null && play(lang, settings.speed, { setDataSource(recording.path) })) return
+        if (settings.recordings && recording != null && play(lang, settings.speed, { setDataSource(Bytes(recording)) })) return
         val tts = tts
         if (tts == null || !_state.value.ready) {
             pending = { speak(text, lang, settings) }
@@ -122,9 +137,9 @@ class Speaker(private val context: Context) {
      * Like [speak], but returns once it has been said, and whether it could be. The speech engine only writes a file here, as
      * Android may silence sound that comes from another app's process while this one is not on screen.
      */
-    suspend fun say(text: String, lang: Lang, settings: Settings, recording: File? = null): Boolean {
+    suspend fun say(text: String, lang: Lang, settings: Settings, recording: ByteArray? = null): Boolean {
         stop()
-        if (settings.recordings && recording != null && playToEnd(lang, settings.speed) { setDataSource(recording.path) }) return true
+        if (settings.recordings && recording != null && playToEnd(lang, settings.speed) { setDataSource(Bytes(recording)) }) return true
         if (text.isBlank()) return false
         val file = File(context.cacheDir, "speech.wav")
         val rendered = withTimeoutOrNull(RENDER_TIMEOUT) {

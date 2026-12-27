@@ -24,7 +24,7 @@ class CantoApp : Application() {
             MainScope(), { store.settings.first() },
             { card, lang, settings ->
                 speaker.start(settings.engine)
-                speaker.say(card.spoken(lang), lang, settings, if (lang == Lang.Cantonese) recordings.file(card) else null)
+                speaker.say(card.spoken(lang), lang, settings, if (lang == Lang.Cantonese) recordings.sound(card) else null)
             },
             speaker::shutdown,
         )

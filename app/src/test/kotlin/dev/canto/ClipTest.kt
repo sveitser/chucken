@@ -40,6 +40,23 @@ class ClipTest {
     }
 
     @Test
+    fun turnsDownOnlyThePeaks() {
+        val level = Level.parse("3", "4:4,6:1")
+        assertEquals(listOf(3, 2, 1, 0, -1, 0, 1, 2, 3, 3), (0..9).map(level::steps))
+        val cut = (0..9).map { frame(it) }.reduce(ByteArray::plus)
+        assertArrayEquals((0..9).map { frame(it, 150 + level.steps(it)) }.reduce(ByteArray::plus), level.apply(cut))
+        assertArrayEquals(cut, (0..9).map { frame(it) }.reduce(ByteArray::plus))
+        assertArrayEquals(cut, Level().apply(cut))
+        assertArrayEquals(ByteArray(9), level.apply(ByteArray(9)))
+    }
+
+    /** What phones have by now would otherwise all be fetched again. */
+    @Test
+    fun keepsTheNamesOfTheFiles() {
+        assertEquals("y847-7a8b3806.mp3", Clip.parse(sequenceOf("y847\toutput-audio-a-20260728-180110-0.zip\t1695006968\t27656\t0\t160\t0\t2\t5:1")).single().file)
+    }
+
+    @Test
     fun refusesWhatItCannotCut() {
         assertThrows(IOException::class.java) { clip(2, 12).unpack(deflate(mp3(9))) }
         assertThrows(IOException::class.java) { clip(0, 1).unpack(deflate(ByteArray(500))) }

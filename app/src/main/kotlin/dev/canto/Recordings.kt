@@ -48,6 +48,16 @@ class Recordings(
     /** The recording of a card, if it is on the phone. */
     fun file(card: Card): File? = if (card.key in state.value.have) File(dir, clips.getValue(card.key).file) else null
 
+    /** What to play for a card, as loud as the others, if it is on the phone. */
+    fun sound(card: Card): ByteArray? = file(card)?.let { file ->
+        try {
+            clips.getValue(card.key).level.apply(file.readBytes())
+        } catch (e: IOException) {
+            Log.w("Canto", "Cannot read $file", e)
+            null
+        }
+    }
+
     /** Fetches what is missing. What arrived stays, so trying again carries on from there. */
     fun download() {
         if (state.value.busy || state.value.missing == 0) return

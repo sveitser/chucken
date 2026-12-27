@@ -62,7 +62,7 @@ class Sound(private val scope: CoroutineScope, clips: List<Clip>, private val on
         check(response.status.toInt() == 206) { "Status ${response.status}" }
         val packed = response.arrayBuffer().await()
         check(packed.byteLength == clip.size) { "${packed.byteLength} bytes instead of ${clip.size}" }
-        return URL.createObjectURL(Blob(arrayOf(clip.cut(unpack(packed).await().bytes()).unsafeCast<Int8Array>()), BlobPropertyBag("audio/mpeg")))
+        return URL.createObjectURL(Blob(arrayOf(clip.level.apply(clip.cut(unpack(packed).await().bytes())).unsafeCast<Int8Array>()), BlobPropertyBag("audio/mpeg")))
     }
 
     fun canSay(lang: Lang, card: Card, settings: Settings) =

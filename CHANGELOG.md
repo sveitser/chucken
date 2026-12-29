@@ -1,5 +1,9 @@
 # Changelog
 
+## Next
+
+- Tones made easier, if you want: choose in the settings to tell only 4 apart. Tones 2 and 5 are then one button, and so are 3 and 6, as many speakers say them alike. The answer still says which one it was.
+
 ## 1.20.0
 
 - Learn by ear: each time you know a card, more of its characters, readings and tones are hidden, at random, until only the sound is left. Know it then and it is learned. Choose in the settings after how many right answers that is, or always, or never, which is as it was. Cards you have studied before start with everything showing.

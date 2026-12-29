@@ -41,7 +41,14 @@ interface Strings {
     /** Of the tones 1 to 6. */
     val toneNames: List<String>
     fun whichTone(character: String): String
+    /** The tones 2 and 5 as one. */
+    val risingTones: String
+    /** The tones 3 and 6 as one. */
+    val levelTones: String
+    fun toneName(tones: List<Int>) = if (tones.size == 1) toneNames[tones[0] - 1] else if (2 in tones) risingTones else levelTones
     fun itsTone(reading: String, tone: Int): String
+    /** For when the choice left open which tone it is. */
+    fun rightTone(reading: String, tone: Int): String
     fun toneScore(right: Int, total: Int): String
     val right: String
     val wrong: String
@@ -108,6 +115,8 @@ interface Strings {
     val never: String
     val mixTones: String
     val mixTonesDetail: String
+    val fourTones: String
+    val fourTonesDetail: String
     val toneSeconds: String
     fun seconds(seconds: Float): String
     val allCards: String
@@ -250,8 +259,11 @@ private object EnglishStrings : Strings {
     override val road = "On the road"
     override val tones = "Tones"
     override val toneNames = listOf("high", "rising", "mid", "falling", "low rising", "low")
+    override val risingTones = "rising"
+    override val levelTones = "level"
     override fun whichTone(character: String) = "Which tone is $character?"
     override fun itsTone(reading: String, tone: Int) = "It's $reading, ${toneNames[tone - 1]}"
+    override fun rightTone(reading: String, tone: Int) = "Right, $reading, ${toneNames[tone - 1]}"
     override fun toneScore(right: Int, total: Int) = "$right of $total right"
     override val right = "Right"
     override val wrong = "Wrong"
@@ -369,6 +381,8 @@ private object EnglishStrings : Strings {
     override val never = "Never"
     override val mixTones = "Mix in tones"
     override val mixTonesDetail = "A tone question after every third card"
+    override val fourTones = "Tones to tell apart"
+    override val fourTonesDetail = "With 4, tones 2 and 5 count as one, and so do 3 and 6"
     override val toneSeconds = "Show right or wrong for"
     override fun seconds(seconds: Float) = "${short(seconds)} s"
     override val allCards = "All cards, and your own"
@@ -500,8 +514,11 @@ private object SimplifiedStrings : Strings {
     override val road = "路上听"
     override val tones = "声调"
     override val toneNames = listOf("高平", "高升", "中平", "低降", "低升", "低平")
+    override val risingTones = "升"
+    override val levelTones = "中低平"
     override fun whichTone(character: String) = "“$character”是第几声？"
     override fun itsTone(reading: String, tone: Int) = "是 $reading，${toneNames[tone - 1]}"
+    override fun rightTone(reading: String, tone: Int) = "对，$reading，${toneNames[tone - 1]}"
     override fun toneScore(right: Int, total: Int) = "答对 $right / $total"
     override val right = "对"
     override val wrong = "错"
@@ -619,6 +636,8 @@ private object SimplifiedStrings : Strings {
     override val never = "从不"
     override val mixTones = "穿插声调题"
     override val mixTonesDetail = "每三张卡片后来一道声调题"
+    override val fourTones = "区分几个声调"
+    override val fourTonesDetail = "选 4 时，第 2、5 声算同一声，第 3、6 声也是"
     override val toneSeconds = "对错显示时间"
     override fun seconds(seconds: Float) = "${short(seconds)} 秒"
     override val allCards = "全部卡片和自制卡片"
@@ -750,8 +769,11 @@ private object TraditionalStrings : Strings {
     override val road = "路上聽"
     override val tones = "聲調"
     override val toneNames = listOf("高平", "高升", "中平", "低降", "低升", "低平")
+    override val risingTones = "升"
+    override val levelTones = "中低平"
     override fun whichTone(character: String) = "「$character」是第幾聲？"
     override fun itsTone(reading: String, tone: Int) = "是 $reading，${toneNames[tone - 1]}"
+    override fun rightTone(reading: String, tone: Int) = "對，$reading，${toneNames[tone - 1]}"
     override fun toneScore(right: Int, total: Int) = "答對 $right / $total"
     override val right = "對"
     override val wrong = "錯"
@@ -869,6 +891,8 @@ private object TraditionalStrings : Strings {
     override val never = "從不"
     override val mixTones = "穿插聲調題"
     override val mixTonesDetail = "每三張卡片後來一道聲調題"
+    override val fourTones = "區分幾個聲調"
+    override val fourTonesDetail = "選 4 時，第 2、5 聲算同一聲，第 3、6 聲也是"
     override val toneSeconds = "對錯顯示時間"
     override fun seconds(seconds: Float) = "${short(seconds)} 秒"
     override val allCards = "全部卡片和自製卡片"

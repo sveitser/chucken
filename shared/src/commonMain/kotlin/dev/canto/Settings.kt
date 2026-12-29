@@ -19,6 +19,8 @@ data class Settings(
     val soundAfter: Int = 3,
     /** Asks for a tone now and then while studying. */
     val mixTones: Boolean = false,
+    /** Takes tones 2 and 5 for one, and 3 and 6, when asking for them. */
+    val fourTones: Boolean = false,
     /** For how many seconds a tone shows as right or wrong, before the next one comes by itself. */
     val toneSeconds: Float = 1f,
     val yale: Boolean = false,

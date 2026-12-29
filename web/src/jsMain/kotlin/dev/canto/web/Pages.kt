@@ -203,8 +203,8 @@ private fun Model.showCode() {
 
 fun Model.settingsPage(): HTMLElement {
     fun group(title: String, vararg rows: Any?) = node("section", "tile", node("h2", "", title), *rows)
-    fun <T> choice(title: String, options: List<T>, selected: T, label: (T) -> String, set: Settings.(T) -> Settings) = div(
-        "setting", span("grow", title),
+    fun <T> choice(title: String, options: List<T>, selected: T, label: (T) -> String, detail: String? = null, set: Settings.(T) -> Settings) = div(
+        "setting", span("grow", title, detail?.let { div("small soft", it) }),
         div("options", options.map { option ->
             button(if (option == selected) "option on" else "option", "$title-$option", label(option), setUp = { setAttribute("aria-pressed", "${option == selected}") }) {
                 change { it.set(option) }
@@ -249,6 +249,7 @@ fun Model.settingsPage(): HTMLElement {
             soundAfter(),
             choice(strings.newPerDay, listOf(5, 10, 20), s.newPerDay, { "$it" }) { copy(newPerDay = it) },
             switch(strings.mixTones, s.mixTones, strings.mixTonesDetail) { copy(mixTones = it) },
+            choice(strings.fourTones, listOf(true, false), s.fourTones, { if (it) "4" else "6" }, strings.fourTonesDetail) { copy(fourTones = it) },
             toneTime(),
             choice(strings.speed, listOf(0.6f, 0.8f, 1f), s.speed, { "${(it * 10).roundToInt() / 10.0}×" }) { copy(speed = it) },
             switch(strings.autoSpeak, s.autoSpeak) { copy(autoSpeak = it) },

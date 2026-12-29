@@ -23,7 +23,7 @@ To change a rule, change the model first. A theorem that no longer holds is some
 
 Proven: it is never sound only too early (`not_too_early`), always gets there (`gets_there`, `gets_learned`), and is learned only by the sound (`learned_by_ear`). A right answer never brings anything back, a wrong one never hides more, and there is something to read again after missing the sound (`right_hides`, `wrong_shows`, `wrong_helps`). No card comes later than FSRS wants, and with "never" all is as FSRS says (`due_le`, `never_changes_nothing`). Nothing due is left out, nothing comes too early, and no card gets lost (`due_is_asked`, `asked_is_due`, `missed_stays`).
 
-Not in the model: FSRS itself, undo, removed cards and topics, which `StudyTest` covers. Where a card cannot be heard, the app shows all of it, and the answer still counts.
+Not in the model: FSRS itself, undo, removed cards and topics, which `StudyTest` covers, and questions about tones, which `TonesTest` does. Where a card cannot be heard, the app shows all of it, and the answer still counts.
 
 # How progress syncs
 

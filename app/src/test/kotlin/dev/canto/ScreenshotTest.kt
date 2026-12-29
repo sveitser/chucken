@@ -94,7 +94,7 @@ class ScreenshotTest {
 
     /** [picked] is null for the question. [mixed] is between the cards. */
     private fun tones(name: String, id: String, character: String, picked: Int? = null, settings: Settings = Settings(), dark: Boolean = false, mixed: Boolean = false, language: Interface = Interface.English) {
-        val question = ToneQuestion.of(card(id)).first { it.character == character }
+        val question = ToneQuestion.of(card(id), settings.fourTones).first { it.character == character }
         val asked = TonePractice(listOf(question), 100, emptyMap(), question = question, right = 6, total = 8)
         val practice = if (picked == null) asked else asked.pick(picked)
         shoot(name, dark, language, settings.colors) {
@@ -110,6 +110,10 @@ class ScreenshotTest {
     @Test fun tonesMixed() = tones("tones-mixed", "y4", "開", mixed = true)
     @Test fun tonesYale() = tones("tones-yale", "y4", "開", settings = Settings(yale = true, toneColors = false), dark = true)
     @Test @Config(fontScale = 1.5f, qualifiers = "w360dp-h700dp-xhdpi") fun tonesCramped() = tones("tones-cramped", "y4", "開", right("y4", "開") % 6 + 1, language = Interface.Traditional)
+    @Test fun fourTones() = tones("four-tones", "y4", "開", settings = Settings(fourTones = true))
+    @Test fun fourTonesRight() = tones("four-tones-right", "y4", "我", 2, settings = Settings(fourTones = true))
+    @Test fun fourTonesWrong() = tones("four-tones-wrong", "y4", "開", 3, settings = Settings(fourTones = true, yale = true), dark = true)
+    @Test @Config(fontScale = 1.5f, qualifiers = "w360dp-h700dp-xhdpi") fun fourTonesCramped() = tones("four-tones-cramped", "y4", "開", settings = Settings(fourTones = true), language = Interface.Traditional)
     private fun right(id: String, character: String) = ToneQuestion.of(card(id)).first { it.character == character }.tone
 
     @Test fun done() = study("done", null, false)

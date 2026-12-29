@@ -10,30 +10,46 @@ data class ToneQuestion(
     val character: String,
     /** The Jyutping, with the tone. */
     val reading: String,
+    /** Takes tones that many speakers no longer tell apart for one. */
+    val four: Boolean = false,
 ) {
-    /** Progress belongs to the character and its reading, so that it comes back in other sentences. */
-    val key get() = "$PREFIX$character-$reading"
+    /**
+     * Progress belongs to the character and its reading, so that it comes back in other sentences. Telling four tones apart has its own, as it
+     * does not show that you know all six.
+     */
+    val key get() = if (four) "${PREFIX}4-$character-$reading" else "$PREFIX$character-$reading"
     val tone get() = reading.last().digitToInt()
+
+    /** What to choose from, each with its tones. */
+    val choices get() = if (four) FOUR else SIX
+
+    /** Whether choosing [tone] is right. */
+    fun accepts(tone: Int) = choices.any { tone in it && this.tone in it }
 
     /** The reading with [tone] in place of its own. */
     fun option(tone: Int, yale: Boolean) = Romanization.show(reading.dropLast(1) + tone, yale)
+
+    /** The same for each of the tones of one of the [choices]. */
+    fun options(tones: List<Int>, yale: Boolean) = tones.joinToString(" / ") { option(it, yale) }
 
     /** The reading with its tone left open. */
     fun open(yale: Boolean) = Romanization.toneless(reading, yale) + "?"
 
     companion object {
         private const val PREFIX = "tone-"
+        private val SIX = (1..6).map(::listOf)
+        private val FOUR = listOf(listOf(1), listOf(2, 5), listOf(3, 6), listOf(4))
         private val READING = Regex("[a-z]+[1-6]")
 
         /** Whether a [Review] or an [Answer] with this key is about a tone and not about a card. */
         fun isTone(key: String) = key.startsWith(PREFIX)
 
         /** What [card] can ask for. A character that is there twice would give itself away. */
-        fun of(card: Card): List<ToneQuestion> {
+        fun of(card: Card, four: Boolean = false): List<ToneQuestion> {
             val syllables = Romanization.align(card.cantonese, card.jyutping, yale = false).orEmpty()
             return syllables.mapIndexedNotNull { i, (text, reading) ->
                 val asks = Romanization.isHan(text[0]) && READING.matches(reading) && syllables.count { it.text == text } == 1
-                if (asks) ToneQuestion(card, i, text, reading) else null
+                if (asks) ToneQuestion(card, i, text, reading, four) else null
             }
         }
     }
@@ -61,7 +77,7 @@ data class TonePractice(
     val right: Int = 0,
     val total: Int = 0,
 ) {
-    val knew get() = picked != null && picked == question?.tone
+    val knew get() = picked != null && question?.accepts(picked) == true
 
     /** What to store, once a tone is chosen. */
     val review: Review? get() = question?.takeIf { picked != null }?.let { reviews[it.key] }
@@ -69,7 +85,7 @@ data class TonePractice(
     /** Grades by itself. Only the first [tone] chosen counts. */
     fun pick(tone: Int): TonePractice {
         if (question == null || picked != null) return this
-        val knew = tone == question.tone
+        val knew = question.accepts(tone)
         val review = Session.grade(question.key, Lang.Cantonese, reviews[question.key], day, knew)
         return copy(picked = tone, reviews = reviews + (question.key to review), right = if (knew) right + 1 else right, total = total + 1)
     }
@@ -97,7 +113,7 @@ data class TonePractice(
         fun start(cards: List<Card>, reviews: Collection<Review>, settings: Settings, day: Long, random: Random = Random.Default): TonePractice {
             val order = roadOrder(cards.filter(settings::studies), reviews.mapTo(HashSet()) { it.cardKey }, random)
             val known = reviews.filter { ToneQuestion.isTone(it.cardKey) }.associateBy { it.cardKey }
-            return TonePractice(order.flatMap(ToneQuestion::of), day, known).next(random)
+            return TonePractice(order.flatMap { ToneQuestion.of(it, settings.fourTones) }, day, known).next(random)
         }
     }
 }

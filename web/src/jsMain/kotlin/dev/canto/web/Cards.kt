@@ -173,32 +173,33 @@ fun Model.tonesPage(): HTMLElement {
     return div("screen", bar(node("h1", "grow", strings.tones(settings.topic)), score), practice?.let { toneAsked(it) })
 }
 
-/** The sentence with a tone left out, and the six to choose from. */
+/** The sentence with a tone left out, and what to choose from. */
 private fun Model.toneAsked(practice: TonePractice): List<HTMLElement> {
     val question = practice.question ?: return emptyList()
     val picked = practice.picked
     val says = when {
         picked == null -> strings.whichTone(question.character)
-        practice.knew -> strings.right
-        else -> strings.itsTone(question.option(question.tone, settings.yale), question.tone)
+        !practice.knew -> strings.itsTone(question.option(question.tone, settings.yale), question.tone)
+        question.four -> strings.rightTone(question.option(question.tone, settings.yale), question.tone)
+        else -> strings.right
     }
     return listOf(
         panels(question.card, Lang.Cantonese, false, null, practice) { play(question.card, it) },
         div("title says", says) { setAttribute("aria-live", "polite") },
-        div("tones-six", (1..6).map { tone ->
-            val right = picked != null && tone == question.tone
-            val wrong = tone == picked && !right
-            val (from, to) = Contour.all[tone - 1]
-            val line = span("contour t$tone") {
+        div(if (question.four) "choices four" else "choices", question.choices.map { tones ->
+            val right = picked != null && question.tone in tones
+            val wrong = picked in tones && !right
+            val lines = tones.joinToString("") { tone -> Contour.all[tone - 1].let { """<path class="t$tone" stroke="currentColor" d="M5 ${it.from}L35 ${it.to}"/>""" } }
+            val line = span("contour") {
                 setAttribute("aria-hidden", "true")
-                innerHTML = """<svg viewBox="0 0 40 22" width="40" height="22" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M5 ${from}L35 $to"/></svg>"""
+                innerHTML = """<svg viewBox="0 0 40 22" width="40" height="22" stroke-width="4" stroke-linecap="round">$lines</svg>"""
             }
             val mark = if (right) Icon.Tick(22) else if (wrong) Icon.Cross(22) else null
             button(
-                "tone" + if (right) " tick" else if (wrong) " cross" else "", "tone-$tone",
-                line, span("tone-reading", question.option(tone, settings.yale)), span("small", strings.toneNames[tone - 1]), mark,
+                "tone" + if (right) " tick" else if (wrong) " cross" else "", "tone-${tones[0]}",
+                line, span("tone-reading", question.options(tones, settings.yale)), span("small", strings.toneName(tones)), mark,
                 setUp = { if (picked != null) setAttribute("disabled", "") },
-            ) { pickTone(tone) }
+            ) { pickTone(tones[0]) }
         }),
     )
 }

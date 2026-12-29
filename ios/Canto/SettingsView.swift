@@ -86,6 +86,13 @@ struct SettingsView: View {
                 Text("A tone question after every third card")
             }
             VStack(alignment: .leading) {
+                Picker("Tones to Tell Apart", selection: binding(\.fourTones) { $0.with(fourTones: $1) }) {
+                    Text(verbatim: "4").tag(true)
+                    Text(verbatim: "6").tag(false)
+                }
+                Text("With 4, tones 2 and 5 count as one, and so do 3 and 6").font(.footnote).foregroundStyle(.secondary)
+            }
+            VStack(alignment: .leading) {
                 LabeledContent("Show Right or Wrong for") { Text("\(app.settings.toneSeconds, format: .number.precision(.fractionLength(0...1))) s") }
                     .accessibilityHidden(true)
                 Slider(

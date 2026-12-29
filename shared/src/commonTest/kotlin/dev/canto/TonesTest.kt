@@ -66,6 +66,36 @@ class TonesTest {
     }
 
     @Test
+    fun takesMergedTonesForOne() {
+        fun ask(id: String, character: String, four: Boolean) = cards.single { it.key == id }.let { ToneQuestion.of(it, four).first { q -> q.character == character } }
+        fun accepted(question: ToneQuestion) = (1..6).filter(question::accepts)
+        // 幾2 耐6 冇5 飲2 茶4 呢1, and 笑 has tone 3.
+        val by = listOf("幾" to listOf(2, 5), "耐" to listOf(3, 6), "冇" to listOf(2, 5), "茶" to listOf(4), "呢" to listOf(1))
+        for ((character, tones) in by) {
+            assertEquals(tones, accepted(ask("tea", character, four = true)))
+            assertEquals(listOf(ask("tea", character, four = false).tone), accepted(ask("tea", character, four = false)))
+        }
+        assertEquals(listOf(3, 6), accepted(ask("joke", "笑", four = true)))
+        assertEquals("mou2 / mou5", ask("tea", "冇", four = true).options(listOf(2, 5), yale = false))
+        // Every tone is there once.
+        for (four in listOf(true, false)) assertEquals((1..6).toList(), ask("tea", "冇", four).choices.flatten().sorted())
+    }
+
+    @Test
+    fun tellingFourApartHasItsOwnProgress() {
+        val four = Settings(fourTones = true)
+        val question = start(settings = four).question!!
+        val review = start(settings = four, cards = listOf(question.card)).let { it.pick(it.question!!.tone) }.review!!
+        assertTrue(ToneQuestion.isTone(review.cardKey) && review.cardKey.startsWith("tone-4-"))
+        // Due only where it was asked.
+        val due = listOf(review("tone-4-下-haa5", due = 100))
+        repeat(20) { assertEquals("下", start(due, four).question?.character) }
+        assertTrue(List(20) { start(due).question!!.key }.toSet().size > 1)
+        assertFalse(Stored().settings.fourTones)
+        assertTrue(Stored.parse(Stored().with(four).toJson()).settings.fourTones)
+    }
+
+    @Test
     fun missedOneComesBackAfterOthers() {
         var practice = start()
         val missed = practice.question!!

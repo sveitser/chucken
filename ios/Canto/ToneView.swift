@@ -28,7 +28,7 @@ struct ToneView: View {
     }
 }
 
-/// The sentence with a tone left out, and the six to choose from.
+/// The sentence with a tone left out, and what to choose from.
 struct ToneAsked: View {
     let practice: TonePractice
 
@@ -53,9 +53,9 @@ struct ToneAsked: View {
                     }
                     .font(.title3.bold()).padding(.horizontal, 8)
                     Grid(horizontalSpacing: 8, verticalSpacing: 8) {
-                        ForEach([Int32(1), 4], id: \.self) { first in
-                            GridRow { ForEach(first..<first + 3, id: \.self) { option($0, question) } }
-                        }
+                        let choices = question.choices.map { $0.map(\.int32Value) }
+                        GridRow { ForEach(choices.prefix(choices.count / 2), id: \.self) { option($0, question) } }
+                        GridRow { ForEach(choices.suffix(choices.count / 2), id: \.self) { option($0, question) } }
                     }
                 }
                 .padding([.horizontal, .bottom])
@@ -69,23 +69,28 @@ struct ToneAsked: View {
 
     private func says(_ question: ToneQuestion) -> Text {
         if practice.picked == nil { return asks(question) }
-        if practice.knew { return Text("Right") }
-        return Text("It’s \(question.option(tone: question.tone, yale: app.settings.yale)), \(name(question.tone))")
+        if practice.knew && !question.four { return Text("Right") }
+        let reading = question.option(tone: question.tone, yale: app.settings.yale)
+        return practice.knew ? Text("Right, \(reading), \(name([question.tone]))") : Text("It’s \(reading), \(name([question.tone]))")
     }
 
-    private func option(_ tone: Int32, _ question: ToneQuestion) -> some View {
+    private func option(_ tones: [Int32], _ question: ToneQuestion) -> some View {
         let settings = app.settings
         let told = practice.picked != nil
-        let right = told && tone == question.tone
-        let wrong = practice.picked?.int32Value == tone && !right
+        let right = told && tones.contains(question.tone)
+        let wrong = !right && practice.picked.map { tones.contains($0.int32Value) } ?? false
         let ground = right ? settings.look.tick.opacity(0.3) : wrong ? settings.look.cross.opacity(0.25) : settings.look.row ?? Color(.secondarySystemBackground)
-        return Button { app.study.pick(tone) } label: {
+        return Button { app.study.pick(tones[0]) } label: {
             VStack(spacing: 2) {
-                ContourLine(contour: Contour.companion.all[Int(tone) - 1])
-                    .stroke(settings.toneColors && !right && !wrong ? settings.look.tones[Int(tone)] : .primary, style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                    .frame(width: 40, height: 22)
-                Text(question.option(tone: tone, yale: settings.yale)).font(.title3.bold())
-                Text(name(tone)).font(.subheadline)
+                ZStack {
+                    ForEach(tones, id: \.self) { tone in
+                        ContourLine(contour: Contour.companion.all[Int(tone) - 1])
+                            .stroke(settings.toneColors && !right && !wrong ? settings.look.tones[Int(tone)] : .primary, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                    }
+                }
+                .frame(width: 40, height: 22)
+                Text(question.options(tones: tones.map { KotlinInt(int: $0) }, yale: settings.yale)).font(.title3.bold())
+                Text(name(tones)).font(.subheadline)
             }
             .lineLimit(1)
             .minimumScaleFactor(0.6)
@@ -100,16 +105,18 @@ struct ToneAsked: View {
         .buttonStyle(.plain)
         .opacity(told && !right && !wrong ? 0.4 : 1)
         .allowsHitTesting(!told)
-        .accessibilityIdentifier("tone-\(tone)")
+        .accessibilityIdentifier("tone-\(tones[0])")
     }
 
-    private func name(_ tone: Int32) -> String {
-        switch tone {
-        case 1: String(localized: "high")
-        case 2: String(localized: "rising")
-        case 3: String(localized: "mid")
-        case 4: String(localized: "falling")
-        case 5: String(localized: "low rising")
+    private func name(_ tones: [Int32]) -> String {
+        switch tones {
+        case [2, 5]: String(localized: "rising")
+        case [3, 6]: String(localized: "level")
+        case [1]: String(localized: "high")
+        case [2]: String(localized: "rising")
+        case [3]: String(localized: "mid")
+        case [4]: String(localized: "falling")
+        case [5]: String(localized: "low rising")
         default: String(localized: "low")
         }
     }

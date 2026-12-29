@@ -146,14 +146,15 @@ dialog::backdrop { background: #0006 }
 .asked.told { background: #ffffff8c; box-shadow: 0 0 0 .25rem #ffffff8c }
 .dark .asked.told { background: #00000059; box-shadow: 0 0 0 .25rem #00000059 }
 .says { padding-inline: .5rem }
-.tones-six { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem }
+.choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem }
+.choices.four { grid-template-columns: repeat(2, 1fr) }
 .tone { position: relative; min-height: 5.75rem; border-radius: 1.5rem; background: var(--highest); display: flex; flex-direction: column; align-items: center; justify-content: center }
 .tone:disabled { opacity: .4 }
 .tone.tick, .tone.cross { opacity: 1 }
 .tone.tick { background: var(--tick-panel) }
 .tone.cross { background: var(--cross-panel) }
 .tone > .icon { position: absolute; top: .5rem; right: .6rem }
-.tone.tick .contour, .tone.cross .contour { color: inherit }
+.tone.tick .contour path, .tone.cross .contour path { color: inherit }
 .contour { height: 22px }
 .tone-reading { font-size: 1.35rem; font-weight: 600; line-height: 1.25 }
 .ends { width: 100% }

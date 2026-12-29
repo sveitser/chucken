@@ -130,6 +130,7 @@ fun SettingsScreen(
                 Choice(strings.newPerDay, listOf(5, 10, 20), settings.newPerDay, Int::toString) { v -> onChange { it.copy(newPerDay = v) } }
                 SoundAfter(settings, onChange)
                 SwitchRow(strings.mixTones, settings.mixTones, strings.mixTonesDetail) { v -> onChange { it.copy(mixTones = v) } }
+                Choice(strings.fourTones, listOf(true, false), settings.fourTones, { if (it) "4" else "6" }, detail = strings.fourTonesDetail) { v -> onChange { it.copy(fourTones = v) } }
                 ToneTime(settings, onChange)
                 LinkRow(strings.allCards, onCards)
             }
@@ -357,8 +358,9 @@ internal fun <T> Choice(
     selected: T,
     label: (T) -> String,
     style: (T) -> TextStyle = { TextStyle.Default },
+    detail: String? = null,
     onSelect: (T) -> Unit,
-) = Options(title, options, { it == selected }, label, style, onSelect)
+) = Options(title, options, { it == selected }, label, style, detail, onSelect)
 
 /** A connected button group: every option visible, one tap to change. */
 @Composable
@@ -368,6 +370,7 @@ internal fun <T> Options(
     selected: (T) -> Boolean,
     label: (T) -> String,
     style: (T) -> TextStyle = { TextStyle.Default },
+    detail: String? = null,
     onSelect: (T) -> Unit,
 ) {
     Row(
@@ -375,7 +378,10 @@ internal fun <T> Options(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Column(Modifier.weight(1f).padding(vertical = if (detail == null) 0.dp else 8.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
             options.forEachIndexed { i, option ->
                 ToggleButton(

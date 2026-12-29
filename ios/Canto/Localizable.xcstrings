@@ -1419,6 +1419,22 @@
         }
       }
     },
+    "level" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中低平"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中低平"
+          }
+        }
+      }
+    },
     "Look Up Words" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2286,6 +2302,22 @@
         }
       }
     },
+    "Right, %@, %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对，%1$@，%2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "對，%1$@，%2$@"
+          }
+        }
+      }
+    },
     "rising" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2958,6 +2990,22 @@
         }
       }
     },
+    "Tones to Tell Apart" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "区分几个声调"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "區分幾個聲調"
+          }
+        }
+      }
+    },
     "Topic" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3066,6 +3114,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "「%@」是第幾聲？"
+          }
+        }
+      }
+    },
+    "With 4, tones 2 and 5 count as one, and so do 3 and 6" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选 4 时，第 2、5 声算同一声，第 3、6 声也是"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選 4 時，第 2、5 聲算同一聲，第 3、6 聲也是"
           }
         }
       }

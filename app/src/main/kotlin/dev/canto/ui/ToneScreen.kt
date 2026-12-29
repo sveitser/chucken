@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.canto.Card
@@ -69,7 +70,7 @@ fun ToneScreen(
     }
 }
 
-/** The sentence with a tone left out, and the six to choose from. */
+/** The sentence with a tone left out, and what to choose from. */
 @Composable
 internal fun ToneAsked(
     practice: TonePractice,
@@ -95,18 +96,19 @@ internal fun ToneAsked(
             Text(
                 when {
                     practice.picked == null -> asks
-                    practice.knew -> strings.right
-                    else -> strings.itsTone(question.option(question.tone, settings.yale), question.tone)
+                    !practice.knew -> strings.itsTone(question.option(question.tone, settings.yale), question.tone)
+                    question.four -> strings.rightTone(question.option(question.tone, settings.yale), question.tone)
+                    else -> strings.right
                 },
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.titleLarge,
             )
         }
         Column(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp)) {
-            for (row in (1..6).chunked(3)) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-                for (tone in row) Option(practice, tone, question.option(tone, settings.yale), settings.toneColors, Modifier.weight(1f)) {
-                    haptics.performHapticFeedback(if (tone == question.tone) HapticFeedbackType.Confirm else HapticFeedbackType.Reject)
-                    onPick(tone)
+            for (row in question.choices.chunked(question.choices.size / 2)) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+                for (tones in row) Option(practice, tones, question.options(tones, settings.yale), settings.toneColors, Modifier.weight(1f)) {
+                    haptics.performHapticFeedback(if (question.accepts(tones[0])) HapticFeedbackType.Confirm else HapticFeedbackType.Reject)
+                    onPick(tones[0])
                 }
             }
         }
@@ -114,17 +116,17 @@ internal fun ToneAsked(
 }
 
 @Composable
-private fun Option(practice: TonePractice, tone: Int, reading: String, colored: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun Option(practice: TonePractice, tones: List<Int>, reading: String, colored: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val told = practice.picked != null
-    val right = told && tone == practice.question?.tone
-    val wrong = tone == practice.picked && !right
+    val right = told && practice.question?.tone in tones
+    val wrong = practice.picked in tones && !right
     val (ground, ink) = when {
         right -> scheme.secondaryContainer to scheme.onSecondaryContainer
         wrong -> scheme.errorContainer to scheme.onErrorContainer
         else -> scheme.surfaceContainerHighest to scheme.onSurface
     }
-    val line = toneColors.of(Lang.Cantonese, tone).takeIf { colored && !right && !wrong } ?: ink
+    val lines = tones.map { Contour.all[it - 1] to (toneColors.of(Lang.Cantonese, it).takeIf { colored && !right && !wrong } ?: ink) }
     Surface(
         onClick, modifier.alpha(if (told && !right && !wrong) 0.4f else 1f), enabled = !told,
         shape = RoundedCornerShape(24.dp), color = ground, contentColor = ink,
@@ -132,11 +134,10 @@ private fun Option(practice: TonePractice, tone: Int, reading: String, colored: 
         Box(Modifier.heightIn(min = 92.dp), Alignment.Center) {
             Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Canvas(Modifier.size(40.dp, 22.dp)) {
-                    val (from, to) = Contour.all[tone - 1]
-                    drawLine(line, Offset(5.dp.toPx(), from.dp.toPx()), Offset(35.dp.toPx(), to.dp.toPx()), 4.dp.toPx(), StrokeCap.Round)
+                    for ((contour, line) in lines) drawLine(line, Offset(5.dp.toPx(), contour.from.dp.toPx()), Offset(35.dp.toPx(), contour.to.dp.toPx()), 4.dp.toPx(), StrokeCap.Round)
                 }
-                Text(reading, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                Text(strings.toneNames[tone - 1], style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                Text(reading, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = tones.size)
+                Text(strings.toneName(tones), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
             }
             if (right || wrong) {
                 Icon(if (right) Icons.Tick else Icons.Cross, if (right) strings.right else strings.wrong, Modifier.align(Alignment.TopEnd).padding(8.dp).size(22.dp))

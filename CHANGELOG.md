@@ -1,6 +1,6 @@
 # Changelog
 
-## Next
+## 1.21.0
 
 - Tones made easier, if you want: choose in the settings to tell only 4 apart. Tones 2 and 5 are then one button, and so are 3 and 6, as many speakers say them alike. The answer still says which one it was.
 

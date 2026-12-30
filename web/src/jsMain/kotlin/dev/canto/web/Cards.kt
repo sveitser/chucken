@@ -15,8 +15,8 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import org.w3c.dom.HTMLElement
 
-fun Model.bar(title: Any?, vararg actions: Any?) = node(
-    "header", "", button("round", "back", Icon.Back(), label = strings.back) { go("") }, title, *actions,
+fun Model.bar(title: Any?, vararg actions: Any?, back: String = "") = node(
+    "header", "", button("round", "back", Icon.Back(), label = strings.back) { go(back) }, title, *actions,
 )
 
 fun Model.studyPage(): HTMLElement {
@@ -180,6 +180,13 @@ fun Model.tonesPage(): HTMLElement {
     return div("screen", bar(node("h1", "grow", title), score), modes, practice?.let { toneAsked(it) })
 }
 
+/** How the pitch of tones goes, each in its colour. */
+fun contours(tones: List<Int>) = span("contour") {
+    val lines = tones.joinToString("") { tone -> Contour.all[tone - 1].let { """<path class="t$tone" stroke="currentColor" d="M5 ${it.from}L35 ${it.to}"/>""" } }
+    setAttribute("aria-hidden", "true")
+    innerHTML = """<svg viewBox="0 0 40 22" width="40" height="22" stroke-width="4" stroke-linecap="round">$lines</svg>"""
+}
+
 /** The sentence with a tone left out, and what to choose from. */
 private fun Model.toneAsked(practice: TonePractice): List<HTMLElement> {
     practice.hello?.let { return meetVoice(it) }
@@ -199,15 +206,10 @@ private fun Model.toneAsked(practice: TonePractice): List<HTMLElement> {
         div(if (question.four) "choices four" else "choices", question.choices.map { tones ->
             val right = picked != null && question.tone in tones
             val wrong = picked in tones && !right
-            val lines = tones.joinToString("") { tone -> Contour.all[tone - 1].let { """<path class="t$tone" stroke="currentColor" d="M5 ${it.from}L35 ${it.to}"/>""" } }
-            val line = span("contour") {
-                setAttribute("aria-hidden", "true")
-                innerHTML = """<svg viewBox="0 0 40 22" width="40" height="22" stroke-width="4" stroke-linecap="round">$lines</svg>"""
-            }
             val mark = if (right) Icon.Tick(22) else if (wrong) Icon.Cross(22) else null
             button(
                 "tone" + if (right) " tick" else if (wrong) " cross" else "", "tone-${tones[0]}",
-                line, span("tone-reading", question.options(tones, settings.yale)), span("small", strings.toneName(tones)), mark,
+                contours(tones), span("tone-reading", question.options(tones, settings.yale)), span("small", strings.toneName(tones)), mark,
                 setUp = { if (picked != null) setAttribute("disabled", "") },
             ) { pickTone(tones[0]) }
         }),

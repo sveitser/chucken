@@ -104,7 +104,7 @@ struct ToneAsked: View {
         if practice.picked == nil { return asks(question) }
         if practice.knew && !question.four { return Text("Right") }
         let reading = question.option(tone: question.tone, yale: app.settings.yale)
-        return practice.knew ? Text("Right, \(reading), \(name([question.tone]))") : Text("It’s \(reading), \(name([question.tone]))")
+        return practice.knew ? Text("Right, \(reading), \(toneName([question.tone]))") : Text("It’s \(reading), \(toneName([question.tone]))")
     }
 
     private func option(_ tones: [Int32], _ question: ToneQuestion) -> some View {
@@ -115,15 +115,9 @@ struct ToneAsked: View {
         let ground = right ? settings.look.tick.opacity(0.3) : wrong ? settings.look.cross.opacity(0.25) : settings.look.row ?? Color(.secondarySystemBackground)
         return Button { app.study.pick(tones[0]) } label: {
             VStack(spacing: 2) {
-                ZStack {
-                    ForEach(tones, id: \.self) { tone in
-                        ContourLine(contour: Contour.companion.all[Int(tone) - 1])
-                            .stroke(settings.toneColors && !right && !wrong ? settings.look.tones[Int(tone)] : .primary, style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                    }
-                }
-                .frame(width: 40, height: 22)
+                Contours(tones: tones, colored: settings.toneColors && !right && !wrong)
                 Text(question.options(tones: tones.map { KotlinInt(int: $0) }, yale: settings.yale)).font(.title3.bold())
-                Text(name(tones)).font(.subheadline)
+                Text(toneName(tones)).font(.subheadline)
             }
             .lineLimit(1)
             .minimumScaleFactor(0.6)
@@ -140,22 +134,41 @@ struct ToneAsked: View {
         .allowsHitTesting(!told)
         .accessibilityIdentifier("tone-\(tones[0])")
     }
+}
 
-    private func name(_ tones: [Int32]) -> String {
-        switch tones {
-        case [2, 5]: String(localized: "rising")
-        case [3, 6]: String(localized: "level")
-        case [1]: String(localized: "high")
-        case [2]: String(localized: "rising")
-        case [3]: String(localized: "mid")
-        case [4]: String(localized: "falling")
-        case [5]: String(localized: "low rising")
-        default: String(localized: "low")
-        }
+/// Of tones that are one button.
+func toneName(_ tones: [Int32]) -> String {
+    switch tones {
+    case [2, 5]: String(localized: "rising")
+    case [3, 6]: String(localized: "level")
+    case [1]: String(localized: "high")
+    case [2]: String(localized: "rising")
+    case [3]: String(localized: "mid")
+    case [4]: String(localized: "falling")
+    case [5]: String(localized: "low rising")
+    default: String(localized: "low")
     }
 }
 
-/// How the pitch of a tone goes.
+/// How the pitch of tones goes, each in its colour.
+struct Contours: View {
+    let tones: [Int32]
+    let colored: Bool
+
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        ZStack {
+            ForEach(tones, id: \.self) { tone in
+                ContourLine(contour: Contour.companion.all[Int(tone) - 1])
+                    .stroke(colored ? app.settings.look.tones[Int(tone)] : .primary, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+            }
+        }
+        .frame(width: 40, height: 22)
+        .accessibilityHidden(true)
+    }
+}
+
 private struct ContourLine: Shape {
     let contour: Contour
 

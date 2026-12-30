@@ -222,6 +222,22 @@ interface Strings {
     fun growth(from: Int, since: String, to: Int): String
     val growthLater: String
     val answersADay: String
+
+    // Tone stats
+    fun ofLast(count: Int): String
+    /** How it was before. */
+    fun percentOn(percent: Int, day: String): String
+    fun guessing(percent: Int): String
+    val eachTone: String
+    /** A page about one tone. */
+    fun toneTitle(tone: Int): String
+    val rightOverTime: String
+    /** What was chosen for [tone] in one of the two ways to practise. */
+    fun pickedFor(tone: Int, listening: Boolean): String
+    val pickedLater: String
+    val tonesLater: String
+    /** The graph, for a screen reader. */
+    fun percents(from: Int, since: String, to: Int): String
     fun answers(count: Int): String
     fun day(month: Int, day: Int): String
     val today: String
@@ -489,6 +505,16 @@ private object EnglishStrings : Strings {
     override fun growth(from: Int, since: String, to: Int) = "From $from words on $since to $to today"
     override val growthLater = "Once you have studied on two days, a graph shows how it grows."
     override val answersADay = "Answers a day"
+    override fun ofLast(count: Int) = "of the last $count"
+    override fun percentOn(percent: Int, day: String) = "$percent% on $day"
+    override fun guessing(percent: Int) = "just guessing, $percent%"
+    override val eachTone = "Each tone"
+    override fun toneTitle(tone: Int) = "Tone $tone, ${toneNames[tone - 1]}"
+    override val rightOverTime = "Right answers over time"
+    override fun pickedFor(tone: Int, listening: Boolean) = if (listening) "Sounds: what you chose for tone $tone" else "Sentences: what you chose for tone $tone"
+    override val pickedLater = "This fills up as you practise from now on."
+    override val tonesLater = "Shows after a few answers."
+    override fun percents(from: Int, since: String, to: Int) = "From $from percent right on $since to $to percent today"
     override fun answers(count: Int) = count(count, "answer")
     override fun day(month: Int, day: Int) = "$day ${"JanFebMarAprMayJunJulAugSepOctNovDec".substring(month * 3 - 3, month * 3)}"
     override val today = "Today"
@@ -752,6 +778,16 @@ private object SimplifiedStrings : Strings {
     override fun growth(from: Int, since: String, to: Int) = "从 $since 的 $from 个词到今天的 $to 个词"
     override val growthLater = "学习满两天后，这里会显示增长的图表。"
     override val answersADay = "每天作答"
+    override fun ofLast(count: Int) = "最近 $count 题"
+    override fun percentOn(percent: Int, day: String) = "$day：$percent%"
+    override fun guessing(percent: Int) = "乱猜 $percent%"
+    override val eachTone = "每个声调"
+    override fun toneTitle(tone: Int) = "第 $tone 声，${toneNames[tone - 1]}"
+    override val rightOverTime = "答对的比例"
+    override fun pickedFor(tone: Int, listening: Boolean) = if (listening) "单音：第 $tone 声你选了什么" else "句子：第 $tone 声你选了什么"
+    override val pickedLater = "从现在起，练习后这里会有数据。"
+    override val tonesLater = "多答几题后显示。"
+    override fun percents(from: Int, since: String, to: Int) = "从${since}答对 $from% 到今天 $to%"
     override fun answers(count: Int) = "$count 次"
     override fun day(month: Int, day: Int) = "${month}月${day}日"
     override val today = "今天"
@@ -1015,6 +1051,16 @@ private object TraditionalStrings : Strings {
     override fun growth(from: Int, since: String, to: Int) = "從 $since 的 $from 個詞到今天的 $to 個詞"
     override val growthLater = "學習滿兩天後，這裡會顯示增長的圖表。"
     override val answersADay = "每天作答"
+    override fun ofLast(count: Int) = "最近 $count 題"
+    override fun percentOn(percent: Int, day: String) = "$day：$percent%"
+    override fun guessing(percent: Int) = "亂猜 $percent%"
+    override val eachTone = "每個聲調"
+    override fun toneTitle(tone: Int) = "第 $tone 聲，${toneNames[tone - 1]}"
+    override val rightOverTime = "答對的比例"
+    override fun pickedFor(tone: Int, listening: Boolean) = if (listening) "單音：第 $tone 聲你選了甚麼" else "句子：第 $tone 聲你選了甚麼"
+    override val pickedLater = "從現在起，練習後這裏會有數據。"
+    override val tonesLater = "多答幾題後顯示。"
+    override fun percents(from: Int, since: String, to: Int) = "從${since}答對 $from% 到今天 $to%"
     override fun answers(count: Int) = "$count 次"
     override fun day(month: Int, day: Int) = "${month}月${day}日"
     override val today = "今天"

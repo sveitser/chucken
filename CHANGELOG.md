@@ -1,5 +1,9 @@
 # Changelog
 
+## Next
+
+- Stats for tones, on the stats page: how many of your last answers were right, next to what guessing would give, and how that changed. For each tone too, and for sounds and sentences apart. Tap a tone to see what you take it for, which is kept from now on.
+
 ## 1.22.0
 
 - Tones for beginners: choose "Sounds" at the top of the tones page to hear single syllables, cut out of real speech, and choose from four tones. All 96 are by the same voice, which first says something for you to get used to. After you choose, the words around it show. This needs some more recordings, which the home page offers to download.

@@ -10,6 +10,7 @@ struct StatsView: View {
                 if let stats = app.stats {
                     Group {
                         Section("Estimated Vocabulary") { Vocabulary(stats: stats) }
+                        Section { NavigationLink("Tones") { ToneStatsView() }.accessibilityIdentifier("tone-stats") }
                         Section("Answers a Day") { Days(days: stats.days) }
                         Section { figures(stats) }
                     }

@@ -72,6 +72,8 @@ private fun draw() {
             "tones" -> model.tonesPage()
             "topics" -> model.topicsPage()
             "stats" -> model.statsPage()
+            "stats-tones" -> model.toneStatsPage()
+            in TONE_PAGES -> model.oneTonePage(TONE_PAGES.indexOf(place) + 1)
             "settings" -> model.settingsPage()
             else -> model.homePage()
         },

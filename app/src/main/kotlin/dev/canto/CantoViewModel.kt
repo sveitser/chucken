@@ -273,7 +273,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun refreshStats() = withContext(Dispatchers.Default) {
         val (reviews, answers) = progress.reviews() to progress.answers()
         val cards = allCards.first { it.isNotEmpty() }
-        _stats.value = Stats.of(cards, reviews, answers, frequency, studyDay(), (settings.value ?: Settings()).soundAfter)
+        _stats.value = Stats.of(cards, reviews, answers, frequency, studyDay(), (settings.value ?: Settings()).soundAfter, recordings.allSnippets)
     }
 
     private fun heardOn(card: Card) =

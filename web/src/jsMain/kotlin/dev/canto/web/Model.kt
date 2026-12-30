@@ -214,7 +214,16 @@ class Model private constructor(
 
     suspend fun words(card: Card): List<Word> = dictionary.await().words(card)
 
-    fun stats() = Stats.of(cards, saved.reviews, saved.answers, frequency, today(), settings.soundAfter)
+    /** Which way to practise the page about tones shows. Null until chosen there. */
+    var toneStatsOf: Boolean? = null
+        private set
+
+    fun showToneStats(listening: Boolean) {
+        toneStatsOf = listening
+        onChange()
+    }
+
+    fun stats() = Stats.of(cards, saved.reviews, saved.answers, frequency, today(), settings.soundAfter, sounds.snippets)
 
     companion object {
         private const val SAVED = "chucken"

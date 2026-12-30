@@ -17,7 +17,9 @@ import dev.canto.ui.WordList
 import dev.canto.ui.SettingsScreen
 import dev.canto.ui.StatsScreen
 import dev.canto.ui.StudyScreen
+import dev.canto.ui.OneToneScreen
 import dev.canto.ui.ToneScreen
+import dev.canto.ui.ToneStatsScreen
 import dev.canto.ui.TopicsScreen
 import java.io.File
 import org.junit.Test
@@ -187,6 +189,22 @@ class ScreenshotTest {
     @Test fun englishFirst() = study("english-first", card("y4"), false, Settings(mandarin = false, front = Lang.Mandarin))
     @Test fun statsFirstDay() = shoot("stats-first-day") { StatsScreen(stats.copy(words = 12, speech = 0.11, growth = stats.growth.takeLast(1)), {}) }
     @Test fun stats() = shoot("stats") { StatsScreen(stats, {}) }
+    private fun trend(from: Int, to: Int, days: Int = 14, count: Int = 30) = Trend(List(days) { i -> 20_800L + 4 * (i + 14 - days) to from + (to - from) * i / (days - 1) + if (i == days - 1) 0 else i % 3 * 3 - 3 }, count)
+    private val toneStats = ToneStats(
+        Hearing(trend(41, 72, count = 100), listOf(trend(62, 93), trend(48, 78), trend(33, 57), trend(55, 85), Trend(), trend(35, 50)), 25, listOf(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), listOf(Picked(listOf(3, 6), 50, true), Picked(listOf(4), 40, false), Picked(listOf(2, 5), 10, false)))),
+        Hearing(trend(22, 48, count = 100), listOf(trend(40, 71), trend(30, 52), trend(20, 38), trend(30, 61), trend(15, 33), trend(12, 38, 9)), 17, listOf(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), listOf(Picked(listOf(6), 38, true), Picked(listOf(3), 34, false), Picked(listOf(4), 20, false), Picked(listOf(5), 8, false)))),
+    )
+    private fun toneStats(name: String, stats: ToneStats = toneStats, dark: Boolean = false, language: Interface = Interface.English, settings: Settings = Settings(listening = true)) = shoot(name, dark, language, settings.colors) { ToneStatsScreen(stats, settings, {}, {}) }
+    private fun oneTone(name: String, tone: Int, stats: ToneStats = toneStats, dark: Boolean = false, language: Interface = Interface.English, settings: Settings = Settings()) = shoot(name, dark, language, settings.colors) { OneToneScreen(stats, tone, settings, {}) }
+    @Test fun toneStats() = toneStats("tone-stats")
+    @Test fun toneStatsDark() = toneStats("tone-stats-dark", dark = true, language = Interface.Traditional)
+    @Test fun toneStatsNone() = toneStats("tone-stats-none", ToneStats())
+    @Test fun toneStatsFirstDay() = toneStats("tone-stats-first-day", ToneStats(Hearing(Trend(listOf(20_852L to 40), 10), List(6) { if (it == 1) Trend(listOf(20_852L to 60), 5) else Trend() }, 25)), settings = Settings(listening = true, toneColors = false, colors = ColorTheme.Gruvbox))
+    @Test fun oneTone() = oneTone("one-tone", 6)
+    @Test fun oneToneDark() = oneTone("one-tone-dark", 6, dark = true)
+    @Test fun oneToneSounds() = oneTone("one-tone-later", 5, language = Interface.Simplified)
+    @Test @Config(fontScale = 1.5f, qualifiers = "w360dp-h1500dp-xhdpi") fun oneToneCramped() = oneTone("one-tone-cramped", 6, settings = Settings(colors = ColorTheme.Solarized))
+    @Test @Config(fontScale = 1.5f, qualifiers = "w360dp-h1500dp-xhdpi") fun toneStatsCramped() = toneStats("tone-stats-cramped")
     @Test fun statsDark() = shoot("stats-dark", dark = true) { StatsScreen(stats, {}) }
     private val dictionary = Dictionary(File("src/main/assets/${Dictionary.ASSET}").readBytes(), File("src/main/assets/frequency.tsv").useLines { Frequency.parse(it) })
     private fun words(name: String, id: String, at: Int, dark: Boolean = false, settings: Settings = Settings()) = shoot(name, dark) {

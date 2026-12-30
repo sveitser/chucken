@@ -51,6 +51,8 @@ class Recordings(
     /** [settings] with recordings, if [card] is nothing without. */
     fun settings(card: Card, settings: Settings) = if (sounds.onlyRecorded(card.key)) settings.copy(recordings = true) else settings
 
+    val allSnippets get() = sounds.snippets
+
     /** The syllables that are on the phone. */
     val snippets get() = state.value.have.let { have -> sounds.snippets.filter { it.phrase.key in have } }
 

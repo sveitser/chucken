@@ -51,6 +51,7 @@ data class Stats(
     val days: List<DayStats>,
     /** Day and [words] since the first answer, today last. Long times are thinned out. */
     val growth: List<Pair<Long, Int>> = emptyList(),
+    val tones: ToneStats = ToneStats(),
 ) {
     companion object {
         private const val SOLID_DAYS = 21.0
@@ -62,7 +63,9 @@ data class Stats(
         /** Longer than this on one card is time away from it. */
         const val LONGEST_LOOK = 60_000L
 
-        fun of(cards: List<Card>, reviews: List<Review>, answers: List<Answer>, frequency: Frequency, today: Long, soundAfter: Int = Settings.NEVER): Stats {
+        fun of(
+            cards: List<Card>, reviews: List<Review>, answers: List<Answer>, frequency: Frequency, today: Long, soundAfter: Int = Settings.NEVER, snippets: List<Snippet> = emptyList(),
+        ): Stats {
             val fading = Fading(soundAfter, answers)
             // Reviews of cards that have left the deck are kept, but only count as time and answers.
             val keys = cards.mapTo(HashSet()) { it.key }
@@ -93,6 +96,7 @@ data class Stats(
                 ticks = kept.count { it.knew },
                 days = (today - DAYS + 1..today).map { DayStats(it, counts[it] ?: 0, millis[it] ?: 0) },
                 growth = growth(kept.filter { it.cardKey in words }, words, today) + (today to count),
+                tones = ToneStats.of(answers, snippets, today),
             )
         }
 

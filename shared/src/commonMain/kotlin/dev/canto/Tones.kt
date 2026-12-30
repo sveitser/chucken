@@ -40,6 +40,9 @@ data class ToneQuestion(
     /** The reading with its tone left open. */
     fun open(yale: Boolean) = Romanization.toneless(reading, yale) + "?"
 
+    /** What a question was about, as far as its [key] tells. */
+    data class Asked(val tone: Int, val choices: List<List<Int>>, val heard: Boolean)
+
     companion object {
         private const val PREFIX = "tone-"
         private val SIX = (1..6).map(::listOf)
@@ -48,6 +51,13 @@ data class ToneQuestion(
 
         /** Whether a [Review] or an [Answer] with this key is about a tone and not about a card. */
         fun isTone(key: String) = key.startsWith(PREFIX)
+
+        /** For the [key] of a question. Null if it is none, or about a sound that is not in [heard] any more. */
+        fun asked(key: String, heard: Map<String, ToneQuestion>): Asked? {
+            heard[key]?.let { return Asked(it.tone, it.choices, true) }
+            if (!isTone(key) || key.startsWith("${PREFIX}heard-")) return null
+            return Asked(key.last().digitToIntOrNull() ?: return null, if (key.startsWith("${PREFIX}4-")) FOUR else SIX, false)
+        }
 
         /** What [card] can ask for. A character that is there twice would give itself away. */
         fun of(card: Card, four: Boolean = false): List<ToneQuestion> {

@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -139,6 +140,12 @@ internal fun ToneAsked(
     }
 }
 
+/** How the pitch of tones goes, each in a colour. */
+@Composable
+internal fun Contours(lines: List<Pair<Contour, Color>>) = Canvas(Modifier.size(40.dp, 22.dp)) {
+    for ((contour, line) in lines) drawLine(line, Offset(5.dp.toPx(), contour.from.dp.toPx()), Offset(35.dp.toPx(), contour.to.dp.toPx()), 4.dp.toPx(), StrokeCap.Round)
+}
+
 @Composable
 private fun Option(practice: TonePractice, tones: List<Int>, reading: String, colored: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
@@ -157,9 +164,7 @@ private fun Option(practice: TonePractice, tones: List<Int>, reading: String, co
     ) {
         Box(Modifier.heightIn(min = 92.dp), Alignment.Center) {
             Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Canvas(Modifier.size(40.dp, 22.dp)) {
-                    for ((contour, line) in lines) drawLine(line, Offset(5.dp.toPx(), contour.from.dp.toPx()), Offset(35.dp.toPx(), contour.to.dp.toPx()), 4.dp.toPx(), StrokeCap.Round)
-                }
+                Contours(lines)
                 Text(reading, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = tones.size)
                 Text(strings.toneName(tones), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
             }

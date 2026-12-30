@@ -216,6 +216,22 @@
         }
       }
     },
+    "%lld%% on %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@：%1$lld%%"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@：%1$lld%%"
+          }
+        }
+      }
+    },
     "A tone question after every third card" : {
       "localizations" : {
         "zh-Hans" : {
@@ -875,6 +891,22 @@
         }
       }
     },
+    "Each Tone" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个声调"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每個聲調"
+          }
+        }
+      }
+    },
     "Eating Out" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1287,6 +1319,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "是 %@，%@"
+          }
+        }
+      }
+    },
+    "just guessing, %lld%%" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "乱猜 %lld%%"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "亂猜 %lld%%"
           }
         }
       }
@@ -1947,6 +1995,22 @@
         }
       }
     },
+    "of the last %lld" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 %lld 题"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 %lld 題"
+          }
+        }
+      }
+    },
     "On the Road" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2334,6 +2398,22 @@
         }
       }
     },
+    "Right Answers Over Time" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "答对的比例"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "答對的比例"
+          }
+        }
+      }
+    },
     "Right, %@, %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2462,6 +2542,22 @@
         }
       }
     },
+    "Sentences: What You Chose for Tone %lld" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "句子：第 %lld 声你选了什么"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "句子：第 %lld 聲你選了甚麼"
+          }
+        }
+      }
+    },
     "Settings" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2574,6 +2670,22 @@
         }
       }
     },
+    "Shows after a few answers." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多答几题后显示。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多答幾題後顯示。"
+          }
+        }
+      }
+    },
     "Simplified characters" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2666,6 +2778,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "單音"
+          }
+        }
+      }
+    },
+    "Sounds: What You Chose for Tone %lld" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单音：第 %lld 声你选了什么"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "單音：第 %lld 聲你選了甚麼"
           }
         }
       }
@@ -2974,6 +3102,22 @@
         }
       }
     },
+    "This fills up as you practise from now on." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从现在起，练习后这里会有数据。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從現在起，練習後這裏會有數據。"
+          }
+        }
+      }
+    },
     "This needs the recordings." : {
       "localizations" : {
         "zh-Hans" : {
@@ -3066,6 +3210,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "明天"
+          }
+        }
+      }
+    },
+    "Tone %lld, %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %1$lld 声，%2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %1$lld 聲，%2$@"
           }
         }
       }

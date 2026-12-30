@@ -59,11 +59,18 @@ data class Answer(
     @SerialName("card") val cardKey: String,
     val front: Lang,
     val knew: Boolean,
-    /** From the card appearing, or the app coming back, to seeing the answer, and to grading. Not capped. */
+    /**
+     * From the card appearing, or the app coming back, to seeing the answer, and to grading. Not capped.
+     * A tone has no answer to see, so since 1.23 the first is the tone that was [picked], as a negative number. A field of its own would get lost
+     * on devices with older versions, and what they send back would count as another answer.
+     */
     val revealMillis: Long,
     val totalMillis: Long,
     /** Times a panel or button was tapped to hear it. */
     val plays: Int,
     /** Taken back. What replaced it is a row of its own. */
     val undone: Boolean = false,
-)
+) {
+    /** The tone that was chosen, or the first of those on the button. Null for cards, and for tones answered before 1.23. */
+    val picked: Int? get() = if (revealMillis < 0 && ToneQuestion.isTone(cardKey)) (-revealMillis).toInt() else null
+}

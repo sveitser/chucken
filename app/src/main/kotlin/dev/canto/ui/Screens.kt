@@ -24,6 +24,8 @@ import kotlinx.serialization.Serializable
 @Serializable data object TopicsRoute : NavKey
 @Serializable data object SettingsRoute : NavKey
 @Serializable data object StatsRoute : NavKey
+@Serializable data object ToneStatsRoute : NavKey
+@Serializable data class OneToneRoute(val tone: Int) : NavKey
 @Serializable data object CardsRoute : NavKey
 /** [id] 0 makes a new card. */
 @Serializable data class EditRoute(val id: Long) : NavKey
@@ -174,7 +176,17 @@ fun Screens(model: CantoViewModel, settings: Settings) {
             entry<StatsRoute> {
                 val stats by model.stats.collectAsStateWithLifecycle()
                 LaunchedEffect(Unit) { model.refreshStats() }
-                StatsScreen(stats, ::back)
+                StatsScreen(stats, ::back, onTones = { open(ToneStatsRoute) })
+            }
+            entry<ToneStatsRoute> {
+                val stats by model.stats.collectAsStateWithLifecycle()
+                LaunchedEffect(Unit) { model.refreshStats() }
+                ToneStatsScreen(stats?.tones, settings, onTone = { open(OneToneRoute(it)) }, onBack = ::back)
+            }
+            entry<OneToneRoute> { route ->
+                val stats by model.stats.collectAsStateWithLifecycle()
+                LaunchedEffect(Unit) { model.refreshStats() }
+                OneToneScreen(stats?.tones, route.tone, settings, ::back)
             }
             entry<CardsRoute> {
                 val cards by model.allCards.collectAsStateWithLifecycle()

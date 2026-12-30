@@ -229,7 +229,7 @@ data class Study internal constructor(
         val review = result.review!!
         return Outcome(
             copy(tones = result, following = if (asking) null else result.next(random), reviews = reviews + (review.slot to review)),
-            Write.Graded(review, answer(review, review.lastDay, result.knew, now.ticks, now)), wait = settings.toneMillis,
+            Write.Graded(review, answer(review, review.lastDay, result.knew, now.ticks, now).copy(revealMillis = -tone.toLong())), wait = settings.toneMillis,
             // Once more, now that you know what it is.
             say = result.question?.takeIf { it.heard != null && !result.knew }?.let { Say(it.sound, Lang.Cantonese) },
         )

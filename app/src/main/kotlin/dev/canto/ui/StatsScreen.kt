@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -47,6 +48,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import dev.canto.DayStats
 import dev.canto.Stats
@@ -55,7 +58,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @Composable
-fun StatsScreen(stats: Stats?, onBack: () -> Unit) {
+fun StatsScreen(stats: Stats?, onBack: () -> Unit, onTones: () -> Unit = {}) {
     Scaffold(topBar = {
         TopAppBar(
             title = { Text(strings.stats) },
@@ -68,6 +71,7 @@ fun StatsScreen(stats: Stats?, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Vocabulary(stats)
+            WideButton(Icons.Tones, strings.tones, onTones)
             val today = stats.days.last()
             Tiles(
                 Triple(strings.studied, "${stats.studied}", strings.ofCards(stats.cards)),
@@ -101,20 +105,21 @@ private fun Vocabulary(stats: Stats) {
                 style = MaterialTheme.typography.bodyLarge,
             )
             // One day is no line.
-            if (stats.growth.size > 1) Growth(stats.growth)
+            if (stats.growth.size > 1) Growth(stats.growth, strings.growth(stats.growth.first().second, date(stats.growth.first().first), stats.growth.last().second)) { "$it ${strings.words(it)}" }
             else Text(strings.growthLater, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
 
-/** Words known by day. Touching the graph picks a day, today at first. */
+/** A number by day. Touching the graph picks a day, today at first. [guide] is a line at a height, with what it says. */
 @Composable
-private fun Growth(points: List<Pair<Long, Int>>) {
+internal fun Growth(points: List<Pair<Long, Int>>, described: String, top: Int = points.maxOf { it.second }, guide: Pair<Int, String>? = null, value: @Composable (Int) -> String) {
     var chosen by remember(points) { mutableIntStateOf(points.lastIndex) }
     val ink = LocalContentColor.current
     val panel = MaterialTheme.colorScheme.tertiaryContainer
     val (first, last) = points.first().first to points.last().first
-    val described = strings.growth(points.first().second, date(first), points.last().second)
+    val measurer = rememberTextMeasurer()
+    val small = MaterialTheme.typography.labelMedium.copy(color = ink)
     Canvas(
         Modifier.fillMaxWidth().padding(top = 16.dp).height(120.dp)
             .semantics { contentDescription = described }
@@ -134,7 +139,7 @@ private fun Growth(points: List<Pair<Long, Int>>) {
             },
     ) {
         val dot = 5.dp.toPx()
-        val most = points.maxOf { it.second }.coerceAtLeast(1)
+        val most = top.coerceAtLeast(1)
         fun at(i: Int) = Offset(
             dot + (size.width - 2 * dot) * (points[i].first - first) / (last - first),
             size.height - (size.height - 2 * dot) * points[i].second / most,
@@ -148,6 +153,13 @@ private fun Growth(points: List<Pair<Long, Int>>) {
         }
         drawPath(area, ink.copy(alpha = 0.1f))
         drawLine(ink.copy(alpha = 0.3f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
+        if (guide != null) {
+            val y = size.height - (size.height - 2 * dot) * guide.first / most
+            drawLine(ink.copy(alpha = 0.6f), Offset(0f, y), Offset(size.width, y), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())))
+            val text = measurer.measure(guide.second, small)
+            // Below the line, or above it where there is no room.
+            drawText(text, topLeft = Offset(size.width - text.size.width, if (y + text.size.height <= size.height) y else y - text.size.height))
+        }
         drawPath(line, ink, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         val mark = at(chosen)
         if (chosen != points.lastIndex) drawLine(ink.copy(alpha = 0.3f), Offset(mark.x, 0f), Offset(mark.x, size.height), 1.dp.toPx())
@@ -158,8 +170,8 @@ private fun Growth(points: List<Pair<Long, Int>>) {
         val style = MaterialTheme.typography.labelMedium
         Text(date(first), style = style)
         if (chosen != points.lastIndex) {
-            val (day, words) = points[chosen]
-            Text("${date(day)}: $words ${strings.words(words)}", style = MaterialTheme.typography.labelLarge)
+            val (day, number) = points[chosen]
+            Text("${date(day)}: ${value(number)}", style = MaterialTheme.typography.labelLarge)
         }
         Text(strings.today, style = style)
     }
@@ -180,7 +192,7 @@ private fun Tiles(vararg tiles: Triple<String, String, String>) {
 }
 
 @Composable
-private fun Panel(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun Panel(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Surface(modifier, shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { content() }
     }
@@ -224,7 +236,7 @@ private fun Days(days: List<DayStats>) {
 }
 
 @Composable
-private fun date(day: Long) = LocalDate.ofEpochDay(day).let { strings.day(it.monthValue, it.dayOfMonth) }
+internal fun date(day: Long) = LocalDate.ofEpochDay(day).let { strings.day(it.monthValue, it.dayOfMonth) }
 
 @Composable
 private fun name(day: DayStats, days: List<DayStats>) =

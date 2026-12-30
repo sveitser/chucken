@@ -67,8 +67,11 @@ fun Model.statsPage(): HTMLElement {
             "panel canto", div("title", strings.vocabulary), figure(stats.words, strings.words(stats.words)),
             div("", strings.share((100 * stats.speech).roundToInt())),
             // One day is no line.
-            if (stats.growth.size > 1) growth(stats.growth) else div("", strings.growthLater),
+            if (stats.growth.size > 1) stats.growth.let { points ->
+                growth(points, strings.growth(points.first().second, date(points.first().first), points.last().second)) { "$it ${strings.words(it)}" }
+            } else div("", strings.growthLater),
         ),
+        button("wide title", "stats-tones", Icon.Tones(), span("grow", strings.tones), Icon.Next()) { go("stats-tones") },
         div(
             "tiles",
             tile(strings.studied, "${stats.studied}", strings.ofCards(stats.cards)),
@@ -82,28 +85,30 @@ fun Model.statsPage(): HTMLElement {
     )
 }
 
-private fun Model.date(day: Long) = Date(day * 86_400_000.0).let { strings.day(it.getUTCMonth() + 1, it.getUTCDate()) }
+internal fun Model.date(day: Long) = Date(day * 86_400_000.0).let { strings.day(it.getUTCMonth() + 1, it.getUTCDate()) }
 
-/** Words known by day. Pointing at the graph shows a day. */
-private fun Model.growth(points: List<Pair<Long, Int>>): HTMLElement {
+/** A number by day. Pointing at the graph shows a day. [guide] is a line at a height, with what it says. */
+internal fun Model.growth(points: List<Pair<Long, Int>>, described: String, top: Int = points.maxOf { it.second }, guide: Pair<Int, String>? = null, value: (Int) -> String): HTMLElement {
     val (width, height) = 400.0 to 120.0
     val (first, last) = points.first().first to points.last().first
-    val most = points.maxOf { it.second }.coerceAtLeast(1)
+    val most = top.coerceAtLeast(1)
     fun x(i: Int) = 7 + (width - 14) * (points[i].first - first).toDouble() / (last - first).toDouble()
-    fun y(i: Int) = height - (height - 14) * points[i].second / most
+    fun high(number: Int) = height - (height - 14) * number / most
+    fun y(i: Int) = high(points[i].second)
     val line = points.indices.joinToString(" ") { "${x(it)},${y(it)}" }
     val chosen = span()
     val graph = div("graph") {
         setAttribute("role", "img")
-        setAttribute("aria-label", strings.growth(points.first().second, date(first), points.last().second))
+        setAttribute("aria-label", described)
         innerHTML = """<svg viewBox="0 0 $width $height" preserveAspectRatio="none"><polygon points="${x(0)},$height $line ${x(points.lastIndex)},$height" fill="currentColor" opacity=".1"/>""" +
             """<polyline points="$line" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg><i></i>"""
+        guide?.let { (at, says) -> insertBefore(div("guide small", says) { style.top = "${100 * high(at) / height}%" }, lastElementChild) }
     }
     val dot = graph.lastElementChild as HTMLElement
     fun choose(i: Int) {
         dot.style.left = "${100 * x(i) / width}%"
         dot.style.top = "${100 * y(i) / height}%"
-        chosen.textContent = if (i == points.lastIndex) "" else "${date(points[i].first)}: ${points[i].second} ${strings.words(points[i].second)}"
+        chosen.textContent = if (i == points.lastIndex) "" else "${date(points[i].first)}: ${value(points[i].second)}"
     }
     choose(points.lastIndex)
     graph.asDynamic().onpointermove = { event: dynamic ->

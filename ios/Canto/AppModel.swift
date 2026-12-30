@@ -166,14 +166,14 @@ import SwiftData
     // MARK: Stats
 
     func refreshStats() async {
-        stats = await Self.stats(database, cards, frequency, Day.today, settings.soundAfter)
+        stats = await Self.stats(database, cards, frequency, Day.today, settings.soundAfter, recordings.sounds.snippets)
     }
 
     /// Away from the screen, as years of answers take a moment.
-    @concurrent private nonisolated static func stats(_ container: ModelContainer, _ cards: [Card], _ frequency: Frequency, _ today: Int64, _ soundAfter: Int32) async -> Stats? {
+    @concurrent private nonisolated static func stats(_ container: ModelContainer, _ cards: [Card], _ frequency: Frequency, _ today: Int64, _ soundAfter: Int32, _ snippets: [Snippet]) async -> Stats? {
         let database = ModelContext(container)
         guard let reviews = try? database.reviews(), let answers = try? database.answers() else { return nil }
-        return Stats.companion.of(cards: cards, reviews: reviews, answers: answers, frequency: frequency, today: today, soundAfter: soundAfter)
+        return Stats.companion.of(cards: cards, reviews: reviews, answers: answers, frequency: frequency, today: today, soundAfter: soundAfter, snippets: snippets)
     }
 
     // MARK: Backup

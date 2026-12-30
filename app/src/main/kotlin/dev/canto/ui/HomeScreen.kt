@@ -106,7 +106,7 @@ internal fun DownloadButton(recordings: RecordingsState, onDownload: () -> Unit)
 }
 
 @Composable
-private fun WideButton(icon: ImageVector, text: String, onClick: () -> Unit) {
+internal fun WideButton(icon: ImageVector, text: String, onClick: () -> Unit) {
     Surface(onClick, Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
         Row(Modifier.padding(horizontal = 24.dp, vertical = 16.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
             Icon(icon, null)

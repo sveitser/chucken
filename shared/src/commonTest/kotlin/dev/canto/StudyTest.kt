@@ -116,7 +116,7 @@ class StudyTest {
         assertEquals(session.queue.size, session.queue.map { it.key }.toSet().size, "Every card once")
         assertTrue(session.queue.none { it.key in stored.removed })
         assertEquals(store.reviews.filter { it.front == session.front && !ToneQuestion.isTone(it.cardKey) }.toSet(), session.reviews.values.toSet())
-        assertTrue(store.answers.all { it.revealMillis in 0..it.totalMillis })
+        assertTrue(store.answers.all { it.revealMillis in 0..it.totalMillis || it.picked in 1..6 })
         assertFalse(study.asking && study.tones == null)
         assertFalse(study.asking && study.canUndo)
         if (session.current == null) assertFalse(study.revealed)
@@ -256,7 +256,7 @@ class StudyTest {
         // A missed one is heard again, once it is known what it is.
         app.act { pickTone(4, it) }
         assertEquals(listOf(question.sound.key, question.sound.key), app.said.takeLast(2).map { it.card.key })
-        assertEquals(listOf(question.key), app.store.answers.map { it.cardKey })
+        assertEquals(listOf(question.key to 4), app.store.answers.map { it.cardKey to it.picked })
         // Without recordings there is nothing to ask, but the page stays.
         app.act { ask(practice(it), it) }
         assertTrue(app.study.tones != null && app.study.tones?.question == null)

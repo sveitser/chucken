@@ -1,5 +1,9 @@
 # Changelog
 
+## Next
+
+- Tones for beginners: choose "Sounds" at the top of the tones page to hear single syllables, cut out of real speech, and choose from four tones. They are from one voice at a time, which first says something for you to get used to. After you choose, the words around it show. This needs some more recordings, which the home page offers to download.
+
 ## 1.21.0
 
 - Tones made easier, if you want: choose in the settings to tell only 4 apart. Tones 2 and 5 are then one button, and so are 3 and 6, as many speakers say them alike. The answer still says which one it was.

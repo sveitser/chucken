@@ -290,6 +290,8 @@ internal fun CardPanels(
     told: Boolean = true,
     /** What of the Cantonese does not show before the answer does. */
     faded: Faded? = null,
+    /** Nothing shows, as the question is what is heard. */
+    onlyHeard: Boolean = false,
 ) {
     val answer = if (front == Lang.Cantonese) Lang.Mandarin else Lang.Cantonese
     // Starts settled, so undo and rotation show the answer at once.
@@ -304,11 +306,12 @@ internal fun CardPanels(
         val leadShape = if (revealed) RoundedCornerShape(outer, outer, seam, seam) else RoundedCornerShape(outer)
         Panel(front, speech.speaking == front, { onSpeak(card, front) }.takeIf { settings.speaks(front) }, Modifier.height(lead), leadShape,
             // Not what is hidden.
-            texts = if (faded != null && !revealed && faded.shows != Shows.Everything) emptyList() else if (told) card.texts(front, settings) else listOf(card.cantonese),
+            texts = if (onlyHeard || faded != null && !revealed && faded.shows != Shows.Everything) emptyList() else if (told) card.texts(front, settings) else listOf(card.cantonese),
             stage = faded.takeIf { !revealed },
+            mark = !onlyHeard,
         ) {
             if (revealed) Strip(card, front, text, fit.lead, marks, onLookUp, faded)
-            else if (faded?.shows == Shows.Sound) Ear(speech.speaking == front)
+            else if (onlyHeard || faded?.shows == Shows.Sound) Ear(speech.speaking == front)
             else Face(card, front, text, fit.front, marks, null, told, faded)
         }
         val rest = fit.panels - lead - SEAM
@@ -337,6 +340,8 @@ private fun Panel(
     texts: List<String>,
     /** Says how much of the card shows. */
     stage: Faded? = null,
+    /** Shows that it speaks. */
+    mark: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val colors = langColors(lang)
@@ -344,7 +349,7 @@ private fun Panel(
         PlayOrCopy(strings.playLang(lang), onPlay, texts, Modifier.fillMaxSize()) {
             content()
             if (stage != null) Stage(stage, Modifier.align(Alignment.BottomStart))
-            if (onPlay != null && stage?.shows != Shows.Sound) Icon(
+            if (onPlay != null && mark && stage?.shows != Shows.Sound) Icon(
                 Icons.Speak,
                 if (speaking) strings.playing else null,
                 Modifier.align(Alignment.BottomEnd).padding(20.dp).size(28.dp),

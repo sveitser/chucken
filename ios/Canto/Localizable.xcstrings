@@ -1435,6 +1435,22 @@
         }
       }
     },
+    "Listen to how high and how low it goes. Next come single syllables of this voice." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "听听这个声音有多高、多低。接下来是它说的单个字音。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聽聽這個聲音有多高、多低。接下來是它說的單個字音。"
+          }
+        }
+      }
+    },
     "Look Up Words" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2126,6 +2142,22 @@
     "Pleco" : {
       "shouldTranslate" : false
     },
+    "Practise with" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "练习"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "練習"
+          }
+        }
+      }
+    },
     "Previous Card" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2414,6 +2446,22 @@
         }
       }
     },
+    "Sentences" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "句子"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "句子"
+          }
+        }
+      }
+    },
     "Settings" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2606,6 +2654,22 @@
         }
       }
     },
+    "Sounds" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "單音"
+          }
+        }
+      }
+    },
     "Speak Automatically" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2634,6 +2698,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "速度"
+          }
+        }
+      }
+    },
+    "Start" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開始"
           }
         }
       }
@@ -2894,6 +2974,22 @@
         }
       }
     },
+    "This needs the recordings." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这项练习需要下载录音。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這項練習需要下載錄音。"
+          }
+        }
+      }
+    },
     "Time" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3086,6 +3182,22 @@
         }
       }
     },
+    "Voice %lld" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "声音 %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聲音 %lld"
+          }
+        }
+      }
+    },
     "What Is Wrong?" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3098,6 +3210,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "哪裏有錯？"
+          }
+        }
+      }
+    },
+    "Which tone do you hear?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你听到第几声？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你聽到第幾聲？"
           }
         }
       }

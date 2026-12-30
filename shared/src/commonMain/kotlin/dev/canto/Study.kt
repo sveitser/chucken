@@ -88,7 +88,7 @@ data class Study internal constructor(
     /** The cards that may be heard next, to fetch their recordings before. */
     val soon: List<Card> get() {
         val question = if (tones?.picked == null) tones?.question else following?.question
-        return if (question == null) session?.queue.orEmpty().take(2) else listOf(question.card)
+        return if (question == null) session?.queue.orEmpty().take(2) else listOfNotNull(tones?.hello?.card, question.sound)
     }
 
     // What there is to study
@@ -110,7 +110,9 @@ data class Study internal constructor(
     fun withSettings(settings: Settings, now: Now): Outcome {
         val same = settings.front == this.settings.front && settings.newPerDay == this.settings.newPerDay && settings.topic == this.settings.topic &&
             settings.soundAfter == this.settings.soundAfter
-        return copy(settings = settings, fading = fading.copy(after = settings.soundAfter)).let { Outcome(if (same) it else it.rebuilt(now)) }
+        // The page with tones is open and starts again.
+        val again = settings.listening != this.settings.listening && tones != null && !asking
+        return copy(settings = settings, fading = fading.copy(after = settings.soundAfter)).let { Outcome(if (same) it else it.rebuilt(now), ask = again) }
     }
 
     /** Takes any card out of the deck, or puts it back. */
@@ -205,22 +207,31 @@ data class Study internal constructor(
 
     // Tones
 
-    /** To [ask] from. Going through all cards takes a moment. */
-    fun practice(now: Now) = TonePractice.start(wanted, reviews.values, settings, now.day, random)
+    /** To [ask] from. Going through all cards takes a moment. [snippets] are those that can be played. */
+    fun practice(now: Now, snippets: List<Snippet> = emptyList()) =
+        if (settings.listening && !asking) TonePractice.listen(snippets, reviews.values, now.day, random) else TonePractice.start(wanted, reviews.values, settings, now.day, random)
 
     fun ask(practice: TonePractice, now: Now): Outcome {
+        val question = practice.question
         // No card has anything to ask, so studying goes on.
-        val question = practice.question ?: return goOn(now)
-        return Outcome(copy(tones = practice, following = null).looked(now), hush = true, say = if (settings.autoSpeak) Say(question.card, Lang.Cantonese) else null)
+        if (question == null && asking) return goOn(now)
+        // Without the sound there would be nothing to ask.
+        val says = (practice.hello?.card ?: question?.sound)?.takeIf { settings.autoSpeak || question?.heard != null }
+        return Outcome(copy(tones = practice, following = null).looked(now), hush = true, say = says?.let { Say(it, Lang.Cantonese) })
     }
+
+    /** You know the voice now, so the first question comes. */
+    fun met(now: Now): Outcome = if (tones?.hello == null) Outcome(this) else ask(tones.copy(hello = null), now)
 
     /** Grades the chosen tone and shows the result for a moment. Only the first one counts. */
     fun pickTone(tone: Int, now: Now): Outcome {
-        val result = tones?.takeIf { it.question != null && it.picked == null }?.pick(tone) ?: return Outcome(this)
+        val result = tones?.takeIf { it.question != null && it.picked == null && it.hello == null }?.pick(tone) ?: return Outcome(this)
         val review = result.review!!
         return Outcome(
             copy(tones = result, following = if (asking) null else result.next(random), reviews = reviews + (review.slot to review)),
             Write.Graded(review, answer(review, review.lastDay, result.knew, now.ticks, now)), wait = settings.toneMillis,
+            // Once more, now that you know what it is.
+            say = result.question?.takeIf { it.heard != null && !result.knew }?.let { Say(it.sound, Lang.Cantonese) },
         )
     }
 

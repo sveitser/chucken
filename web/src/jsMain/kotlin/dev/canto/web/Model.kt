@@ -13,6 +13,8 @@ import dev.canto.Now
 import dev.canto.Outcome
 import dev.canto.Road
 import dev.canto.Settings
+import dev.canto.Snippet
+import dev.canto.Sounds
 import dev.canto.Stats
 import dev.canto.Stored
 import dev.canto.SyncStore
@@ -43,7 +45,7 @@ class Model private constructor(
     private val shelf: Shelf,
     found: String?,
     private val deck: List<Card>,
-    clips: List<Clip>,
+    private val sounds: Sounds,
     private val frequency: Frequency,
     private val onChange: () -> Unit,
     onSpeaking: (Lang?) -> Unit,
@@ -70,7 +72,7 @@ class Model private constructor(
     /** Null if everything shows. It has to where nothing can be heard. */
     val faded: Faded? get() = study.faded?.takeIf { sound.canSay(Lang.Cantonese, session.current!!, settings) }
 
-    val sound = Sound(scope, clips, onSpeaking)
+    val sound = Sound(scope, sounds, onSpeaking)
     val road = Road(scope, { settings }, { card, lang, settings -> sound.say(card, lang, settings) }, sound::stop)
 
     init {
@@ -173,7 +175,12 @@ class Model private constructor(
 
     fun learnMore() = act { it.learnMore(now()) }
 
-    fun startTones() = look { it.ask(it.practice(now()), now()) }
+    fun startTones() {
+        toneEnd?.cancel()
+        look { it.ask(it.practice(now(), sounds.snippets), now()) }
+    }
+
+    fun metVoice() = look { it.met(now()) }
 
     fun pickTone(tone: Int) = look { it.pickTone(tone, now()) }
 
@@ -215,12 +222,12 @@ class Model private constructor(
         private fun today() = studyDay((Date.now() / 1000).toLong() - Date().getTimezoneOffset() * 60)
 
         suspend fun load(scope: CoroutineScope, onChange: () -> Unit, onSpeaking: (Lang?) -> Unit): Model = coroutineScope {
-            val (deck, clips, frequency) = listOf("deck", "sources", "frequency")
+            val (deck, clips, voices, frequency) = listOf("deck", "sources", "voices", "frequency")
                 .map { async { window.fetch("$it.txt").await().text().await().lineSequence() } }.map { it.await() }
             val shelf = Shelf.open()
             // Up to 1.18 it was in localStorage, where it stays as it was.
             val saved = shelf.get(SAVED) ?: localStorage.getItem(SAVED)
-            Model(scope, shelf, saved, Deck.parse(deck), Clip.parse(clips), Frequency.parse(frequency.filter { it.isNotEmpty() }), onChange, onSpeaking)
+            Model(scope, shelf, saved, Deck.parse(deck), Sounds(Clip.parse(clips), Snippet.parse(voices)), Frequency.parse(frequency.filter { it.isNotEmpty() }), onChange, onSpeaking)
         }
     }
 }

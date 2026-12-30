@@ -107,8 +107,11 @@ import Observation
 
     func startTones() {
         waiting?.cancel()
-        act { $0.ask(practice: $0.practice(now: now), now: now) }
+        act { $0.ask(practice: $0.practice(now: now, snippets: app.recordings.snippets), now: now) }
     }
+
+    /// You know the voice now.
+    func met() { act { $0.met(now: now) } }
 
     func pick(_ tone: Int32) { act { $0.pickTone(tone: tone, now: now) } }
 

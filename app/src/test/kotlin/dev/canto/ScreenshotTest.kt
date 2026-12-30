@@ -110,6 +110,22 @@ class ScreenshotTest {
     @Test fun tonesMixed() = tones("tones-mixed", "y4", "開", mixed = true)
     @Test fun tonesYale() = tones("tones-yale", "y4", "開", settings = Settings(yale = true, toneColors = false), dark = true)
     @Test @Config(fontScale = 1.5f, qualifiers = "w360dp-h700dp-xhdpi") fun tonesCramped() = tones("tones-cramped", "y4", "開", right("y4", "開") % 6 + 1, language = Interface.Traditional)
+    private fun heard(name: String, picked: Int? = null, hello: Boolean = false, settings: Settings = Settings(), dark: Boolean = false, language: Interface = Interface.English, recordings: RecordingsState = RecordingsState()) {
+        fun snippet(id: String, cantonese: String, jyutping: String, at: Int) =
+            Snippet(1, Card("voice-$id", "", "", "", "", cantonese, jyutping), at, Clip(id, "a.zip", 0, 1, 0, 40, 0), 5, 12, 0)
+        val (asked, other) = snippet("a", "賺到錢獲利嘅前景", "zaan6 dou2 cin2 wok6 lei6 ge3 cin4 ging2", 2).question to snippet("b", "全世界所有人", "cyun4 sai3 gaai3 so2 jau5 jan4", 0).question
+        val none = recordings.missing > 0
+        val practice = TonePractice(listOf(asked), 0, emptyMap(), question = asked.takeIf { !none }, picked = picked, right = if (picked == 2) 13 else 12, total = 15, hello = other.takeIf { hello })
+        shoot(name, dark, language) { ToneScreen(practice, settings.copy(listening = true), speech, { _, _ -> }, {}, {}, recordings = recordings) }
+    }
+
+    @Test fun heard() = heard("heard")
+    @Test fun heardRight() = heard("heard-right", picked = 2)
+    @Test fun heardWrong() = heard("heard-wrong", picked = 4, dark = true)
+    @Test fun heardHello() = heard("heard-hello", hello = true)
+    @Test fun heardMissing() = heard("heard-missing", recordings = RecordingsState(emptySet(), 1240, missingBytes = 21_000_000))
+    @Test @Config(fontScale = 1.5f, qualifiers = "w360dp-h700dp-xhdpi") fun heardCramped() = heard("heard-cramped", language = Interface.Traditional)
+    @Test @Config(fontScale = 1.5f, qualifiers = "w360dp-h700dp-xhdpi") fun heardHelloCramped() = heard("heard-hello-cramped", hello = true, language = Interface.Simplified)
     @Test fun fourTones() = tones("four-tones", "y4", "開", settings = Settings(fourTones = true))
     @Test fun fourTonesRight() = tones("four-tones-right", "y4", "我", 2, settings = Settings(fourTones = true))
     @Test fun fourTonesWrong() = tones("four-tones-wrong", "y4", "開", 3, settings = Settings(fourTones = true, yale = true), dark = true)

@@ -10,11 +10,11 @@ extension KotlinBase: @unchecked @retroactive Sendable {}
 extension Settings {
     /// The same, but for what is given.
     func with(
-        front: Lang? = nil, newPerDay: Int32? = nil, soundAfter: Int32? = nil, mixTones: Bool? = nil, fourTones: Bool? = nil, yale: Bool? = nil, font: CardFont? = nil, toneColors: Bool? = nil,
+        front: Lang? = nil, newPerDay: Int32? = nil, soundAfter: Int32? = nil, mixTones: Bool? = nil, fourTones: Bool? = nil, listening: Bool? = nil, yale: Bool? = nil, font: CardFont? = nil, toneColors: Bool? = nil,
         traditionalMandarin: Bool? = nil, english: Bool? = nil, mandarin: Bool? = nil, colors: ColorTheme? = nil, autoSpeak: Bool? = nil, speed: Float? = nil, recordings: Bool? = nil
     ) -> Settings {
         doCopy(
-            front: front ?? self.front, newPerDay: newPerDay ?? self.newPerDay, topic: topic, soundAfter: soundAfter ?? self.soundAfter, mixTones: mixTones ?? self.mixTones, fourTones: fourTones ?? self.fourTones, toneSeconds: toneSeconds,
+            front: front ?? self.front, newPerDay: newPerDay ?? self.newPerDay, topic: topic, soundAfter: soundAfter ?? self.soundAfter, mixTones: mixTones ?? self.mixTones, fourTones: fourTones ?? self.fourTones, listening: listening ?? self.listening, toneSeconds: toneSeconds,
             yale: yale ?? self.yale, font: font ?? self.font, toneColors: toneColors ?? self.toneColors,
             traditionalMandarin: traditionalMandarin ?? self.traditionalMandarin, english: english ?? self.english, mandarin: mandarin ?? self.mandarin,
             language: language, theme: theme, colors: colors ?? self.colors, autoSpeak: autoSpeak ?? self.autoSpeak, speed: speed ?? self.speed, recordings: recordings ?? self.recordings,
@@ -80,6 +80,7 @@ enum Asset {
 
     static func deck() -> [Card] { IosKt.parseDeck(text: text("deck.tsv")) }
     static func clips() -> [Clip] { IosKt.parseClips(text: text("sources.tsv")) }
+    static func snippets() -> [Snippet] { IosKt.parseSnippets(text: text("voices.tsv")) }
     static func frequency() -> Frequency { IosKt.parseFrequency(text: text("frequency.tsv")) }
     static func dictionary(_ frequency: Frequency) -> Shared.Dictionary { IosKt.openDictionary(file: data("dictionary.tsv"), frequency: frequency) }
 }

@@ -7,6 +7,7 @@ import dev.canto.Romanization
 import dev.canto.Shows
 import dev.canto.Study
 import dev.canto.TonePractice
+import dev.canto.ToneQuestion
 import dev.canto.Contour
 import kotlinx.browser.document
 import kotlinx.browser.window
@@ -50,11 +51,11 @@ fun Model.studyPage(): HTMLElement {
 }
 
 /** The front of [card], and below it the answer once that shows. */
-fun Model.panels(card: Card, front: Lang, revealed: Boolean, onLookUp: ((Int) -> Unit)?, practice: TonePractice? = null, faded: Faded? = null, onPlay: (Lang) -> Unit): HTMLElement {
+fun Model.panels(card: Card, front: Lang, revealed: Boolean, onLookUp: ((Int) -> Unit)?, practice: TonePractice? = null, faded: Faded? = null, onlyHeard: Boolean = false, onPlay: (Lang) -> Unit): HTMLElement {
     fun panel(side: Lang, small: Boolean): HTMLElement {
         val speaks = settings.speaks(side) && sound.canSay(side, card, settings)
         val fades = faded.takeIf { side == Lang.Cantonese }
-        val ear = fades?.shows == Shows.Sound && !revealed
+        val ear = onlyHeard || fades?.shows == Shows.Sound && !revealed
         val content = when {
             ear -> span("ear", Icon.Speak(88))
             side == Lang.Cantonese -> cantonese(card, small, onLookUp.takeIf { revealed }, practice, faded, revealed)
@@ -170,21 +171,30 @@ private fun HTMLElement.replaceChildren(vararg children: HTMLElement) {
 fun Model.tonesPage(): HTMLElement {
     val practice = tones
     val score = practice?.takeIf { it.total > 0 }?.let { span("soft", strings.toneScore(it.right, it.total)) }
-    return div("screen", bar(node("h1", "grow", strings.tones(settings.topic)), score), practice?.let { toneAsked(it) })
+    val title = if (settings.listening) strings.tones else strings.tones(settings.topic)
+    val modes = div("row spread", span("grow", strings.toneAsks), div("options", listOf(true, false).map { on ->
+        button(if (settings.listening == on) "option on" else "option", "listening-$on", if (on) strings.listening else strings.sentences, setUp = { setAttribute("aria-pressed", "${settings.listening == on}") }) {
+            change { it.copy(listening = on) }
+        }
+    }))
+    return div("screen", bar(node("h1", "grow", title), score), modes, practice?.let { toneAsked(it) })
 }
 
 /** The sentence with a tone left out, and what to choose from. */
 private fun Model.toneAsked(practice: TonePractice): List<HTMLElement> {
+    practice.hello?.let { return meetVoice(it) }
     val question = practice.question ?: return emptyList()
     val picked = practice.picked
+    val listens = question.heard != null && picked == null
     val says = when {
+        listens -> strings.whichHeard
         picked == null -> strings.whichTone(question.character)
         !practice.knew -> strings.itsTone(question.option(question.tone, settings.yale), question.tone)
         question.four -> strings.rightTone(question.option(question.tone, settings.yale), question.tone)
         else -> strings.right
     }
     return listOf(
-        panels(question.card, Lang.Cantonese, false, null, practice) { play(question.card, it) },
+        panels(question.card, Lang.Cantonese, false, null, practice, onlyHeard = listens) { play(if (listens) question.sound else question.card, it) },
         div("title says", says) { setAttribute("aria-live", "polite") },
         div(if (question.four) "choices four" else "choices", question.choices.map { tones ->
             val right = picked != null && question.tone in tones
@@ -203,6 +213,14 @@ private fun Model.toneAsked(practice: TonePractice): List<HTMLElement> {
         }),
     )
 }
+
+/** Something else by the voice that comes next. */
+private fun Model.meetVoice(hello: ToneQuestion) = listOf(
+    panels(hello.card, Lang.Cantonese, false, null) { play(hello.card, it) },
+    div("title says", strings.voice(hello.heard!!.voice)),
+    div("says", strings.voiceHow),
+    button("reveal", "met", strings.begin) { metVoice() },
+)
 
 /** Hands-free: the card being played, big buttons, and what to play. */
 fun Model.roadPage(): HTMLElement {

@@ -19,6 +19,10 @@ Pick new cards from there, or look for a topic:
 5. `level.py leveled ../../app/src/main/assets/sources.tsv` makes them all as loud, which cutting alone cannot do for a quiet clip with a loud
    peak. The apps do this when they play a clip, so nobody has to fetch it again. Always run it after `build.py`, which leaves it out.
 
+`voices.py clips models` makes `voices.tsv`, the single syllables for tone beginners. They are from the same videos, but each voice from
+a few long stretches of one person talking. Few syllables pass, as they have to be cut out cleanly and to have the pitch of their tone. How
+the app cuts them is in `Snippet.kt`. Progress goes by their ids, so a new run should keep what it can. Listen to some of each voice.
+
 No audio goes into this repository. The app fetches the original clips and cuts them itself, between MP3 frames and without decoding,
 the way `mp3.py` does here. The dataset's version is pinned in `find.py` and `Recordings.kt`; change both together.
 

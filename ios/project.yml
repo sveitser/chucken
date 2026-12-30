@@ -19,7 +19,7 @@ targets:
       - Canto
       - path: ../app/src/main/assets
         group: Assets
-        includes: [deck.tsv, sources.tsv, dictionary.tsv, frequency.tsv]
+        includes: [deck.tsv, sources.tsv, voices.tsv, dictionary.tsv, frequency.tsv]
         buildPhase: resources
       - path: ../app/src/main/res/font/lxgw_wenkai_tc_bold.ttf
         group: Assets

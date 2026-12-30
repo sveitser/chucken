@@ -29,7 +29,7 @@ class RecordingsTest {
     private val clips = (1..20).map { Clip("y$it", "a.zip", 0, 1_000_000, 1, 4, 0) }
 
     private fun open(clips: List<Clip> = this.clips, fetch: suspend (Clip) -> ByteArray = { data }) =
-        Recordings(dir, clips, CoroutineScope(Dispatchers.Default), fetch)
+        Recordings(dir, Sounds(clips, emptyList()), CoroutineScope(Dispatchers.Default), fetch)
 
     private fun Recordings.finish() = runBlocking {
         download()

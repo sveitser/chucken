@@ -6,8 +6,24 @@ struct ToneView: View {
 
     var body: some View {
         Group {
-            if let practice = app.study.tones { ToneAsked(practice: practice) } else { Color.clear }
+            if let practice = app.study.tones, practice.question != nil {
+                ToneAsked(practice: practice)
+            } else if app.settings.listening, app.recordings.missing > 0 {
+                List { Section("This needs the recordings.") { DownloadRow() } }
+            } else {
+                Color.clear
+            }
         }
+        .safeAreaInset(edge: .top) {
+            Picker("Practise with", selection: Binding { app.settings.listening } set: { app.change(app.settings.with(listening: $0)) }) {
+                Text("Sounds").tag(true)
+                Text("Sentences").tag(false)
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal)
+        }
+        // Without a question, it may be that the recordings had to come first.
+        .onChange(of: app.recordings.busy) { if app.study.tones?.question == nil { app.study.startTones() } }
         .background(app.settings.look.page ?? .clear)
         .navigationTitle("Tones")
         .navigationBarTitleDisplayMode(.inline)
@@ -35,10 +51,12 @@ struct ToneAsked: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        if let question = practice.question {
+        if let hello = practice.hello {
+            meet(hello)
+        } else if let question = practice.question {
             GeometryReader { space in
                 ScrollView {
-                    CardPanels(card: question.card, front: .cantonese, revealed: false, onPlay: { _ in app.study.play(question.card, .cantonese) }, practice: practice)
+                    CardPanels(card: question.card, front: .cantonese, revealed: false, onPlay: { _ in app.study.play(listens ? question.sound : question.card, .cantonese) }, practice: practice, onlyHeard: listens)
                         .padding(.horizontal)
                         .frame(minHeight: space.size.height)
                 }
@@ -65,7 +83,22 @@ struct ToneAsked: View {
         }
     }
 
-    private func asks(_ question: ToneQuestion) -> Text { Text("Which tone is \(question.character)?") }
+    private var listens: Bool { practice.question?.heard != nil && practice.picked == nil }
+
+    /// Something else by the voice that comes next.
+    private func meet(_ hello: ToneQuestion) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            CardPanels(card: hello.card, front: .cantonese, revealed: false, onPlay: { _ in app.study.play(hello.card, .cantonese) })
+            Text("Voice \(Int(hello.heard?.voice ?? 1))").font(.title3.bold())
+            Text("Listen to how high and how low it goes. Next come single syllables of this voice.")
+            Button { app.study.met() } label: { Text("Start").font(.title3.bold()).frame(maxWidth: .infinity, minHeight: 60) }
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("met")
+        }
+        .padding()
+    }
+
+    private func asks(_ question: ToneQuestion) -> Text { question.heard == nil ? Text("Which tone is \(question.character)?") : Text("Which tone do you hear?") }
 
     private func says(_ question: ToneQuestion) -> Text {
         if practice.picked == nil { return asks(question) }

@@ -20,7 +20,7 @@ kotlin {
 // The same files as the apps have. As .txt they are sent compressed by GitHub Pages.
 tasks.named<ProcessResources>("jsProcessResources") {
     from("../app/src/main/assets") {
-        include("deck.tsv", "sources.tsv", "frequency.tsv", "dictionary.tsv")
+        include("deck.tsv", "sources.tsv", "voices.tsv", "frequency.tsv", "dictionary.tsv")
         rename("tsv$", "txt")
     }
     from("../app/src/main/res/font/lxgw_wenkai_tc_bold.ttf")

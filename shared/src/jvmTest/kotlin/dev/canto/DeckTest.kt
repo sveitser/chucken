@@ -22,6 +22,22 @@ class DeckTest {
     }
 
     @Test
+    fun everySyllableCanBeAsked() {
+        val snippets = File("../app/src/main/assets/${Snippet.ASSET}").useLines { Snippet.parse(it) }
+        assertEquals(snippets.size, snippets.distinctBy { it.clip.id }.size)
+        assertEquals(snippets.map { it.voice }.sorted(), snippets.map { it.voice })
+        for (snippet in snippets) {
+            assertNotNull(snippet.toString(), Romanization.align(snippet.phrase.cantonese, snippet.phrase.jyutping, yale = false))
+            assertTrue(snippet.toString(), snippet.from >= 3 && snippet.from < snippet.to && snippet.to < snippet.clip.last - snippet.clip.first)
+        }
+        // Each voice says all of them, or some would never be right.
+        for ((voice, its) in snippets.groupBy { it.voice }) {
+            val tones = its.groupingBy { snippet -> snippet.question.choices.indexOfFirst { snippet.question.tone in it } }.eachCount()
+            assertTrue("$voice: $tones", tones.size == 4 && tones.values.min() >= 5)
+        }
+    }
+
+    @Test
     fun cardsAreDistinct() {
         for (field in listOf(Card::key, Card::cantonese, Card::simplified, Card::english)) {
             assertEquals(field.name, emptyMap<String, Int>(), cards.groupingBy(field).eachCount().filterValues { it > 1 })

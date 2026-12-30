@@ -34,24 +34,30 @@ data class RecordingsState(
 /** The deck's recordings. They are not part of the app, which fetches them from the dataset they come from when asked to. */
 class Recordings(
     private val dir: File,
-    clips: List<Clip>,
+    private val sounds: Sounds,
     private val scope: CoroutineScope,
     private val fetch: suspend (Clip) -> ByteArray = ::fetchClip,
 ) {
-    private val clips = clips.associateBy { "deck-${it.id}" }
+    private val clips = sounds.clips
     private val _state = MutableStateFlow(RecordingsState().have(dir.list().orEmpty().toSet().let { files -> this.clips.filterValues { it.file in files }.keys }))
     val state: StateFlow<RecordingsState> = _state.asStateFlow()
 
     private fun RecordingsState.have(have: Set<String>) =
         copy(have = have, all = clips.size, missingBytes = clips.entries.sumOf { (key, clip) -> if (key in have) 0L else clip.size.toLong() })
 
-    /** The recording of a card, if it is on the phone. */
-    fun file(card: Card): File? = if (card.key in state.value.have) File(dir, clips.getValue(card.key).file) else null
+    /** The recording of a card, or that it is a part of, if it is on the phone. */
+    fun file(card: Card): File? = sounds.source(card.key)?.takeIf { it in state.value.have }?.let { File(dir, clips.getValue(it).file) }
+
+    /** [settings] with recordings, if [card] is nothing without. */
+    fun settings(card: Card, settings: Settings) = if (sounds.onlyRecorded(card.key)) settings.copy(recordings = true) else settings
+
+    /** The syllables that are on the phone. */
+    val snippets get() = state.value.have.let { have -> sounds.snippets.filter { it.phrase.key in have } }
 
     /** What to play for a card, as loud as the others, if it is on the phone. */
     fun sound(card: Card): ByteArray? = file(card)?.let { file ->
         try {
-            clips.getValue(card.key).level.apply(file.readBytes())
+            sounds.play(card.key, file.readBytes())
         } catch (e: IOException) {
             Log.w("Canto", "Cannot read $file", e)
             null
@@ -99,7 +105,9 @@ class Recordings(
             "https://huggingface.co/datasets/Scicom-intl/YouTube-Cantonese-Emilia/resolve/085f1b282aa046b904851bf02c7c95d0e7a8d6d2/"
 
         fun open(context: Context, scope: CoroutineScope) =
-            Recordings(File(context.filesDir, "recordings"), context.assets.open(Clip.ASSET).bufferedReader().useLines { Clip.parse(it) }, scope)
+            Recordings(File(context.filesDir, "recordings"), Sounds(context.lines(Clip.ASSET, Clip::parse), context.lines(Snippet.ASSET, Snippet::parse)), scope)
+
+        private fun <T> Context.lines(asset: String, parse: (Sequence<String>) -> T) = assets.open(asset).bufferedReader().useLines(parse)
 
         suspend fun fetchClip(clip: Clip): ByteArray {
             var tries = 1

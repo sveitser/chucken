@@ -13,6 +13,9 @@ struct CardPanels: View {
     /// What of the Cantonese does not show before the answer does.
     var faded: Faded?
 
+    /// Nothing shows, as the question is what is heard.
+    var onlyHeard = false
+
     @Environment(AppModel.self) private var app
 
     var body: some View {
@@ -31,7 +34,7 @@ struct CardPanels: View {
         let speaks = settings.speaks(lang: lang)
         let speaking = app.speaker.speaking?.side == lang
         let stage = lang == .cantonese && !revealed ? faded : nil
-        let ear = stage?.shows == .sound
+        let ear = onlyHeard || stage?.shows == .sound
         return VStack(alignment: .leading, spacing: 14) {
             if ear {
                 Image(systemName: "speaker.wave.2.fill")
@@ -66,7 +69,7 @@ struct CardPanels: View {
         .foregroundStyle(settings.look.ink(lang))
         .background(settings.look.panel(lang), in: .rect(cornerRadius: 28))
         .contentShape(.rect(cornerRadius: 28))
-        .contextMenu { CopyButtons(texts: stage.map { $0.shows != .everything } == true ? [] : told ? card.texts(lang: lang, settings: settings) : [card.cantonese]) }
+        .contextMenu { CopyButtons(texts: onlyHeard || stage.map { $0.shows != .everything } == true ? [] : told ? card.texts(lang: lang, settings: settings) : [card.cantonese]) }
         .onTapGesture { if speaks { onPlay(lang) } }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(lang.name)

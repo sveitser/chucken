@@ -14,6 +14,8 @@ fun parseDeck(text: String): List<Card> = Deck.parse(text.lineSequence())
 
 fun parseClips(text: String): List<Clip> = Clip.parse(text.lineSequence())
 
+fun parseSnippets(text: String): List<Snippet> = Snippet.parse(text.lineSequence())
+
 fun parseFrequency(text: String): Frequency = Frequency.parse(text.lineSequence().filter { it.isNotEmpty() })
 
 fun openDictionary(file: NSData, frequency: Frequency) = Dictionary(file.toByteArray(), frequency)
@@ -22,8 +24,8 @@ fun openDictionary(file: NSData, frequency: Frequency) = Dictionary(file.toByteA
 @Throws(IllegalArgumentException::class)
 fun cutClip(clip: Clip, mp3: NSData): NSData = clip.cut(mp3.toByteArray()).toData()
 
-/** [Level.apply], from and to Data. */
-fun levelClip(clip: Clip, mp3: NSData): NSData = clip.level.apply(mp3.toByteArray()).toData()
+/** [Sounds.play], from and to Data. */
+fun playable(sounds: Sounds, key: String, cut: NSData): NSData = sounds.play(key, cut.toByteArray()).toData()
 
 @OptIn(ExperimentalForeignApi::class)
 private fun NSData.toByteArray(): ByteArray = bytes?.readBytes(length.toInt()) ?: ByteArray(0)

@@ -50,6 +50,24 @@ class ClipTest {
         assertArrayEquals(ByteArray(9), level.apply(ByteArray(9)))
     }
 
+    @Test
+    fun leavesOnlyTheSyllableToHear() {
+        val line = "9-4\t2\t啲錢\tdi1 cin2\t1\t5\t8\t2\ta.zip\t7\t99\t20\t30\t-1"
+        val snippet = Snippet.parse(sequenceOf(line)).single()
+        assertEquals(listOf<Any>("voice-9-4", "錢", 2, Clip("9-4", "a.zip", 7, 99, 20, 30, -1)), snippet.run { listOf(phrase.key, question.character, voice, clip) })
+        val phrase = (0..9).map { frame(it) }.reduce(ByteArray::plus)
+        val frames = List(8) { 2 } + listOf(2, 3, 4) + listOf(5, 6, 7) + 8 + List(8) { 2 }
+        assertArrayEquals(frames.mapIndexed { i, at -> frame(at, if (i in 11..13) 152 else 1) }.reduce(ByteArray::plus), snippet.cut(phrase))
+        assertArrayEquals((0..9).map { frame(it) }.reduce(ByteArray::plus), phrase)
+
+        val sounds = Sounds(listOf(Clip("y1", "a.zip", 0, 1, 0, 9, 0)), listOf(snippet))
+        assertEquals(setOf("deck-y1", "voice-9-4"), sounds.clips.keys)
+        assertEquals(listOf("deck-y1", "voice-9-4", "voice-9-4", null), listOf("deck-y1", "voice-9-4", "syllable-9-4", "own-1").map(sounds::source))
+        assertEquals(listOf(false, true, true, false), listOf("deck-y1", "voice-9-4", "syllable-9-4", "own-1").map(sounds::onlyRecorded))
+        assertArrayEquals(snippet.cut(phrase), sounds.play("syllable-9-4", phrase))
+        assertArrayEquals(phrase, sounds.play("voice-9-4", phrase))
+    }
+
     /** What phones have by now would otherwise all be fetched again. */
     @Test
     fun keepsTheNamesOfTheFiles() {

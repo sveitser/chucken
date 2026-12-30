@@ -165,10 +165,12 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         toneJob?.cancel()
         toneJob = viewModelScope.launch {
             val study = loaded()
-            val practice = withContext(Dispatchers.Default) { study.practice(now()) }
+            val practice = withContext(Dispatchers.Default) { study.practice(now(), recordings.snippets) }
             act { it.ask(practice, now()) }
         }
     }
+
+    fun metVoice() = act { it.met(now()) }
 
     fun pickTone(tone: Int) = act { it.pickTone(tone, now()) }
 
@@ -199,7 +201,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun speak(card: Card, lang: Lang) {
-        val settings = settings.value ?: Settings()
+        val settings = recordings.settings(card, settings.value ?: Settings())
         if (lang == Lang.Cantonese) heard = card.key to source(card, settings)
         speaker.speak(
             card.spoken(lang),

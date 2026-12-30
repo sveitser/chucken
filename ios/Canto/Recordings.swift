@@ -9,14 +9,16 @@ import Observation
     private(set) var failed = false
     let all: Int
 
+    @ObservationIgnored let sounds: Sounds
     @ObservationIgnored private let clips: [(key: String, clip: Clip)]
     @ObservationIgnored private let files: [String: URL]
     private nonisolated static let folder = URL.applicationSupportDirectory.appending(path: "recordings")
 
-    init(_ clips: [Clip]) {
-        self.clips = clips.map { ("deck-\($0.id)", $0) }
+    init(_ sounds: Sounds) {
+        self.sounds = sounds
+        clips = sounds.clips.map { ($0.key, $0.value) }.sorted { $0.0 < $1.0 }
         files = .init(uniqueKeysWithValues: self.clips.map { ($0.key, Self.folder.appending(path: $0.clip.file)) })
-        all = clips.count
+        all = self.clips.count
         let names = Set((try? FileManager.default.contentsOfDirectory(atPath: Self.folder.path)) ?? [])
         have = Set(self.clips.filter { names.contains($0.clip.file) }.map(\.key))
     }
@@ -26,12 +28,16 @@ import Observation
     /// Rounded up, so that a small rest is not 0.
     var missingMegabytes: Int { (clips.filter { !have.contains($0.key) }.reduce(0) { $0 + Int($1.clip.size) } + 999_999) / 1_000_000 }
 
-    func file(_ card: Card) -> URL? { have.contains(card.key) ? files[card.key] : nil }
+    /// Also for a part of a recording.
+    func file(_ card: Card) -> URL? { sounds.source(key: card.key).flatMap { have.contains($0) ? files[$0] : nil } }
+
+    /// The syllables that are here.
+    var snippets: [Snippet] { sounds.snippets.filter { have.contains($0.phrase.key) } }
 
     /// What to play for a card, as loud as the others, if it is here.
     func sound(_ card: Card) -> Data? {
-        guard let file = file(card), let data = try? Data(contentsOf: file), !data.isEmpty, let clip = clips.first(where: { $0.key == card.key })?.clip else { return nil }
-        return IosKt.levelClip(clip: clip, mp3: data)
+        guard let file = file(card), let data = try? Data(contentsOf: file), !data.isEmpty else { return nil }
+        return IosKt.playable(sounds: sounds, key: card.key, cut: data)
     }
 
     /// Fetches what is missing. What arrived stays, so trying again carries on from there.

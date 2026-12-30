@@ -41,6 +41,16 @@ interface Strings {
     /** Of the tones 1 to 6. */
     val toneNames: List<String>
     fun whichTone(character: String): String
+    /** For a syllable that is only heard. */
+    val whichHeard: String
+    /** What to practise tones with: single syllables that are only heard, or sentences. */
+    val toneAsks: String
+    val listening: String
+    val sentences: String
+    fun voice(number: Int): String
+    val voiceHow: String
+    val begin: String
+    val needsRecordings: String
     /** The tones 2 and 5 as one. */
     val risingTones: String
     /** The tones 3 and 6 as one. */
@@ -262,6 +272,14 @@ private object EnglishStrings : Strings {
     override val risingTones = "rising"
     override val levelTones = "level"
     override fun whichTone(character: String) = "Which tone is $character?"
+    override val whichHeard = "Which tone do you hear?"
+    override val toneAsks = "Practise with"
+    override val listening = "Sounds"
+    override val sentences = "Sentences"
+    override fun voice(number: Int) = "Voice $number"
+    override val voiceHow = "Listen to how high and how low it goes. Next come single syllables of this voice."
+    override val begin = "Start"
+    override val needsRecordings = "This needs the recordings."
     override fun itsTone(reading: String, tone: Int) = "It's $reading, ${toneNames[tone - 1]}"
     override fun rightTone(reading: String, tone: Int) = "Right, $reading, ${toneNames[tone - 1]}"
     override fun toneScore(right: Int, total: Int) = "$right of $total right"
@@ -517,6 +535,14 @@ private object SimplifiedStrings : Strings {
     override val risingTones = "升"
     override val levelTones = "中低平"
     override fun whichTone(character: String) = "“$character”是第几声？"
+    override val whichHeard = "你听到第几声？"
+    override val toneAsks = "练习"
+    override val listening = "单音"
+    override val sentences = "句子"
+    override fun voice(number: Int) = "声音 $number"
+    override val voiceHow = "听听这个声音有多高、多低。接下来是它说的单个字音。"
+    override val begin = "开始"
+    override val needsRecordings = "这项练习需要下载录音。"
     override fun itsTone(reading: String, tone: Int) = "是 $reading，${toneNames[tone - 1]}"
     override fun rightTone(reading: String, tone: Int) = "对，$reading，${toneNames[tone - 1]}"
     override fun toneScore(right: Int, total: Int) = "答对 $right / $total"
@@ -772,6 +798,14 @@ private object TraditionalStrings : Strings {
     override val risingTones = "升"
     override val levelTones = "中低平"
     override fun whichTone(character: String) = "「$character」是第幾聲？"
+    override val whichHeard = "你聽到第幾聲？"
+    override val toneAsks = "練習"
+    override val listening = "單音"
+    override val sentences = "句子"
+    override fun voice(number: Int) = "聲音 $number"
+    override val voiceHow = "聽聽這個聲音有多高、多低。接下來是它說的單個字音。"
+    override val begin = "開始"
+    override val needsRecordings = "這項練習需要下載錄音。"
     override fun itsTone(reading: String, tone: Int) = "是 $reading，${toneNames[tone - 1]}"
     override fun rightTone(reading: String, tone: Int) = "對，$reading，${toneNames[tone - 1]}"
     override fun toneScore(right: Int, total: Int) = "答對 $right / $total"

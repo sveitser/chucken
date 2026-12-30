@@ -47,7 +47,7 @@ private class App(settings: Settings = Settings(newPerDay = 5), var cards: List<
         waits = outcome.wait ?: waits
         (outcome.write as? Write.Graded)?.let { if (!ToneQuestion.isTone(it.answer.cardKey)) graded++ }
         if (outcome.ask) {
-            assertTrue(study.asking && !before.asking)
+            assertTrue(!before.asking && (study.asking || before.tones != null))
             act { ask(practice(it), it) }
         }
         return outcome
@@ -231,6 +231,35 @@ class StudyTest {
         // Undo takes back the card, not the tone.
         app.act { undo(it) }
         assertEquals(listOf("deck-5"), app.store.answers.filter { it.undone }.map { it.cardKey })
+    }
+
+    @Test
+    fun meetsAVoiceBeforeItAsksWhatItSays() {
+        val snippets = listOf("宏觀經濟" to "wang4 gun1 ging1 zai3", "西方國家" to "sai1 fong1 gwok3 gaa1").map { (said, jyutping) ->
+            Snippet(1, Card("voice-$said", "", "", "", "", said, jyutping), 1, Clip(said, "a.zip", 0, 1, 0, 40, 0), 5, 12, 0)
+        }
+        // They speak even if cards do not.
+        val app = App(Settings(newPerDay = 5, autoSpeak = false))
+        app.act { ask(practice(it, snippets), it) }
+        assertNull(app.study.tones?.question?.heard)
+        // Choosing it on the page starts again.
+        app.act { withSettings(Settings(newPerDay = 5, autoSpeak = false, listening = true), it) }
+        app.act { ask(practice(it, snippets), it) }
+        val hello = app.study.tones!!.hello!!
+        assertEquals(hello.card.key, app.said.last().card.key)
+        app.pick()
+        assertEquals(0, app.store.answers.size)
+        app.act { met(it) }
+        val question = app.study.tones!!.question!!
+        assertEquals(question.sound.key, app.said.last().card.key)
+        assertEquals(1, app.said.count { it.card.key.startsWith("syllable-") })
+        // A missed one is heard again, once it is known what it is.
+        app.act { pickTone(4, it) }
+        assertEquals(listOf(question.sound.key, question.sound.key), app.said.takeLast(2).map { it.card.key })
+        assertEquals(listOf(question.key), app.store.answers.map { it.cardKey })
+        // Without recordings there is nothing to ask, but the page stays.
+        app.act { ask(practice(it), it) }
+        assertTrue(app.study.tones != null && app.study.tones?.question == null)
     }
 
     @Test

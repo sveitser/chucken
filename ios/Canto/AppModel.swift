@@ -43,7 +43,7 @@ import SwiftData
         self.defaults = defaults
         let schema = Schema([ReviewRow.self, AnswerRow.self, CardRow.self])
         database = try! ModelContainer(for: schema, configurations: ModelConfiguration(isStoredInMemoryOnly: inMemory))
-        recordings = Recordings(Asset.clips())
+        recordings = Recordings(Sounds(deck: Asset.clips(), snippets: Asset.snippets()))
         stored = (try? defaults.string(forKey: "stored").map(Stored.companion.parse)) ?? Stored(values: [:])
         study = Study(self)
         road = Road(self)
@@ -120,6 +120,7 @@ import SwiftData
 
     /// Returns once it has been said, and whether there was anything to hear.
     @discardableResult func say(_ card: Card, _ lang: Lang) async -> Bool {
+        let settings = recordings.sounds.onlyRecorded(key: card.key) ? settings.with(recordings: true) : settings
         let recording = lang == .cantonese && settings.recordings ? recordings.sound(card) : nil
         return await speaker.say(card.spoken(lang: lang), lang, settings, recording: recording)
     }

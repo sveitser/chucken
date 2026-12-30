@@ -12,12 +12,14 @@ data class ToneQuestion(
     val reading: String,
     /** Takes tones that many speakers no longer tell apart for one. */
     val four: Boolean = false,
+    /** Asks what tone this is, which is only heard. Null if the sentence shows. */
+    val heard: Snippet? = null,
 ) {
     /**
      * Progress belongs to the character and its reading, so that it comes back in other sentences. Telling four tones apart has its own, as it
      * does not show that you know all six.
      */
-    val key get() = if (four) "${PREFIX}4-$character-$reading" else "$PREFIX$character-$reading"
+    val key get() = if (heard != null) "${PREFIX}heard-${heard.clip.id}" else if (four) "${PREFIX}4-$character-$reading" else "$PREFIX$character-$reading"
     val tone get() = reading.last().digitToInt()
 
     /** What to choose from, each with its tones. */
@@ -29,8 +31,11 @@ data class ToneQuestion(
     /** The reading with [tone] in place of its own. */
     fun option(tone: Int, yale: Boolean) = Romanization.show(reading.dropLast(1) + tone, yale)
 
-    /** The same for each of the tones of one of the [choices]. */
-    fun options(tones: List<Int>, yale: Boolean) = tones.joinToString(" / ") { option(it, yale) }
+    /** What to play for it. */
+    val sound get() = heard?.sound ?: card
+
+    /** What it says for one of the [choices]. The reading would tell which word it is, and you would remember that and not the tone. */
+    fun options(tones: List<Int>, yale: Boolean) = tones.joinToString(" / ") { if (heard != null) "$it" else option(it, yale) }
 
     /** The reading with its tone left open. */
     fun open(yale: Boolean) = Romanization.toneless(reading, yale) + "?"
@@ -76,6 +81,8 @@ data class TonePractice(
     val picked: Int? = null,
     val right: Int = 0,
     val total: Int = 0,
+    /** Something else by the voice of the [question], to get to know it first. */
+    val hello: ToneQuestion? = null,
 ) {
     val knew get() = picked != null && question?.accepts(picked) == true
 
@@ -84,7 +91,7 @@ data class TonePractice(
 
     /** Grades by itself. Only the first [tone] chosen counts. */
     fun pick(tone: Int): TonePractice {
-        if (question == null || picked != null) return this
+        if (question == null || picked != null || hello != null) return this
         val knew = question.accepts(tone)
         val review = Session.grade(question.key, Lang.Cantonese, reviews[question.key], day, knew)
         return copy(picked = tone, reviews = reviews + (question.key to review), right = if (knew) right + 1 else right, total = total + 1)
@@ -93,11 +100,16 @@ data class TonePractice(
     /** What is due comes first, a missed one after a few others. Then new ones, mostly from cards you have met. */
     fun next(random: Random = Random.Default): TonePractice {
         val recent = (recent + listOfNotNull(question)).takeLast(APART)
+        // One voice after another.
+        val voice = questions.find { new -> reviews[new.key].let { it == null || it.dueDay <= day } } ?: questions.randomOrNull(random)
+        val questions = questions.filter { it.heard?.voice == voice?.heard?.voice }
         val fresh = questions.filter { new -> recent.none { it.key == new.key || it.card.key == new.card.key } }.ifEmpty { questions }
         val due = fresh.filter { new -> reviews[new.key]?.let { it.dueDay <= day } == true }.groupBy { it.key }.values
         val some = due.randomOrNull(random)?.take(SENTENCES)
             ?: fresh.asSequence().filter { it.key !in reviews }.distinctBy { it.key }.take(NEW).toList().ifEmpty { fresh }
-        return copy(recent = recent, question = some.randomOrNull(random), picked = null)
+        val next = some.randomOrNull(random)
+        val hello = questions.filter { it.heard != null && it.card.cantonese != next?.card?.cantonese }.randomOrNull(random).takeIf { question?.heard?.voice != next?.heard?.voice }
+        return copy(recent = recent, question = next, picked = null, hello = hello)
     }
 
     companion object {
@@ -114,6 +126,12 @@ data class TonePractice(
             val order = roadOrder(cards.filter(settings::studies), reviews.mapTo(HashSet()) { it.cardKey }, random)
             val known = reviews.filter { ToneQuestion.isTone(it.cardKey) }.associateBy { it.cardKey }
             return TonePractice(order.flatMap { ToneQuestion.of(it, settings.fourTones) }, day, known).next(random)
+        }
+
+        /** Asks what is heard in [snippets]. */
+        fun listen(snippets: List<Snippet>, reviews: Collection<Review>, day: Long, random: Random = Random.Default): TonePractice {
+            val known = reviews.filter { ToneQuestion.isTone(it.cardKey) }.associateBy { it.cardKey }
+            return TonePractice(snippets.shuffled(random).sortedBy { it.voice }.map { it.question }, day, known).next(random)
         }
     }
 }

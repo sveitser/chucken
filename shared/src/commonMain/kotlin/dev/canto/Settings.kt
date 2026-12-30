@@ -21,6 +21,8 @@ data class Settings(
     val mixTones: Boolean = false,
     /** Takes tones 2 and 5 for one, and 3 and 6, when asking for them. */
     val fourTones: Boolean = false,
+    /** On the page with tones, asks for single syllables that are only heard, and not for characters in a sentence. */
+    val listening: Boolean = false,
     /** For how many seconds a tone shows as right or wrong, before the next one comes by itself. */
     val toneSeconds: Float = 1f,
     val yale: Boolean = false,

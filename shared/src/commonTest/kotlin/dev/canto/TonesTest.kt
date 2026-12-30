@@ -95,6 +95,48 @@ class TonesTest {
         assertTrue(Stored.parse(Stored().with(four).toJson()).settings.fourTones)
     }
 
+    private fun snippet(id: String, voice: Int, cantonese: String, jyutping: String, at: Int) =
+        Snippet(voice, Card("voice-$id", "", "", "", "", cantonese, jyutping), at, Clip(id, "a.zip", 0, 1, 0, 40, 0), from = 5, to = 12, steps = 2)
+
+    private val heard = listOf(
+        snippet("d", 2, "佢食飯", "keoi5 sik6 faan6", 2), snippet("a", 1, "宏觀經濟", "wang4 gun1 ging1 zai3", 1), snippet("e", 2, "啲錢", "di1 cin2", 1),
+        snippet("b", 1, "銀行平倉", "ngan4 hong4 ping4 cong1", 2), snippet("c", 1, "中港股市", "zung1 gong2 gu2 si5", 3),
+    )
+
+    @Test
+    fun asksWhatIsHeard() {
+        val question = heard[0].question
+        assertEquals(listOf<Any>("飯", "faan6", 6, "tone-heard-d", "syllable-d"), listOf(question.character, question.reading, question.tone, question.key, question.sound.key))
+        assertEquals(listOf("1", "2 / 5", "3 / 6", "4"), question.choices.map { question.options(it, yale = true) })
+        assertTrue(question.accepts(3) && !question.accepts(4))
+        assertTrue(ToneQuestion.isTone(question.key))
+    }
+
+    @Test
+    fun staysWithAVoiceUntilItIsKnown() {
+        repeat(10) {
+            var practice = TonePractice.listen(heard, emptyList(), 100, random)
+            // Something else of the voice comes first, and nothing counts before the question does.
+            assertEquals(1, practice.hello?.heard?.voice)
+            assertNotEquals(practice.question?.key, practice.hello?.key)
+            assertEquals(practice, practice.pick(1))
+            val voices = List(6) {
+                practice = practice.copy(hello = null)
+                val voice = practice.question!!.heard!!.voice
+                // One is missed at first, and comes again before the next voice.
+                practice = practice.pick(if (it == 0) practice.question!!.tone.let { tone -> if (tone == 4) 1 else 4 } else practice.question!!.tone).next(random)
+                assertEquals(practice.question!!.heard!!.voice != voice, practice.hello != null)
+                voice
+            }
+            assertEquals(listOf(1, 1, 1, 1), voices.take(4))
+            assertEquals(voices.sorted(), voices)
+        }
+        // All is known, and none is due.
+        val all = heard.map { review(it.question.key, due = 120) }
+        assertTrue(TonePractice.listen(heard, all, 100, random).question != null)
+        assertNull(TonePractice.listen(emptyList(), all, 100, random).question)
+    }
+
     @Test
     fun missedOneComesBackAfterOthers() {
         var practice = start()

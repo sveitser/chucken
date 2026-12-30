@@ -4,6 +4,7 @@ import dev.canto.Card
 import dev.canto.Clip
 import dev.canto.Lang
 import dev.canto.Settings
+import dev.canto.Sounds
 import kotlin.coroutines.resume
 import kotlin.js.Promise
 import kotlinx.browser.document
@@ -23,8 +24,7 @@ import org.w3c.files.Blob
 import org.w3c.files.BlobPropertyBag
 
 /** Plays the recordings, straight from the dataset they are in, and the browser's voices for the rest. */
-class Sound(private val scope: CoroutineScope, clips: List<Clip>, private val onSpeaking: (Lang?) -> Unit) {
-    private val clips = clips.associateBy { "deck-${it.id}" }
+class Sound(private val scope: CoroutineScope, private val sounds: Sounds, private val onSpeaking: (Lang?) -> Unit) {
     /** Addresses of recordings that are here or on their way. Null for those that did not come. */
     private val recordings = HashMap<String, Deferred<String?>>()
     private val audio = document.createElement("audio") as HTMLAudioElement
@@ -40,11 +40,11 @@ class Sound(private val scope: CoroutineScope, clips: List<Clip>, private val on
 
     /** Fetches the card's recording, so that it is there when it is needed. */
     fun prepare(card: Card): Deferred<String?>? {
-        val clip = clips[card.key] ?: return null
+        val clip = sounds.source(card.key)?.let(sounds.clips::getValue) ?: return null
         return recordings.getOrPut(card.key) {
             scope.async {
                 try {
-                    fetch(clip)
+                    fetch(card.key, clip)
                 } catch (e: Throwable) {
                     console.warn("No recording for ${card.key}: ${e.message}")
                     // To be tried again next time.
@@ -55,22 +55,22 @@ class Sound(private val scope: CoroutineScope, clips: List<Clip>, private val on
         }
     }
 
-    private suspend fun fetch(clip: Clip): String {
+    private suspend fun fetch(key: String, clip: Clip): String {
         val headers = js("({})")
         headers["Range"] = "bytes=${clip.start}-${clip.start + clip.size - 1}"
         val response = window.fetch(FILES + clip.zip, RequestInit(headers = headers)).await()
         check(response.status.toInt() == 206) { "Status ${response.status}" }
         val packed = response.arrayBuffer().await()
         check(packed.byteLength == clip.size) { "${packed.byteLength} bytes instead of ${clip.size}" }
-        return URL.createObjectURL(Blob(arrayOf(clip.level.apply(clip.cut(unpack(packed).await().bytes())).unsafeCast<Int8Array>()), BlobPropertyBag("audio/mpeg")))
+        return URL.createObjectURL(Blob(arrayOf(sounds.play(key, clip.cut(unpack(packed).await().bytes())).unsafeCast<Int8Array>()), BlobPropertyBag("audio/mpeg")))
     }
 
     fun canSay(lang: Lang, card: Card, settings: Settings) =
-        lang == Lang.Cantonese && settings.recordings && card.key in clips || voice(lang) != null
+        lang == Lang.Cantonese && (settings.recordings || sounds.onlyRecorded(card.key)) && sounds.source(card.key) != null || voice(lang) != null
 
     /** Returns once it has been said, or false if there was nothing to hear. */
     suspend fun say(card: Card, lang: Lang, settings: Settings): Boolean {
-        val recording = if (lang == Lang.Cantonese && settings.recordings) prepare(card)?.await() else null
+        val recording = if (lang == Lang.Cantonese && (settings.recordings || sounds.onlyRecorded(card.key))) prepare(card)?.await() else null
         if (recording != null) return play(lang) {
             audio.src = recording
             audio.playbackRate = settings.speed.toDouble()

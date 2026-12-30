@@ -102,9 +102,16 @@ fun Screens(model: CantoViewModel, settings: Settings) {
             entry<TonesRoute> {
                 val tones by model.tones.collectAsStateWithLifecycle()
                 val speech by model.speech.collectAsStateWithLifecycle()
-                // Turning the phone keeps the question.
-                LaunchedEffect(Unit) { if (model.tones.value == null) model.startTones() }
-                ToneScreen(tones, settings, speech, { card, lang -> model.play(card, lang) }, model::pickTone, ::back)
+                val recordings by model.recordings.state.collectAsStateWithLifecycle()
+                // Turning the phone keeps the question. Without one, it may be that the recordings had to come first.
+                LaunchedEffect(recordings.busy) { if (model.tones.value?.question == null) model.startTones() }
+                ToneScreen(
+                    tones, settings, speech, { card, lang -> model.play(card, lang) }, model::pickTone, ::back,
+                    onMet = model::metVoice,
+                    onListening = { on -> model.update { it.copy(listening = on) } },
+                    recordings = recordings,
+                    onDownload = model.recordings::download,
+                )
             }
             entry<TopicsRoute> {
                 val cards by model.allCards.collectAsStateWithLifecycle()

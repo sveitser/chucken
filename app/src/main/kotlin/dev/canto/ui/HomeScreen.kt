@@ -78,14 +78,7 @@ fun HomeScreen(
                         Text(strings.done, style = MaterialTheme.typography.displayMedium)
                     }
                 }
-                if (recordings != null && recordings.missing > 0) {
-                    Surface(onDownload, Modifier.fillMaxWidth(), enabled = !recordings.busy, shape = RoundedCornerShape(28.dp), color = scheme.surfaceContainerHighest) {
-                        Row(Modifier.padding(horizontal = 24.dp, vertical = 12.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-                            Icon(Icons.Download, null)
-                            RecordingsStatus(recordings, MaterialTheme.typography.titleLarge)
-                        }
-                    }
-                }
+                if (recordings != null && recordings.missing > 0) DownloadButton(recordings, onDownload)
                 WideButton(Icons.Topic, topic?.let(strings::topic) ?: strings.allTopics, onTopics)
                 WideButton(Icons.Tones, strings.tones, onTones)
                 WideButton(Icons.Road, strings.road, onRoad)
@@ -98,6 +91,16 @@ fun HomeScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+internal fun DownloadButton(recordings: RecordingsState, onDownload: () -> Unit) {
+    Surface(onDownload, Modifier.fillMaxWidth(), enabled = !recordings.busy, shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+        Row(Modifier.padding(horizontal = 24.dp, vertical = 12.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+            Icon(Icons.Download, null)
+            RecordingsStatus(recordings, MaterialTheme.typography.titleLarge)
         }
     }
 }

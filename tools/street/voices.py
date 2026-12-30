@@ -26,6 +26,7 @@ VOICES = {
     4: [(1079880, 1079995)],
 }
 MOST = 24  # syllables of a voice for each of the four tones
+LEAST = 10  # or the voice is left out, as one of the four would hardly ever be right
 SAME = 3  # times that a voice says the same syllable
 OUT = os.path.join(find.HERE, "../../app/src/main/assets/voices.tsv")
 # Of the tones that sound alike: high, rising, level, falling. As in Tones.kt.
@@ -327,10 +328,15 @@ def main():
     clips, folder = sys.argv[1:]
     chosen = []
     for voice, parts in VOICES.items():
-        stretches = [stretch(clips, folder, *p) for p in parts]
+        # Some videos are in the dataset twice.
+        stretches, seen = [], set()
+        for p in parts:
+            new = [c for c in stretch(clips, folder, *p) if (text := "".join(a["text"] for a in c["agreed"])) not in seen or len(text) < 5]
+            seen.update("".join(a["text"] for a in c["agreed"]) for c in new)
+            stretches.append(new)
         agreed = {c["clip"]: c["agreed"] for s in stretches for c in s}
         print("voice", voice)
-        good = in_tune(stretches)
+        good, its, counts = in_tune(stretches), [], []
         for tone in range(4):
             mine, taken, said = [s for s in good if s["tone"] == tone], 0, collections.Counter()
             with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as e:
@@ -341,8 +347,11 @@ def main():
                         if s and taken < MOST and said[s["reading"]] < SAME:
                             taken += 1
                             said[s["reading"]] += 1
-                            chosen.append((voice, s))
-            print("  chosen", taken, "of tone group", tone + 1)
+                            its.append((voice, s))
+            counts.append(taken)
+        print("  chosen", counts, "" if min(counts) >= LEAST else "too few, left out")
+        if min(counts) >= LEAST:
+            chosen += its
 
     def row(chosen):
         voice, s = chosen

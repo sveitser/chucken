@@ -1,6 +1,6 @@
 # Changelog
 
-## Next
+## 1.23.0
 
 - Stats for tones, on the stats page: how many of your last answers were right, next to what guessing would give, and how that changed. For each tone too, and for sounds and sentences apart. Tap a tone to see what you take it for, which is kept from now on.
 - A second voice for "Sounds", with 96 more syllables. It comes once you have been through the first. The home page offers to download it.

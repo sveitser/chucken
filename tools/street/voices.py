@@ -35,7 +35,7 @@ ONSET = re.compile("(gw|kw|ng|[bpmfdtnlgkhzcsjw])?")
 HAN = re.compile("[\u3400-\u9fff]")
 SPELLING = str.maketrans("系繫渠吾慨哂曬喀架", "係係佢唔嘅晒晒㗎㗎")
 # Nobody wants to hear these again and again.
-NOT = re.compile("習|近平|政府|共產|中共|黨|特首|林鄭|黃之鋒|示威|警|國安|總統|特朗普|拜登|烏克蘭|俄|北京|台灣|大陸|死|殺|強姦|性侵|屌|閪|柒|仆街")
+NOT = re.compile("習|近平|政府|共產|中共|黨|特首|林鄭|黃之鋒|示威|暴動|親自部署|導彈|子彈|警|國安|總統|特朗普|拜登|烏克蘭|俄|北京|台灣|大陸|死|殺|強姦|性侵|屌|閪|柒|仆街")
 HERTZ = 16000
 # Decoders are late by this many samples, at 24 kHz.
 DELAY = 1105
@@ -330,15 +330,19 @@ def main():
         stretches = [stretch(clips, folder, *p) for p in parts]
         agreed = {c["clip"]: c["agreed"] for s in stretches for c in s}
         print("voice", voice)
-        with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as e:
-            some = [s for s in e.map(lambda s: cut(clips, agreed[s["clip"]], s), in_tune(stretches)) if s]
-        tones, said = collections.Counter(), collections.Counter()
-        for s in some:
-            if tones[s["tone"]] < MOST and said[s["reading"]] < SAME:
-                tones[s["tone"]] += 1
-                said[s["reading"]] += 1
-                chosen.append((voice, s))
-        print("  chosen", [tones[t] for t in range(4)])
+        good = in_tune(stretches)
+        for tone in range(4):
+            mine, taken, said = [s for s in good if s["tone"] == tone], 0, collections.Counter()
+            with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as e:
+                # A few at a time, as cutting takes a while and most are not needed.
+                while mine and taken < MOST:
+                    some, mine = mine[:8], mine[8:]
+                    for s in e.map(lambda s: cut(clips, agreed[s["clip"]], s), some):
+                        if s and taken < MOST and said[s["reading"]] < SAME:
+                            taken += 1
+                            said[s["reading"]] += 1
+                            chosen.append((voice, s))
+            print("  chosen", taken, "of tone group", tone + 1)
 
     def row(chosen):
         voice, s = chosen

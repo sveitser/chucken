@@ -1,8 +1,8 @@
 # Changelog
 
-## Next
+## 1.22.0
 
-- Tones for beginners: choose "Sounds" at the top of the tones page to hear single syllables, cut out of real speech, and choose from four tones. They are from one voice at a time, which first says something for you to get used to. After you choose, the words around it show. This needs some more recordings, which the home page offers to download.
+- Tones for beginners: choose "Sounds" at the top of the tones page to hear single syllables, cut out of real speech, and choose from four tones. All 96 are by the same voice, which first says something for you to get used to. After you choose, the words around it show. This needs some more recordings, which the home page offers to download.
 
 ## 1.21.0
 

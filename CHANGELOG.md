@@ -1,6 +1,6 @@
 # Changelog
 
-## Next
+## 1.24.0
 
 - Tones: look back at your last answers. The new button at the top shows the one before, with everything, for as long as you like. Press it while the result shows to keep it there.
 - Tones: a flag at the top reports what sounds wrong. A flagged sound no longer comes. Export the reports in the settings, now also on the web.

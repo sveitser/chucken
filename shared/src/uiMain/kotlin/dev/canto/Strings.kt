@@ -60,6 +60,14 @@ interface Strings {
     /** For when the choice left open which tone it is. */
     fun rightTone(reading: String, tone: Int): String
     fun toneScore(right: Int, total: Int): String
+    /** Shows the tone answered before again. */
+    val lookBack: String
+    /** On from there. */
+    val lookOn: String
+    val onlySyllable: String
+    /** A tone or its sound seems wrong. */
+    val flagTone: String
+    val flaggedTone: String
     val right: String
     val wrong: String
 
@@ -299,6 +307,11 @@ private object EnglishStrings : Strings {
     override fun itsTone(reading: String, tone: Int) = "It's $reading, ${toneNames[tone - 1]}"
     override fun rightTone(reading: String, tone: Int) = "Right, $reading, ${toneNames[tone - 1]}"
     override fun toneScore(right: Int, total: Int) = "$right of $total right"
+    override val lookBack = "Last answer"
+    override val lookOn = "Next"
+    override val onlySyllable = "Syllable"
+    override val flagTone = "Report as wrong"
+    override val flaggedTone = "Reported as wrong, tap to take back"
     override val right = "Right"
     override val wrong = "Wrong"
     override val stats = "Stats"
@@ -572,6 +585,11 @@ private object SimplifiedStrings : Strings {
     override fun itsTone(reading: String, tone: Int) = "是 $reading，${toneNames[tone - 1]}"
     override fun rightTone(reading: String, tone: Int) = "对，$reading，${toneNames[tone - 1]}"
     override fun toneScore(right: Int, total: Int) = "答对 $right / $total"
+    override val lookBack = "上一题"
+    override val lookOn = "继续"
+    override val onlySyllable = "只听这个字"
+    override val flagTone = "报告有错"
+    override val flaggedTone = "已报告有错，点按取消"
     override val right = "对"
     override val wrong = "错"
     override val stats = "统计"
@@ -845,6 +863,11 @@ private object TraditionalStrings : Strings {
     override fun itsTone(reading: String, tone: Int) = "是 $reading，${toneNames[tone - 1]}"
     override fun rightTone(reading: String, tone: Int) = "對，$reading，${toneNames[tone - 1]}"
     override fun toneScore(right: Int, total: Int) = "答對 $right / $total"
+    override val lookBack = "上一題"
+    override val lookOn = "繼續"
+    override val onlySyllable = "只聽這個字"
+    override val flagTone = "回報有錯"
+    override val flaggedTone = "已回報有錯，點按取消"
     override val right = "對"
     override val wrong = "錯"
     override val stats = "統計"

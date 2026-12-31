@@ -9,6 +9,7 @@ import dev.canto.Study
 import dev.canto.TonePractice
 import dev.canto.ToneQuestion
 import dev.canto.Contour
+import dev.canto.isFlagged
 import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.MainScope
@@ -177,7 +178,12 @@ fun Model.tonesPage(): HTMLElement {
             change { it.copy(listening = on) }
         }
     }))
-    return div("screen", bar(node("h1", "grow", title), score), modes, practice?.let { toneAsked(it) })
+    val question = practice?.question?.takeIf { practice.picked != null }
+    val flagged = question?.isFlagged(problems) == true
+    // Always there, so that nothing moves.
+    val back = button("round", "look-back", Icon.Previous(), label = strings.lookBack, setUp = { if (!canLookBack) setAttribute("disabled", "") }) { lookBack() }
+    val flag = button(if (flagged) "round flagged" else "round", "flag", if (flagged) Icon.Flagged() else Icon.Flag(), label = if (flagged) strings.flaggedTone else strings.flagTone, setUp = { if (question == null) setAttribute("disabled", "") }) { question?.let { flag(it) } }
+    return div("screen", bar(node("h1", "grow", title), score, back, flag), modes, practice?.let { toneAsked(it) })
 }
 
 /** How the pitch of tones goes, each in its colour. */
@@ -213,6 +219,13 @@ private fun Model.toneAsked(practice: TonePractice): List<HTMLElement> {
                 setUp = { if (picked != null) setAttribute("disabled", "") },
             ) { pickTone(tones[0]) }
         }),
+    ) + listOfNotNull(
+        // The panel plays all that is said.
+        if (!practice.back) null else div(
+            "row look",
+            if (question.heard == null) null else button("wide", "alone", Icon.Speak(), strings.onlySyllable) { play(question.sound, Lang.Cantonese) },
+            button("wide primary", "look-on", strings.lookOn) { lookOn() },
+        ),
     )
 }
 

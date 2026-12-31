@@ -259,5 +259,12 @@ fun Model.settingsPage(): HTMLElement {
             choice(strings.speed, listOf(0.6f, 0.8f, 1f), s.speed, { "${(it * 10).roundToInt() / 10.0}×" }) { copy(speed = it) },
             switch(strings.autoSpeak, s.autoSpeak) { copy(autoSpeak = it) },
         ),
+        if (problems.isEmpty()) null else group(
+            strings.problems,
+            div(
+                "setting", span("grow", strings.problems(problems.size)),
+                button("option", "clear-problems", strings.clear) { clearProblems() }, button("option", "export-problems", strings.export) { send(exportProblems()) },
+            ),
+        ),
     )
 }

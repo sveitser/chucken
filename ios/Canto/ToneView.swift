@@ -35,6 +35,16 @@ struct ToneView: View {
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button("Last Answer", systemImage: "backward.end") { app.study.lookBack() }
+                    .disabled(!app.study.canLookBack)
+                    .accessibilityIdentifier("look-back")
+                let told = app.study.tones.flatMap { $0.picked == nil ? nil : $0.question }
+                let flagged = told?.isFlagged(problems: app.stored.problems) ?? false
+                Button(flagged ? "Reported as Wrong" : "Report as Wrong", systemImage: flagged ? "flag.fill" : "flag") { if let told { app.flag(told) } }
+                    .tint(flagged ? .red : nil)
+                    .disabled(told == nil)
+            }
         }
         .onAppear { app.study.startTones() }
         .onDisappear {
@@ -74,6 +84,18 @@ struct ToneAsked: View {
                         let choices = question.choices.map { $0.map(\.int32Value) }
                         GridRow { ForEach(choices.prefix(choices.count / 2), id: \.self) { option($0, question) } }
                         GridRow { ForEach(choices.suffix(choices.count / 2), id: \.self) { option($0, question) } }
+                    }
+                    if practice.back {
+                        HStack {
+                            // The panel plays all that is said.
+                            if question.heard != nil {
+                                Button { app.study.play(question.sound, .cantonese) } label: { Label("Syllable", systemImage: "speaker.wave.2").frame(maxWidth: .infinity, minHeight: 44) }
+                                    .buttonStyle(.bordered)
+                            }
+                            Button { app.study.lookOn() } label: { Text("Next").bold().frame(maxWidth: .infinity, minHeight: 44) }
+                                .buttonStyle(.borderedProminent)
+                                .accessibilityIdentifier("look-on")
+                        }
                     }
                 }
                 .padding([.horizontal, .bottom])

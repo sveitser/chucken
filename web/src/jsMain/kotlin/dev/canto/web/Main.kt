@@ -113,6 +113,8 @@ val themes = ColorTheme.entries - ColorTheme.Phone
 private fun Model.key(event: KeyboardEvent) {
     if (place != "study" && place != "tones" || event.ctrlKey || event.metaKey || event.altKey || document.querySelector("dialog") != null) return
     when {
+        tones != null && event.key == "ArrowLeft" && canLookBack -> lookBack()
+        tones?.back == true -> if (event.key == "ArrowRight") lookOn() else return
         tones != null -> pickTone(event.key.toIntOrNull()?.takeIf { it in 1..6 } ?: return)
         place != "study" -> return
         else -> when (event.key) {

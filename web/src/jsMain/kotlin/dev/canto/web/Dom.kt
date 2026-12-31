@@ -66,6 +66,8 @@ enum class Icon(private val lines: String, private val filled: String = "", priv
     Undo("M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H9"),
     Tune("M4 7h9.4M18.6 7H20M4 17h1.4M10.6 17H20M13.4 7a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0M5.4 17a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0"),
     Back("M19 12H5M11 6l-6 6 6 6"),
+    Flag("M6 21V4M6 4.5h12l-3 4.5 3 4.5H6"),
+    Flagged("M6 21V4", "M6 4.5h12l-3 4.5 3 4.5H6z"),
     Next("m9.5 6 6 6-6 6"),
     Cross("M6 6l12 12M18 6 6 18", stroke = 2.6),
     Tick("M4.5 12.5 10 18 20 6.5", stroke = 2.6),

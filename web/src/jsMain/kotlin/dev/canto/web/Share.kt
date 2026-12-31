@@ -11,6 +11,7 @@ import org.w3c.dom.HTMLCanvasElement
 import org.w3c.dom.HTMLElement
 import org.w3c.dom.url.URL
 import org.w3c.files.Blob
+import org.w3c.files.BlobPropertyBag
 import org.w3c.files.File
 import org.w3c.files.FilePropertyBag
 
@@ -35,13 +36,21 @@ fun Model.share(card: Card) = picture(card).toBlob({ blob ->
         content.files = arrayOf(file)
         val browser = window.navigator.asDynamic()
         // Closing the choice of apps is an error to the browser, but not to us.
-        if (browser.canShare && browser.canShare(content)) browser.share(content).catch { _: dynamic -> } else save(blob)
+        if (browser.canShare && browser.canShare(content)) browser.share(content).catch { _: dynamic -> } else save(blob, "chucken.png")
     }
 }, "image/png")
 
-private fun save(blob: Blob) {
+/** Hands a text to the browser to send, or saves it where that is not possible. */
+fun send(text: String) {
+    val content = js("({})")
+    content.text = text
+    val browser = window.navigator.asDynamic()
+    if (browser.canShare && browser.canShare(content)) browser.share(content).catch { _: dynamic -> } else save(Blob(arrayOf(text), BlobPropertyBag("text/plain")), "chucken-problems.txt")
+}
+
+private fun save(blob: Blob, name: String) {
     val address = URL.createObjectURL(blob)
-    (document.createElement("a") as HTMLAnchorElement).apply { href = address; download = "chucken.png" }.click()
+    (document.createElement("a") as HTMLAnchorElement).apply { href = address; download = name }.click()
     window.setTimeout({ URL.revokeObjectURL(address) }, 60_000)
 }
 

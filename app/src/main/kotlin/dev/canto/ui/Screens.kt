@@ -15,6 +15,7 @@ import dev.canto.CantoViewModel
 import dev.canto.Lang
 import dev.canto.Settings
 import dev.canto.UserCard
+import dev.canto.isFlagged
 import kotlinx.serialization.Serializable
 
 @Serializable data object HomeRoute : NavKey
@@ -105,11 +106,17 @@ fun Screens(model: CantoViewModel, settings: Settings) {
                 val tones by model.tones.collectAsStateWithLifecycle()
                 val speech by model.speech.collectAsStateWithLifecycle()
                 val recordings by model.recordings.state.collectAsStateWithLifecycle()
+                val canLookBack by model.canLookBack.collectAsStateWithLifecycle()
+                val problems by model.problems.collectAsStateWithLifecycle()
                 // Turning the phone keeps the question. Without one, it may be that the recordings had to come first.
                 LaunchedEffect(recordings.busy) { if (model.tones.value?.question == null) model.startTones() }
                 ToneScreen(
                     tones, settings, speech, { card, lang -> model.play(card, lang) }, model::pickTone, ::back,
                     onMet = model::metVoice,
+                    onLookBack = (model::lookBack).takeIf { canLookBack },
+                    onLookOn = model::lookOn,
+                    flagged = tones?.question?.isFlagged(problems) == true,
+                    onFlag = { tones?.question?.let(model::flag) },
                     onListening = { on -> model.update { it.copy(listening = on) } },
                     recordings = recordings,
                     onDownload = model.recordings::download,

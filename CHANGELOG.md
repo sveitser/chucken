@@ -1,5 +1,10 @@
 # Changelog
 
+## Next
+
+- Tones: look back at your last answers. The new button at the top shows the one before, with everything, for as long as you like. Press it while the result shows to keep it there.
+- Tones: a flag at the top reports what sounds wrong. A flagged sound no longer comes. Export the reports in the settings, now also on the web.
+
 ## 1.23.0
 
 - Stats for tones, on the stats page: how many of your last answers were right, next to what guessing would give, and how that changed. For each tone too, and for sounds and sentences apart. Tap a tone to see what you take it for, which is kept from now on.

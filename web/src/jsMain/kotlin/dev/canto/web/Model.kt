@@ -15,7 +15,13 @@ import dev.canto.Road
 import dev.canto.Settings
 import dev.canto.Snippet
 import dev.canto.Sounds
+import dev.canto.Problems
+import dev.canto.Source
 import dev.canto.Stats
+import dev.canto.ToneQuestion
+import dev.canto.fine
+import dev.canto.flag
+import dev.canto.isFlagged
 import dev.canto.Stored
 import dev.canto.SyncStore
 import dev.canto.Study
@@ -177,12 +183,39 @@ class Model private constructor(
 
     fun startTones() {
         toneEnd?.cancel()
-        look { it.ask(it.practice(now(), sounds.snippets), now()) }
+        look { it.ask(it.practice(now(), sounds.snippets.fine(problems)), now()) }
     }
 
     fun metVoice() = look { it.met(now()) }
 
     fun pickTone(tone: Int) = look { it.pickTone(tone, now()) }
+
+    val canLookBack get() = study.canLookBack
+
+    /** The tone answered before stays on screen until [lookOn]. */
+    fun lookBack() {
+        toneEnd?.cancel()
+        act { it.lookBack(now()) }
+    }
+
+    fun lookOn() = look { it.lookOn(now()) }
+
+    val problems get() = Stored(saved.settings).problems
+
+    /** Reports [question] as wrong, or as fine after all. A sound does not come again then. */
+    fun flag(question: ToneQuestion) {
+        val source = if (question.heard != null || sound.isRecorded(question.card, settings)) Source.Person else Source.Phone
+        val key = question.card.key
+        keep(saved.copy(settings = Stored(saved.settings).report(key, question.flag(problems[key], source)).values))
+        if (question.heard != null && question.isFlagged(problems)) act { it.leaveOut(question) } else onChange()
+    }
+
+    fun clearProblems() {
+        keep(saved.copy(settings = Stored(saved.settings).clearProblems().values))
+        onChange()
+    }
+
+    fun exportProblems() = Problems.export(problems, cards + sounds.snippets.map { it.phrase }, "web")
 
     fun stopTones() {
         toneEnd?.cancel()

@@ -31,6 +31,8 @@ import Observation
     var turn: Int32 { rules.turn }
     /// The question on screen, on its own page or while ``asking``.
     var tones: TonePractice? { rules.tones }
+    /// There is an earlier tone to look at.
+    var canLookBack: Bool { rules.canLookBack }
     /// It came up while studying, which goes on after it.
     var asking: Bool { rules.asking }
 
@@ -107,13 +109,24 @@ import Observation
 
     func startTones() {
         waiting?.cancel()
-        act { $0.ask(practice: $0.practice(now: now, snippets: app.recordings.snippets), now: now) }
+        act { $0.ask(practice: $0.practice(now: now, snippets: ProblemsKt.fine(app.recordings.snippets, problems: app.stored.problems)), now: now) }
     }
 
     /// You know the voice now.
     func met() { act { $0.met(now: now) } }
 
     func pick(_ tone: Int32) { act { $0.pickTone(tone: tone, now: now) } }
+
+    /// The tone answered before stays on screen until ``lookOn()``.
+    func lookBack() {
+        waiting?.cancel()
+        act { $0.lookBack(now: now) }
+    }
+
+    func lookOn() { act { $0.lookOn(now: now) } }
+
+    /// The sound is no good, so it does not come again.
+    func leaveOut(_ question: ToneQuestion) { act { $0.leaveOut(question: question) } }
 
     /// The page with the question is left.
     func stopTones() {

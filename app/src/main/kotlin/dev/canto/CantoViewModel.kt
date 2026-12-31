@@ -74,6 +74,8 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     /** The question on screen, on its own page or while studying. Null when there is none. */
     private val _tones = MutableStateFlow<TonePractice?>(null)
     val tones: StateFlow<TonePractice?> = _tones
+    private val _canLookBack = MutableStateFlow(false)
+    val canLookBack: StateFlow<Boolean> = _canLookBack
 
     /** Prepares the next question, or waits for its time. */
     private var toneJob: Job? = null
@@ -106,6 +108,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         studying = outcome.study
         _study.value = studying.run { StudyState(session, revealed, canUndo, moreNew, asking, faded, wait ?: 1, nextReview) }
         _tones.value = studying.tones
+        _canLookBack.value = studying.canLookBack
         outcome.write?.let(progress::keep)
         if (outcome.hush) speaker.stop()
         outcome.say?.let { speak(it.card, it.lang) }
@@ -165,7 +168,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         toneJob?.cancel()
         toneJob = viewModelScope.launch {
             val study = loaded()
-            val practice = withContext(Dispatchers.Default) { study.practice(now(), recordings.snippets) }
+            val practice = withContext(Dispatchers.Default) { study.practice(now(), recordings.snippets.fine(store.problems.first())) }
             act { it.ask(practice, now()) }
         }
     }
@@ -173,6 +176,21 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     fun metVoice() = act { it.met(now()) }
 
     fun pickTone(tone: Int) = act { it.pickTone(tone, now()) }
+
+    /** The tone answered before stays on screen until [lookOn]. */
+    fun lookBack() {
+        toneJob?.cancel()
+        act { it.lookBack(now()) }
+    }
+
+    fun lookOn() = act { it.lookOn(now()) }
+
+    /** Reports [question] as wrong, or as fine after all. A sound does not come again then. */
+    fun flag(question: ToneQuestion) {
+        val source = if (question.heard != null) Source.Person else heardOn(question.card)
+        viewModelScope.launch { store.report(question.card.key) { question.flag(it, source) } }
+        if (question.heard != null && !question.isFlagged(problems.value)) act { it.leaveOut(question) }
+    }
 
     fun stopTones() {
         toneJob?.cancel()
@@ -304,7 +322,7 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     fun exportProblems(): String {
         val app = getApplication<Application>()
         val version = app.packageManager.getPackageInfo(app.packageName, 0).versionName.orEmpty()
-        return Problems.export(problems.value, allCards.value, version)
+        return Problems.export(problems.value, allCards.value + recordings.allSnippets.map { it.phrase }, version)
     }
 
     fun update(change: (Settings) -> Settings) {

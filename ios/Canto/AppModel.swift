@@ -158,9 +158,16 @@ import SwiftData
         stored = stored.report(key: card.key, problem: old.mark(part: part, heard: heardOn(card)))
     }
 
+    /// Reports a tone as wrong, or as fine after all. A sound does not come again then.
+    func flag(_ question: ToneQuestion) {
+        let key = question.card.key
+        stored = stored.report(key: key, problem: question.flag(old: stored.problems[key], source: question.heard != nil ? .person : heardOn(question.card)))
+        if question.heard != nil, question.isFlagged(problems: stored.problems) { study.leaveOut(question) }
+    }
+
     var problemsText: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as! String
-        return Problems.shared.export(reported: stored.problems, cards: cards, version: version)
+        return Problems.shared.export(reported: stored.problems, cards: cards + recordings.sounds.snippets.map(\.phrase), version: version)
     }
 
     // MARK: Stats

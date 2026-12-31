@@ -65,6 +65,9 @@ class Sound(private val scope: CoroutineScope, private val sounds: Sounds, priva
         return URL.createObjectURL(Blob(arrayOf(sounds.play(key, clip.cut(unpack(packed).await().bytes())).unsafeCast<Int8Array>()), BlobPropertyBag("audio/mpeg")))
     }
 
+    /** Whether a person says it, and not the browser. */
+    fun isRecorded(card: Card, settings: Settings) = settings.recordings && sounds.source(card.key) != null
+
     fun canSay(lang: Lang, card: Card, settings: Settings) =
         lang == Lang.Cantonese && (settings.recordings || sounds.onlyRecorded(card.key)) && sounds.source(card.key) != null || voice(lang) != null
 

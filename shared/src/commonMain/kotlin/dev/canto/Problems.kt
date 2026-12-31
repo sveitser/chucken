@@ -34,6 +34,19 @@ data class Problem(val source: Source, val parts: Set<Part> = emptySet()) {
     }
 }
 
+/** What a report on a tone is about: the sound itself, or which tone the character has. */
+private val ToneQuestion.part get() = Part(if (heard != null) Field.Voice else Field.Jyutping, at)
+
+/** Whether it is reported that this tone is not what it says. */
+fun ToneQuestion.isFlagged(problems: Map<String, Problem>) = problems[card.key]?.let { part in it.parts } == true
+
+/** The report on the card of this with the tone marked as wrong, or as fine after all. [old] is what it was, null being none. */
+fun ToneQuestion.flag(old: Problem?, source: Source): Problem? =
+    if (old == null || part !in old.parts) (old ?: Problem(source)).let { it.copy(parts = it.parts + part) } else old.copy(parts = old.parts - part).takeIf { it.parts.isNotEmpty() }
+
+/** Those that are not reported as wrong. */
+fun List<Snippet>.fine(problems: Map<String, Problem>) = filter { !it.question.isFlagged(problems) }
+
 /** The cards reported as wrong, as text to send to whoever fixes the deck. */
 object Problems {
     /** [reported] is by card key. Cards that are gone since are listed by key alone. */

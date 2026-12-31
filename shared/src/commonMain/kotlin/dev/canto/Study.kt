@@ -53,6 +53,10 @@ data class Study internal constructor(
     val tones: TonePractice? = null,
     /** The question after it, chosen while the result shows. */
     private val following: TonePractice? = null,
+    /** The last results on the page with tones, to look [back] at, so many steps. [aside] is what waits meanwhile. */
+    private val told: List<TonePractice> = emptyList(),
+    private val back: Int = 0,
+    private val aside: TonePractice? = null,
     /** Another with every card shown, also when the same one comes again. */
     val turn: Int = 0,
     private val fading: Fading = Fading(settings.soundAfter),
@@ -68,6 +72,9 @@ data class Study internal constructor(
 ) {
     /** What [undo] takes back: the answer given at [at], or if null the current card's removal from the deck. */
     internal data class Step(val session: Session, val revealed: Boolean, val seed: Int, val at: Long?)
+
+    /** There is an earlier tone to look at. While a result shows, it is that one, which then stays. */
+    val canLookBack get() = tones != null && !asking && told.size > back
 
     val canUndo get() = history.isNotEmpty() && !asking
 
@@ -87,6 +94,7 @@ data class Study internal constructor(
 
     /** The cards that may be heard next, to fetch their recordings before. */
     val soon: List<Card> get() {
+        val tones = aside ?: tones
         val question = if (tones?.picked == null) tones?.question else following?.question
         return if (question == null) session?.queue.orEmpty().take(2) else listOfNotNull(tones?.hello?.card, question.sound)
     }
@@ -99,7 +107,7 @@ data class Study internal constructor(
     }
 
     /** Before something else is loaded, so that nothing is kept. */
-    fun forget() = Outcome(copy(session = null, revealed = false, asking = false, tones = null, following = null, history = emptyList()))
+    fun forget() = Outcome(copy(session = null, revealed = false, asking = false, tones = null, following = null, told = emptyList(), back = 0, aside = null, history = emptyList()))
 
     /** Cards of your own came, went or changed. */
     fun withCards(cards: List<Card>, now: Now): Outcome {
@@ -217,7 +225,7 @@ data class Study internal constructor(
         if (question == null && asking) return goOn(now)
         // Without the sound there would be nothing to ask.
         val says = (practice.hello?.card ?: question?.sound)?.takeIf { settings.autoSpeak || question?.heard != null }
-        return Outcome(copy(tones = practice, following = null).looked(now), hush = true, say = says?.let { Say(it, Lang.Cantonese) })
+        return Outcome(copy(tones = practice, following = null, back = 0, aside = null).looked(now), hush = true, say = says?.let { Say(it, Lang.Cantonese) })
     }
 
     /** You know the voice now, so the first question comes. */
@@ -228,7 +236,7 @@ data class Study internal constructor(
         val result = tones?.takeIf { it.question != null && it.picked == null && it.hello == null }?.pick(tone) ?: return Outcome(this)
         val review = result.review!!
         return Outcome(
-            copy(tones = result, following = if (asking) null else result.next(random), reviews = reviews + (review.slot to review)),
+            copy(tones = result, following = if (asking) null else result.next(random), told = if (asking) told else (told + result).takeLast(LOOKS), reviews = reviews + (review.slot to review)),
             Write.Graded(review, answer(review, review.lastDay, result.knew, now.ticks, now).copy(revealMillis = -tone.toLong())), wait = settings.toneMillis,
             // Once more, now that you know what it is.
             say = result.question?.takeIf { it.heard != null && !result.knew }?.let { Say(it.sound, Lang.Cantonese) },
@@ -237,9 +245,27 @@ data class Study internal constructor(
 
     /** The result was there long enough: another question, or back to the cards. */
     fun next(now: Now): Outcome {
-        if (tones?.picked == null) return Outcome(this)
+        if (tones?.picked == null || back > 0) return Outcome(this)
         return if (following == null) goOn(now) else ask(following, now)
     }
+
+    /** Shows the tone answered before this one, with its result, until [lookOn]. The apps then no longer [wait][Outcome.wait]. */
+    fun lookBack(now: Now): Outcome {
+        val waits = aside ?: tones
+        if (!canLookBack || waits == null) return Outcome(this)
+        val result = told[told.lastIndex - back].copy(right = waits.right, total = waits.total, back = true)
+        val heard = result.question?.takeIf { it.heard != null }
+        return Outcome(copy(tones = result, aside = waits, back = back + 1).looked(now), hush = true, say = heard?.let { Say(it.sound, Lang.Cantonese) })
+    }
+
+    /** Back to the question that was left for it, or the next one if that has its answer. */
+    fun lookOn(now: Now): Outcome {
+        val practice = copy(tones = aside ?: return Outcome(this), aside = null, back = 0)
+        return if (aside.picked == null) practice.ask(aside, now) else practice.next(now)
+    }
+
+    /** The sound is no good, so it does not come again. */
+    fun leaveOut(question: ToneQuestion) = Outcome(copy(tones = tones?.without(question), following = following?.without(question), aside = aside?.without(question)))
 
     private fun goOn(now: Now): Outcome {
         val study = copy(tones = null, following = null, asking = false).looked(now)
@@ -247,12 +273,15 @@ data class Study internal constructor(
     }
 
     /** The page with the question is left. */
-    fun stopTones() = Outcome(copy(tones = null, following = null, asking = false), hush = tones != null)
+    fun stopTones() = Outcome(copy(tones = null, following = null, told = emptyList(), back = 0, aside = null, asking = false), hush = tones != null)
 
     /** What to play on the road. */
     fun road() = roadOrder(wanted.filter(settings::studies), reviews.keys.mapTo(HashSet()) { it.key }, random)
 
     companion object {
+        /** So many results stay to look back at. */
+        private const val LOOKS = 20
+
         /** So many new ones "learn more" gives. */
         const val MORE = 10
 

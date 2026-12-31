@@ -93,6 +93,8 @@ data class TonePractice(
     val total: Int = 0,
     /** Something else by the voice of the [question], to get to know it first. */
     val hello: ToneQuestion? = null,
+    /** An earlier one is on screen again, with its result, for as long as you like. */
+    val back: Boolean = false,
 ) {
     val knew get() = picked != null && question?.accepts(picked) == true
 
@@ -106,6 +108,9 @@ data class TonePractice(
         val review = Session.grade(question.key, Lang.Cantonese, reviews[question.key], day, knew)
         return copy(picked = tone, reviews = reviews + (question.key to review), right = if (knew) right + 1 else right, total = total + 1)
     }
+
+    /** Never asks [question] again. */
+    fun without(question: ToneQuestion) = copy(questions = questions.filter { it.key != question.key })
 
     /** What is due comes first, a missed one after a few others. Then new ones, mostly from cards you have met. */
     fun next(random: Random = Random.Default): TonePractice {

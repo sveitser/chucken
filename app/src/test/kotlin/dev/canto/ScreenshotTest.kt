@@ -112,15 +112,18 @@ class ScreenshotTest {
     @Test fun tonesMixed() = tones("tones-mixed", "y4", "開", mixed = true)
     @Test fun tonesYale() = tones("tones-yale", "y4", "開", settings = Settings(yale = true, toneColors = false), dark = true)
     @Test @Config(fontScale = 1.5f, qualifiers = "w360dp-h700dp-xhdpi") fun tonesCramped() = tones("tones-cramped", "y4", "開", right("y4", "開") % 6 + 1, language = Interface.Traditional)
-    private fun heard(name: String, picked: Int? = null, hello: Boolean = false, settings: Settings = Settings(), dark: Boolean = false, language: Interface = Interface.English, recordings: RecordingsState = RecordingsState()) {
+    private fun heard(name: String, picked: Int? = null, hello: Boolean = false, settings: Settings = Settings(), dark: Boolean = false, language: Interface = Interface.English, recordings: RecordingsState = RecordingsState(), back: Boolean = false, flagged: Boolean = false) {
         fun snippet(id: String, cantonese: String, jyutping: String, at: Int) =
             Snippet(1, Card("voice-$id", "", "", "", "", cantonese, jyutping), at, Clip(id, "a.zip", 0, 1, 0, 40, 0), 5, 12, 0)
         val (asked, other) = snippet("a", "賺到錢獲利嘅前景", "zaan6 dou2 cin2 wok6 lei6 ge3 cin4 ging2", 2).question to snippet("b", "全世界所有人", "cyun4 sai3 gaai3 so2 jau5 jan4", 0).question
         val none = recordings.missing > 0
-        val practice = TonePractice(listOf(asked), 0, emptyMap(), question = asked.takeIf { !none }, picked = picked, right = if (picked == 2) 13 else 12, total = 15, hello = other.takeIf { hello })
-        shoot(name, dark, language) { ToneScreen(practice, settings.copy(listening = true), speech, { _, _ -> }, {}, {}, recordings = recordings) }
+        val practice = TonePractice(listOf(asked), 0, emptyMap(), question = asked.takeIf { !none }, picked = picked, right = if (picked == 2) 13 else 12, total = 15, hello = other.takeIf { hello }, back = back)
+        shoot(name, dark, language) { ToneScreen(practice, settings.copy(listening = true), speech, { _, _ -> }, {}, {}, recordings = recordings, onLookBack = if (picked != null) { {} } else null, flagged = flagged) }
     }
 
+    @Test fun heardBack() = heard("heard-back", picked = 4, back = true)
+    @Test fun heardBackFlagged() = heard("heard-back-flagged", picked = 2, back = true, flagged = true, dark = true, language = Interface.Traditional)
+    @Test @Config(fontScale = 1.5f, qualifiers = "w360dp-h700dp-xhdpi") fun heardBackCramped() = heard("heard-back-cramped", picked = 4, back = true)
     @Test fun heard() = heard("heard")
     @Test fun heardRight() = heard("heard-right", picked = 2)
     @Test fun heardWrong() = heard("heard-wrong", picked = 4, dark = true)

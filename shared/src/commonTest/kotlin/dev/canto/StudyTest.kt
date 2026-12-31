@@ -79,6 +79,8 @@ class StudyTest {
         Event("stopTones") { act { stopTones() } },
         Event("start") { act { start(it) } },
         Event("learnMore") { act { learnMore(it) } },
+        Event("lookBack") { act { lookBack(it) } },
+        Event("lookOn") { act { lookOn(it) } },
         Event("ask") { act { ask(practice(it), it) } },
     )
 
@@ -119,6 +121,7 @@ class StudyTest {
         assertTrue(store.answers.all { it.revealMillis in 0..it.totalMillis || it.picked in 1..6 })
         assertFalse(study.asking && study.tones == null)
         assertFalse(study.asking && study.canUndo)
+        assertFalse(study.asking && study.tones?.back == true)
         if (session.current == null) assertFalse(study.revealed)
         // How much is hidden follows from what is stored. Which places does not, but stays while the card is on screen.
         val fading = Fading(stored.settings.soundAfter, store.answers)
@@ -294,6 +297,75 @@ class StudyTest {
         assertNull(app.study.tones)
         // None of today's new cards are used up.
         assertEquals(5, app.left)
+    }
+
+    @Test
+    fun looksBackAtTones() {
+        val app = App()
+        app.act { ask(practice(it), it) }
+        assertFalse(app.study.canLookBack)
+        val asked = List(2) { i ->
+            app.pick(right = i == 0)
+            app.study.tones!!.question!!.also { app.act { next(it) } }
+        }
+        val open = app.study.tones!!
+        fun seen() = app.study.tones!!.run { Triple(question, knew, back) }
+        app.act { lookBack(it) }
+        assertEquals(Triple(asked[1], false, true), seen())
+        app.act { lookBack(it) }
+        assertEquals(Triple(asked[0], true, true), seen())
+        assertFalse(app.study.canLookBack)
+        app.act { lookBack(it) }
+        // Nothing can be answered twice, and it stays.
+        app.pick()
+        app.act { next(it) }
+        assertEquals(Triple(asked[0], true, true), seen())
+        assertEquals(2, app.store.answers.size)
+        assertEquals(1 to 2, app.study.tones!!.run { right to total })
+        app.act { lookOn(it) }
+        assertEquals(open, app.study.tones)
+        // While the result shows, it is that one. Then the next question comes.
+        app.pick()
+        app.act { lookBack(it) }
+        assertEquals(Triple(open.question, true, true), seen())
+        app.act { next(it) }
+        assertEquals(Triple(open.question, true, true), seen())
+        app.act { lookOn(it) }
+        assertEquals(null to 3, app.study.tones!!.run { picked to total })
+        assertNotEquals(open.question, app.study.tones!!.question)
+        app.act { stopTones() }
+        app.act { ask(practice(it), it) }
+        assertFalse(app.study.canLookBack)
+    }
+
+    @Test
+    fun leavesOutBadSounds() {
+        val snippets = List(6) { Snippet(1, Card("voice-$it", "", "", "", "", "西方國家$it", "sai1 fong1 gwok3 gaa1 $it"), 1, Clip("$it", "a.zip", 0, 1, 0, 40, 0), 5, 12, 0) }
+        val app = App(Settings(newPerDay = 5, listening = true))
+        app.act { ask(practice(it, snippets), it) }
+        app.act { met(it) }
+        val bad = app.study.tones!!.question!!
+        app.pick()
+        app.act { next(it) }
+        app.act { lookBack(it) }
+        assertEquals(bad.sound, app.said.last().card)
+        app.act { leaveOut(bad) }
+        app.act { lookOn(it) }
+        repeat(30) {
+            assertNotEquals(bad.key, app.study.tones!!.question!!.key)
+            app.pick(right = false)
+            app.act { next(it) }
+        }
+        // Not next time either, as long as it is reported.
+        val problems = mapOf(bad.card.key to bad.flag(null, Source.Person)!!)
+        assertEquals(snippets - bad.heard!!, snippets.fine(problems))
+        assertEquals(Problem(Source.Person, setOf(Part(Field.Voice, 1))), Problem.parse("${problems.values.single()}"))
+        assertNull(bad.flag(problems.values.single(), Source.Person))
+        // What was marked on the card before stays.
+        val question = ToneQuestion.of(DECK[0])[0]
+        val before = Problem(Source.Phone, setOf(Part(Field.English)))
+        assertTrue(question.isFlagged(mapOf(DECK[0].key to question.flag(before, Source.Person)!!)))
+        assertEquals(before, question.flag(question.flag(before, Source.Person), Source.Person))
     }
 
     @Test

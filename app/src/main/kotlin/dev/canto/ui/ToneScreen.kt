@@ -5,8 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -15,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -60,11 +65,16 @@ fun ToneScreen(
     onListening: (Boolean) -> Unit = {},
     recordings: RecordingsState = RecordingsState(),
     onDownload: () -> Unit = {},
+    /** Null if there is no earlier one. */
+    onLookBack: (() -> Unit)? = null,
+    onLookOn: () -> Unit = {},
+    flagged: Boolean = false,
+    onFlag: () -> Unit = {},
 ) {
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.safeDrawingPadding().padding(bottom = 8.dp)) {
             Row(
-                Modifier.fillMaxWidth().padding(start = 8.dp, end = 24.dp, top = 6.dp, bottom = 6.dp),
+                Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
                 Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
             ) {
                 IconButton(onBack) { Icon(Icons.Back, strings.back) }
@@ -72,12 +82,20 @@ fun ToneScreen(
                 if (practice != null && practice.total > 0) {
                     Text(strings.toneScore(practice.right, practice.total), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                // Always there, so that nothing moves.
+                Row {
+                    IconButton({ onLookBack?.invoke() }, enabled = onLookBack != null) { Icon(Icons.Previous, strings.lookBack) }
+                    IconButton(onFlag, enabled = practice?.picked != null) {
+                        if (flagged && practice?.picked != null) Icon(Icons.Flagged, strings.flaggedTone, tint = MaterialTheme.colorScheme.error)
+                        else Icon(Icons.Flag, strings.flagTone)
+                    }
+                }
             }
             Box(Modifier.padding(horizontal = 24.dp)) {
                 val (sounds, sentences) = strings.listening to strings.sentences
                 Choice(strings.toneAsks, listOf(true, false), settings.listening, { if (it) sounds else sentences }, onSelect = onListening)
             }
-            if (practice?.question != null) ToneAsked(practice, settings, speech, onSpeak, onPick, Modifier.weight(1f), onMet)
+            if (practice?.question != null) ToneAsked(practice, settings, speech, onSpeak, onPick, Modifier.weight(1f), onMet, onLookOn)
             else if (practice != null && settings.listening && recordings.missing > 0) Column(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp)) {
                 Text(strings.needsRecordings, Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.titleLarge)
                 DownloadButton(recordings, onDownload)
@@ -96,6 +114,7 @@ internal fun ToneAsked(
     onPick: (Int) -> Unit,
     modifier: Modifier,
     onMet: () -> Unit = {},
+    onLookOn: () -> Unit = {},
 ) {
     val hello = practice.hello
     // Another card by the same voice comes first, all of it.
@@ -134,6 +153,16 @@ internal fun ToneAsked(
                 for (tones in row) Option(practice, tones, question.options(tones, settings.yale), settings.toneColors, Modifier.weight(1f)) {
                     haptics.performHapticFeedback(if (question.accepts(tones[0])) HapticFeedbackType.Confirm else HapticFeedbackType.Reject)
                     onPick(tones[0])
+                }
+            }
+            if (practice.back) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) {
+                // The panel plays all that is said.
+                if (question.heard != null) FilledTonalButton({ onSpeak(question.sound, Lang.Cantonese) }, Modifier.weight(1f).fillMaxHeight().heightIn(min = 64.dp), shape = RoundedCornerShape(24.dp), colors = ButtonDefaults.filledTonalButtonColors(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.colorScheme.onSurface), contentPadding = PaddingValues(8.dp)) {
+                    Icon(Icons.Speak, null)
+                    Text(strings.onlySyllable, Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleMedium)
+                }
+                Button(onLookOn, Modifier.weight(1f).fillMaxHeight().heightIn(min = 64.dp), shape = RoundedCornerShape(24.dp), colors = ButtonDefaults.buttonColors(langColors(Lang.Cantonese).button)) {
+                    Text(strings.lookOn, style = MaterialTheme.typography.titleMedium)
                 }
             }
         }

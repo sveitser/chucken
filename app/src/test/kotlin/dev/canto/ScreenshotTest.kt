@@ -115,11 +115,28 @@ class ScreenshotTest {
     private fun heard(name: String, picked: Int? = null, hello: Boolean = false, settings: Settings = Settings(), dark: Boolean = false, language: Interface = Interface.English, recordings: RecordingsState = RecordingsState(), back: Boolean = false, flagged: Boolean = false) {
         fun snippet(id: String, cantonese: String, jyutping: String, at: Int) =
             Snippet(1, Card("voice-$id", "", "", "", "", cantonese, jyutping), at, Clip(id, "a.zip", 0, 1, 0, 40, 0), 5, 12, 0)
-        val (asked, other) = snippet("a", "賺到錢獲利嘅前景", "zaan6 dou2 cin2 wok6 lei6 ge3 cin4 ging2", 2).question to snippet("b", "全世界所有人", "cyun4 sai3 gaai3 so2 jau5 jan4", 0).question
+        val (asked, other) = snippet("a", "賺到錢獲利嘅前景", "zaan6 dou2 cin2 wok6 lei6 ge3 cin4 ging2", 2).question(Drill.Sounds)!! to snippet("b", "全世界所有人", "cyun4 sai3 gaai3 so2 jau5 jan4", 0).question(Drill.Sounds)!!
         val none = recordings.missing > 0
         val practice = TonePractice(listOf(asked), 0, emptyMap(), question = asked.takeIf { !none }, picked = picked, right = if (picked == 2) 13 else 12, total = 15, hello = other.takeIf { hello }, back = back)
-        shoot(name, dark, language) { ToneScreen(practice, settings.copy(listening = true), speech, { _, _ -> }, {}, {}, recordings = recordings, onLookBack = if (picked != null) { {} } else null, flagged = flagged) }
+        shoot(name, dark, language) { ToneScreen(practice, settings.copy(drill = Drill.Sounds), speech, { _, _ -> }, {}, {}, recordings = recordings, onLookBack = if (picked != null) { {} } else null, flagged = flagged) }
     }
+
+    /** [words] have one for each tone, the one that is said having tone 1. */
+    private fun word(name: String, words: List<ToneWord>, picked: Int? = null, settings: Settings = Settings(), dark: Boolean = false, language: Interface = Interface.English, back: Boolean = false) {
+        val snippet = Snippet(1, Card("voice-c", "", "", "", "", "一位老師", "jat1 wai2 lou5 si1"), 3, Clip("c", "a.zip", 0, 1, 0, 40, 0), 5, 12, 0, before = 3, words = words)
+        val asked = snippet.question(Drill.Words)!!
+        val practice = TonePractice(listOf(asked), 0, emptyMap(), question = asked, picked = picked, right = 7, total = 11, back = back)
+        shoot(name, dark, language) { ToneScreen(practice, settings.copy(drill = Drill.Words), speech, { _, _ -> }, {}, {}, onLookBack = if (picked != null) { {} } else null) }
+    }
+
+    private val six = listOf("師" to "master", "史" to "history", "試" to "to try", "時" to "time", "市" to "market", "事" to "matter").mapIndexed { i, (character, meaning) -> ToneWord("si${i + 1}", character, meaning) }
+    @Test fun word() = word("word", six.slice(listOf(0, 2, 3, 5)))
+    @Test fun wordPair() = word("word-pair", six.slice(listOf(0, 1, 3)), settings = Settings(withBefore = true), dark = true)
+    @Test fun wordRight() = word("word-right", six.take(5), picked = 1)
+    @Test fun wordWrong() = word("word-wrong", six.slice(listOf(0, 1)), picked = 2, dark = true)
+    @Test fun wordBack() = word("word-back", six.slice(listOf(0, 2, 3)), picked = 3, back = true)
+    @Test @Config(fontScale = 1.5f, qualifiers = "w360dp-h700dp-xhdpi") fun wordCramped() = word("word-cramped", six, settings = Settings(withBefore = true), language = Interface.Traditional)
+    @Test @Config(fontScale = 1.5f, qualifiers = "w360dp-h700dp-xhdpi") fun wordCrampedEnglish() = word("word-cramped-english", six, settings = Settings(withBefore = true, yale = true))
 
     @Test fun heardBack() = heard("heard-back", picked = 4, back = true)
     @Test fun heardBackFlagged() = heard("heard-back-flagged", picked = 2, back = true, flagged = true, dark = true, language = Interface.Traditional)
@@ -193,20 +210,22 @@ class ScreenshotTest {
     @Test fun statsFirstDay() = shoot("stats-first-day") { StatsScreen(stats.copy(words = 12, speech = 0.11, growth = stats.growth.takeLast(1)), {}) }
     @Test fun stats() = shoot("stats") { StatsScreen(stats, {}) }
     private fun trend(from: Int, to: Int, days: Int = 14, count: Int = 30) = Trend(List(days) { i -> 20_800L + 4 * (i + 14 - days) to from + (to - from) * i / (days - 1) + if (i == days - 1) 0 else i % 3 * 3 - 3 }, count)
+    private fun picked(tone: Int, vararg its: Pair<List<Int>, Int>) = List(6) { i -> if (i + 1 == tone) its.mapIndexed { at, (tones, percent) -> Picked(tones, percent, at == 0) } else emptyList() }
     private val toneStats = ToneStats(
-        Hearing(trend(41, 72, count = 100), listOf(trend(62, 93), trend(48, 78), trend(33, 57), trend(55, 85), Trend(), trend(35, 50)), 25, listOf(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), listOf(Picked(listOf(3, 6), 50, true), Picked(listOf(4), 40, false), Picked(listOf(2, 5), 10, false)))),
-        Hearing(trend(22, 48, count = 100), listOf(trend(40, 71), trend(30, 52), trend(20, 38), trend(30, 61), trend(15, 33), trend(12, 38, 9)), 17, listOf(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), listOf(Picked(listOf(6), 38, true), Picked(listOf(3), 34, false), Picked(listOf(4), 20, false), Picked(listOf(5), 8, false)))),
+        Hearing(trend(41, 72, count = 100), listOf(trend(62, 93), trend(48, 78), Trend(), trend(55, 85), Trend(), Trend()), 33, picked(2, listOf(2) to 78, listOf(4) to 14, listOf(1) to 8)),
+        Hearing(trend(28, 55, count = 100), listOf(trend(50, 80), trend(33, 55), trend(20, 44), trend(30, 63), trend(20, 31, 6), trend(24, 41)), 27, picked(2, listOf(2) to 55, listOf(5) to 25, listOf(3) to 12, listOf(6) to 8)),
+        Hearing(trend(22, 48, count = 100), listOf(trend(40, 71), trend(30, 52), trend(20, 38), trend(30, 61), trend(15, 33), trend(12, 38, 9)), 17, picked(2, listOf(2) to 52, listOf(5) to 34, listOf(3) to 14)),
     )
-    private fun toneStats(name: String, stats: ToneStats = toneStats, dark: Boolean = false, language: Interface = Interface.English, settings: Settings = Settings(listening = true)) = shoot(name, dark, language, settings.colors) { ToneStatsScreen(stats, settings, {}, {}) }
+    private fun toneStats(name: String, stats: ToneStats = toneStats, dark: Boolean = false, language: Interface = Interface.English, settings: Settings = Settings(drill = Drill.Sounds)) = shoot(name, dark, language, settings.colors) { ToneStatsScreen(stats, settings, {}, {}) }
     private fun oneTone(name: String, tone: Int, stats: ToneStats = toneStats, dark: Boolean = false, language: Interface = Interface.English, settings: Settings = Settings()) = shoot(name, dark, language, settings.colors) { OneToneScreen(stats, tone, settings, {}) }
     @Test fun toneStats() = toneStats("tone-stats")
     @Test fun toneStatsDark() = toneStats("tone-stats-dark", dark = true, language = Interface.Traditional)
     @Test fun toneStatsNone() = toneStats("tone-stats-none", ToneStats())
-    @Test fun toneStatsFirstDay() = toneStats("tone-stats-first-day", ToneStats(Hearing(Trend(listOf(20_852L to 40), 10), List(6) { if (it == 1) Trend(listOf(20_852L to 60), 5) else Trend() }, 25)), settings = Settings(listening = true, toneColors = false, colors = ColorTheme.Gruvbox))
-    @Test fun oneTone() = oneTone("one-tone", 6)
-    @Test fun oneToneDark() = oneTone("one-tone-dark", 6, dark = true)
+    @Test fun toneStatsFirstDay() = toneStats("tone-stats-first-day", ToneStats(Hearing(Trend(listOf(20_852L to 40), 10), List(6) { if (it == 1) Trend(listOf(20_852L to 60), 5) else Trend() }, 25)), settings = Settings(drill = Drill.Sounds, toneColors = false, colors = ColorTheme.Gruvbox))
+    @Test fun oneTone() = oneTone("one-tone", 2)
+    @Test fun oneToneDark() = oneTone("one-tone-dark", 2, dark = true)
     @Test fun oneToneSounds() = oneTone("one-tone-later", 5, language = Interface.Simplified)
-    @Test @Config(fontScale = 1.5f, qualifiers = "w360dp-h1500dp-xhdpi") fun oneToneCramped() = oneTone("one-tone-cramped", 6, settings = Settings(colors = ColorTheme.Solarized))
+    @Test @Config(fontScale = 1.5f, qualifiers = "w360dp-h1500dp-xhdpi") fun oneToneCramped() = oneTone("one-tone-cramped", 2, settings = Settings(colors = ColorTheme.Solarized))
     @Test @Config(fontScale = 1.5f, qualifiers = "w360dp-h1500dp-xhdpi") fun toneStatsCramped() = toneStats("tone-stats-cramped")
     @Test fun statsDark() = shoot("stats-dark", dark = true) { StatsScreen(stats, {}) }
     private val dictionary = Dictionary(File("src/main/assets/${Dictionary.ASSET}").readBytes(), File("src/main/assets/frequency.tsv").useLines { Frequency.parse(it) })

@@ -1,16 +1,16 @@
 import Charts
 import SwiftUI
 
-/// How well each tone is told apart, in single sounds or in sentences.
+/// How well each tone is told apart, in one of the ways to practise.
 struct ToneStatsView: View {
     @Environment(AppModel.self) private var app
-    @State private var chosen: Bool?
+    @State private var chosen: Drill?
 
     var body: some View {
-        let listening = chosen ?? app.settings.listening
+        let drill = chosen ?? app.settings.drill
         List {
             if let stats = app.stats?.tones {
-                let hearing = stats.of(heard: listening)
+                let hearing = stats.of(drill: drill)
                 Group {
                     Section { AllTones(hearing: hearing) }
                     Section("Each Tone") {
@@ -24,9 +24,8 @@ struct ToneStatsView: View {
         }
         .ground(app.settings.look)
         .safeAreaInset(edge: .top) {
-            Picker("Practise with", selection: Binding { listening } set: { chosen = $0 }) {
-                Text("Sounds").tag(true)
-                Text("Sentences").tag(false)
+            Picker("Practise with", selection: Binding { drill } set: { chosen = $0 }) {
+                ForEach(Drill.entries, id: \.self) { Text($0.label).tag($0) }
             }
             .pickerStyle(.segmented)
             .padding(.horizontal)
@@ -99,7 +98,7 @@ private struct AllTones: View {
     }
 }
 
-/// One tone in both ways to practise, and what it is mistaken for.
+/// One tone in all ways to practise, and what it is mistaken for.
 private struct OneToneView: View {
     let tone: Int32
 
@@ -109,16 +108,16 @@ private struct OneToneView: View {
         List {
             if let stats = app.stats?.tones {
                 let i = Int(tone) - 1
-                let both = [(true, stats.sounds.tones[i]), (false, stats.sentences.tones[i])]
-                let drawn = both.filter { $0.1.points.count > 1 }
-                let picked = [(true, stats.sounds.picked[i]), (false, stats.sentences.picked[i])].filter { !$0.1.isEmpty }
+                let all = Drill.entries.map { ($0, stats.of(drill: $0).tones[i]) }
+                let drawn = all.filter { $0.1.points.count > 1 }
+                let picked = Drill.entries.map { ($0, stats.of(drill: $0).picked[i]) }.filter { !$0.1.isEmpty }
                 Group {
-                    Section { ForEach(both, id: \.0) { figure($0.0, $0.1) } }
+                    Section { ForEach(all, id: \.0) { figure($0.0, $0.1) } }
                     if !drawn.isEmpty { Section("Right Answers Over Time") { graph(drawn) } }
-                    ForEach(picked, id: \.0) { listening, choices in
-                        Section { ForEach(choices, id: \.tones) { choice($0) } } header: { asked(listening) }
+                    ForEach(picked, id: \.0) { drill, choices in
+                        Section { ForEach(choices, id: \.tones) { choice($0) } } header: { asked(drill) }
                     }
-                    if picked.isEmpty { Section { Text("This fills up as you practise from now on.") } header: { asked(app.settings.listening) } }
+                    if picked.isEmpty { Section { Text("This fills up as you practise from now on.") } header: { asked(app.settings.drill) } }
                 }
                 .listRowBackground(app.settings.look.row)
             }
@@ -128,17 +127,19 @@ private struct OneToneView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func name(_ listening: Bool) -> String { listening ? String(localized: "Sounds") : String(localized: "Sentences") }
-
-    private func asked(_ listening: Bool) -> Text {
-        listening ? Text("Sounds: What You Chose for Tone \(Int(tone))") : Text("Sentences: What You Chose for Tone \(Int(tone))")
+    private func asked(_ drill: Drill) -> Text {
+        switch drill {
+        case .sounds: Text("Sounds: What You Chose for Tone \(Int(tone))")
+        case .words: Text("Words: What You Chose for Tone \(Int(tone))")
+        default: Text("Sentences: What You Chose for Tone \(Int(tone))")
+        }
     }
 
-    private func figure(_ listening: Bool, _ trend: Trend) -> some View {
+    private func figure(_ drill: Drill, _ trend: Trend) -> some View {
         LabeledContent {
             Text(trend.percent).font(.title2.bold()).foregroundStyle(.primary)
         } label: {
-            Label { Text(name(listening)) } icon: { Image(systemName: "circle.fill").font(.caption).foregroundStyle(color(listening)) }
+            Label { Text(drill.label) } icon: { Image(systemName: "circle.fill").font(.caption).foregroundStyle(color(drill)) }
             if let first = trend.dated.first, trend.points.count > 1 {
                 Text("\(first.percent)% on \(first.date.formatted(.dateTime.day().month()))")
             } else if trend.now != nil {
@@ -150,18 +151,24 @@ private struct OneToneView: View {
     }
 
     /// Pink, and a cyan that is darker, as to some they look the same otherwise.
-    private func color(_ listening: Bool) -> Color { listening ? Color(light: 0xA3097B, dark: 0xFF9FDF) : Color(light: 0x488F9C, dark: 0x498C98) }
+    private func color(_ drill: Drill) -> Color {
+        switch drill {
+        case .sounds: Color(light: 0xA3097B, dark: 0xFF9FDF)
+        case .words: .primary
+        default: Color(light: 0x488F9C, dark: 0x498C98)
+        }
+    }
 
-    private func graph(_ drawn: [(Bool, Trend)]) -> some View {
+    private func graph(_ drawn: [(Drill, Trend)]) -> some View {
         Chart {
-            ForEach(drawn, id: \.0) { listening, trend in
+            ForEach(drawn, id: \.0) { drill, trend in
                 ForEach(trend.dated, id: \.date) { point in
                     LineMark(x: .value("Day", point.date), y: .value("Right", point.percent)).lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                 }
-                .foregroundStyle(by: .value("Practise with", name(listening)))
+                .foregroundStyle(by: .value("Practise with", drill.label))
             }
         }
-        .chartForegroundStyleScale(domain: drawn.map { name($0.0) }, range: drawn.map { color($0.0) })
+        .chartForegroundStyleScale(domain: drawn.map { $0.0.label }, range: drawn.map { color($0.0) })
         .chartYScale(domain: 0...100)
         .chartXAxis { AxisMarks(values: .automatic(desiredCount: 4)) }
         .frame(height: 190)

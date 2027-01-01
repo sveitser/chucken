@@ -45,11 +45,12 @@ import Observation
         rules = outcome.study
         if let write = outcome.write { app.keep(write) }
         if outcome.hush { app.speaker.stop() }
-        if let say = outcome.say { app.speak(say.card, say.lang) }
+        let saying = outcome.say.map { app.speak($0.card, $0.lang) }
         if outcome.ask { startTones() }
         if let millis = outcome.wait?.int64Value {
             waiting = Task {
                 try? await Task.sleep(for: .milliseconds(millis))
+                _ = await saying?.value
                 guard !Task.isCancelled else { return }
                 act { $0.next(now: now) }
             }

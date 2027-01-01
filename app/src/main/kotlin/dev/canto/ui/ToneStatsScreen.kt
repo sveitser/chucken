@@ -53,20 +53,20 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.canto.Contour
 import dev.canto.Trend
+import dev.canto.Drill
 import dev.canto.Hearing
 import dev.canto.Lang
 import dev.canto.Picked
 import dev.canto.Settings
 import dev.canto.ToneStats
 
-/** How well each tone is told apart, in single sounds or in sentences. */
+/** How well each tone is told apart, in one of the ways to practise. */
 @Composable
 fun ToneStatsScreen(stats: ToneStats?, settings: Settings, onTone: (Int) -> Unit, onBack: () -> Unit) = Page(strings.tones, onBack) {
     if (stats == null) return@Page
-    var listening by rememberSaveable { mutableStateOf(settings.listening) }
-    val hearing = stats.of(listening)
-    val (sounds, sentences) = strings.listening to strings.sentences
-    Choice("", listOf(true, false), listening, { if (it) sounds else sentences }) { listening = it }
+    var drill by rememberSaveable { mutableStateOf(settings.drill) }
+    val hearing = stats.of(drill)
+    Choice("", Drill.entries, drill, strings::drill) { drill = it }
     AllTones(hearing)
     Panel {
         Text(strings.eachTone, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -127,30 +127,29 @@ private fun Tone(tone: Int, trend: Trend, settings: Settings, onClick: () -> Uni
 private fun line(tone: Int, settings: Settings) =
     Contour.all[tone - 1] to (toneColors.of(Lang.Cantonese, tone).takeIf { settings.toneColors } ?: MaterialTheme.colorScheme.onSurface)
 
-/** One tone in both ways to practise, and what it is mistaken for. */
+/** One tone in all ways to practise, and what it is mistaken for. */
 @Composable
 fun OneToneScreen(stats: ToneStats?, tone: Int, settings: Settings, onBack: () -> Unit) = Page(strings.toneTitle(tone), onBack) {
     if (stats == null) return@Page
     val scheme = MaterialTheme.colorScheme
     // Pink and cyan are as light as each other, so to some they look the same. The mix is what tells them apart then.
     val cyan = lerp(scheme.primary, scheme.surfaceContainer, if (scheme.surface.luminance() < 0.5f) 0.5f else 0.3f)
-    val both = listOf(
-        Triple(strings.listening, stats.sounds.tones[tone - 1], scheme.tertiary),
-        Triple(strings.sentences, stats.sentences.tones[tone - 1], cyan),
-    )
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        for ((name, trend, color) in both) Panel(Modifier.weight(1f)) {
-            Row(Modifier, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                Box(Modifier.size(10.dp).background(color, CircleShape))
-                Text(name, style = MaterialTheme.typography.labelLarge)
+    val all = Drill.entries.map { drill ->
+        Triple(strings.drill(drill), stats.of(drill).tones[tone - 1], when (drill) { Drill.Sounds -> scheme.tertiary; Drill.Words -> scheme.onSurface; Drill.Sentences -> cyan })
+    }
+    Panel {
+        for ((name, trend, color) in all) Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Box(Modifier.size(10.dp).background(color, CircleShape))
+            Column(Modifier.weight(1f)) {
+                Text(name, style = MaterialTheme.typography.titleMedium)
+                val was = trend.points.firstOrNull()?.takeIf { trend.points.size > 1 }
+                val detail = if (was != null) strings.percentOn(was.second, date(was.first)) else if (trend.now != null) strings.ofLast(trend.count) else strings.tonesLater
+                Text(detail, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
             }
             Text(trend.now?.let { "$it%" } ?: "–", style = MaterialTheme.typography.headlineMedium)
-            val was = trend.points.firstOrNull()?.takeIf { trend.points.size > 1 }
-            val detail = if (was != null) strings.percentOn(was.second, date(was.first)) else if (trend.now != null) strings.ofLast(trend.count) else strings.tonesLater
-            Text(detail, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
         }
     }
-    val drawn = both.filter { it.second.points.size > 1 }
+    val drawn = all.filter { it.second.points.size > 1 }
     if (drawn.isNotEmpty()) Panel {
         Text(strings.rightOverTime, style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
         val described = drawn.map { (name, trend) -> name + ": " + strings.percents(trend.points.first().second, date(trend.points.first().first), trend.now!!) }.joinToString()
@@ -160,13 +159,13 @@ fun OneToneScreen(stats: ToneStats?, tone: Int, settings: Settings, onBack: () -
             Text(strings.today, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
         }
     }
-    val picked = listOf(true, false).map { it to stats.of(it).picked[tone - 1] }.filter { it.second.isNotEmpty() }
-    for ((listening, choices) in picked) Panel {
-        Text(strings.pickedFor(tone, listening), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
+    val picked = Drill.entries.map { it to stats.of(it).picked[tone - 1] }.filter { it.second.isNotEmpty() }
+    for ((drill, choices) in picked) Panel {
+        Text(strings.pickedFor(tone, drill), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
         for (choice in choices) Choice(choice, settings)
     }
     if (picked.isEmpty()) Panel {
-        Text(strings.pickedFor(tone, settings.listening), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
+        Text(strings.pickedFor(tone, settings.drill), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
         Text(strings.pickedLater, style = MaterialTheme.typography.bodyLarge)
     }
 }
@@ -212,12 +211,15 @@ private fun Lines(trends: List<Triple<String, Trend, Color>>, modifier: Modifier
             drawCircle(scheme.surfaceContainer, dot + 2.dp.toPx(), at(trend.points.last()))
             drawCircle(color, dot, at(trend.points.last()))
         }
+        var free = 0f
         if (labels) drawn.sortedByDescending { it.second.now }.forEachIndexed { i, (name, trend) ->
             val text = measurer.measure(name, small.copy(color = scheme.onSurface))
             val end = at(trend.points.last())
-            // The upper one above its line, the lower one below, so that they stay apart.
+            // The upper one above its line, the others below and never on each other.
             val above = i == 0 && end.y - dot - 6.dp.toPx() - text.size.height >= 0
-            val corner = Offset(size.width - text.size.width, if (above) end.y - dot - 6.dp.toPx() - text.size.height else (end.y + dot + 6.dp.toPx()).coerceAtMost(size.height - text.size.height))
+            val wanted = if (above) end.y - dot - 6.dp.toPx() - text.size.height else maxOf(free, end.y + dot + 6.dp.toPx()).coerceAtMost(size.height - text.size.height * (drawn.size - i))
+            val corner = Offset(size.width - text.size.width, wanted)
+            free = wanted + text.size.height
             // On ground of its own, as a steep line would run through it.
             drawRoundRect(scheme.surfaceContainer.copy(alpha = 0.85f), corner - Offset(4.dp.toPx(), 0f), Size(text.size.width + 8.dp.toPx(), text.size.height.toFloat()), CornerRadius(4.dp.toPx()))
             drawText(text, topLeft = corner)

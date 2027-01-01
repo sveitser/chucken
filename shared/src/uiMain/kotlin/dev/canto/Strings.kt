@@ -43,10 +43,21 @@ interface Strings {
     fun whichTone(character: String): String
     /** For a syllable that is only heard. */
     val whichHeard: String
-    /** What to practise tones with: single syllables that are only heard, or sentences. */
+    /** For a syllable that shows without its tone. */
+    val whichWord: String
+    /** What to practise tones with. */
     val toneAsks: String
-    val listening: String
+    val sounds: String
+    val words: String
     val sentences: String
+    fun drill(drill: Drill) = when (drill) {
+        Drill.Sounds -> sounds
+        Drill.Words -> words
+        Drill.Sentences -> sentences
+    }
+    /** How to hear a syllable: only it, or also the one before. */
+    val alone: String
+    val withBefore: String
     fun voice(number: Int): String
     val voiceHow: String
     val begin: String
@@ -240,8 +251,8 @@ interface Strings {
     /** A page about one tone. */
     fun toneTitle(tone: Int): String
     val rightOverTime: String
-    /** What was chosen for [tone] in one of the two ways to practise. */
-    fun pickedFor(tone: Int, listening: Boolean): String
+    /** What was chosen for [tone] in one of the ways to practise. */
+    fun pickedFor(tone: Int, drill: Drill): String
     val pickedLater: String
     val tonesLater: String
     /** The graph, for a screen reader. */
@@ -292,13 +303,17 @@ private object EnglishStrings : Strings {
     override val done = "Done for today"
     override val road = "On the road"
     override val tones = "Tones"
-    override val toneNames = listOf("high", "rising", "mid", "falling", "low rising", "low")
+    override val toneNames = listOf("high", "rising", "mid", "low falling", "low rising", "low")
     override val risingTones = "rising"
     override val levelTones = "level"
     override fun whichTone(character: String) = "Which tone is $character?"
     override val whichHeard = "Which tone do you hear?"
+    override val whichWord = "Which one was it?"
     override val toneAsks = "Practise with"
-    override val listening = "Sounds"
+    override val sounds = "Sounds"
+    override val words = "Words"
+    override val alone = "Alone"
+    override val withBefore = "With one before"
     override val sentences = "Sentences"
     override fun voice(number: Int) = "Voice $number"
     override val voiceHow = "Listen to how high and how low it goes. Next come single syllables of this voice."
@@ -524,7 +539,7 @@ private object EnglishStrings : Strings {
     override val eachTone = "Each tone"
     override fun toneTitle(tone: Int) = "Tone $tone, ${toneNames[tone - 1]}"
     override val rightOverTime = "Right answers over time"
-    override fun pickedFor(tone: Int, listening: Boolean) = if (listening) "Sounds: what you chose for tone $tone" else "Sentences: what you chose for tone $tone"
+    override fun pickedFor(tone: Int, drill: Drill) = "${drill(drill)}: what you chose for tone $tone"
     override val pickedLater = "This fills up as you practise from now on."
     override val tonesLater = "Shows after a few answers."
     override fun percents(from: Int, since: String, to: Int) = "From $from percent right on $since to $to percent today"
@@ -575,8 +590,12 @@ private object SimplifiedStrings : Strings {
     override val levelTones = "中低平"
     override fun whichTone(character: String) = "“$character”是第几声？"
     override val whichHeard = "你听到第几声？"
+    override val whichWord = "是哪一个字？"
     override val toneAsks = "练习"
-    override val listening = "单音"
+    override val sounds = "单音"
+    override val words = "单字"
+    override val alone = "单独听"
+    override val withBefore = "连前一个字"
     override val sentences = "句子"
     override fun voice(number: Int) = "声音 $number"
     override val voiceHow = "听听这个声音有多高、多低。接下来是它说的单个字音。"
@@ -802,7 +821,7 @@ private object SimplifiedStrings : Strings {
     override val eachTone = "每个声调"
     override fun toneTitle(tone: Int) = "第 $tone 声，${toneNames[tone - 1]}"
     override val rightOverTime = "答对的比例"
-    override fun pickedFor(tone: Int, listening: Boolean) = if (listening) "单音：第 $tone 声你选了什么" else "句子：第 $tone 声你选了什么"
+    override fun pickedFor(tone: Int, drill: Drill) = "${drill(drill)}：第 $tone 声你选了什么"
     override val pickedLater = "从现在起，练习后这里会有数据。"
     override val tonesLater = "多答几题后显示。"
     override fun percents(from: Int, since: String, to: Int) = "从${since}答对 $from% 到今天 $to%"
@@ -853,8 +872,12 @@ private object TraditionalStrings : Strings {
     override val levelTones = "中低平"
     override fun whichTone(character: String) = "「$character」是第幾聲？"
     override val whichHeard = "你聽到第幾聲？"
+    override val whichWord = "是哪一個字？"
     override val toneAsks = "練習"
-    override val listening = "單音"
+    override val sounds = "單音"
+    override val words = "單字"
+    override val alone = "單獨聽"
+    override val withBefore = "連前一個字"
     override val sentences = "句子"
     override fun voice(number: Int) = "聲音 $number"
     override val voiceHow = "聽聽這個聲音有多高、多低。接下來是它說的單個字音。"
@@ -1080,7 +1103,7 @@ private object TraditionalStrings : Strings {
     override val eachTone = "每個聲調"
     override fun toneTitle(tone: Int) = "第 $tone 聲，${toneNames[tone - 1]}"
     override val rightOverTime = "答對的比例"
-    override fun pickedFor(tone: Int, listening: Boolean) = if (listening) "單音：第 $tone 聲你選了甚麼" else "句子：第 $tone 聲你選了甚麼"
+    override fun pickedFor(tone: Int, drill: Drill) = "${drill(drill)}：第 $tone 聲你選了甚麼"
     override val pickedLater = "從現在起，練習後這裏會有數據。"
     override val tonesLater = "多答幾題後顯示。"
     override fun percents(from: Int, since: String, to: Int) = "從${since}答對 $from% 到今天 $to%"

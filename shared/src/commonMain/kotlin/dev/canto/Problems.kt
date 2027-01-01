@@ -45,7 +45,7 @@ fun ToneQuestion.flag(old: Problem?, source: Source): Problem? =
     if (old == null || part !in old.parts) (old ?: Problem(source)).let { it.copy(parts = it.parts + part) } else old.copy(parts = old.parts - part).takeIf { it.parts.isNotEmpty() }
 
 /** Those that are not reported as wrong. */
-fun List<Snippet>.fine(problems: Map<String, Problem>) = filter { !it.question.isFlagged(problems) }
+fun List<Snippet>.fine(problems: Map<String, Problem>) = filter { snippet -> snippet.questions.none { it.isFlagged(problems) } }
 
 /** The cards reported as wrong, as text to send to whoever fixes the deck. */
 object Problems {

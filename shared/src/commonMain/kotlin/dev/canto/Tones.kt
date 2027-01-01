@@ -14,39 +14,70 @@ data class ToneQuestion(
     val four: Boolean = false,
     /** Asks what tone this is, which is only heard. Null if the sentence shows. */
     val heard: Snippet? = null,
+    /** Shows the syllable without its tone and asks which of these it is. Empty if it is not about words. */
+    val words: List<ToneWord> = emptyList(),
 ) {
+    val drill get() = if (heard == null) Drill.Sentences else if (words.isEmpty()) Drill.Sounds else Drill.Words
+
     /**
      * Progress belongs to the character and its reading, so that it comes back in other sentences. Telling four tones apart has its own, as it
-     * does not show that you know all six.
+     * does not show that you know all six. That on words belongs to the reading, which comes back in other voices.
      */
-    val key get() = if (heard != null) "${PREFIX}heard-${heard.clip.id}" else if (four) "${PREFIX}4-$character-$reading" else "$PREFIX$character-$reading"
+    val key get() = when (drill) {
+        Drill.Sounds -> "${PREFIX}heard-${heard!!.clip.id}"
+        Drill.Words -> "${PREFIX}word-$reading"
+        Drill.Sentences -> if (four) "${PREFIX}4-$character-$reading" else "$PREFIX$character-$reading"
+    }
     val tone get() = reading.last().digitToInt()
 
+    /** The syllable without its tone. */
+    val base get() = reading.dropLast(1)
+
+    /** The voice to get to know first. Words come from all of them. */
+    val voice get() = heard?.voice?.takeIf { drill == Drill.Sounds }
+
     /** What to choose from, each with its tones. */
-    val choices get() = if (four) FOUR else SIX
+    val choices get() = when (drill) {
+        Drill.Sounds -> CLEAR
+        Drill.Words -> words.map { listOf(it.tone) }
+        Drill.Sentences -> if (four) FOUR else SIX
+    }
+
+    /** How many of the [choices] go next to each other. */
+    val columns get() = if (choices.size == 2 || choices.size == 4) 2 else 3
 
     /** Whether choosing [tone] is right. */
     fun accepts(tone: Int) = choices.any { tone in it && this.tone in it }
 
     /** The reading with [tone] in place of its own. */
-    fun option(tone: Int, yale: Boolean) = Romanization.show(reading.dropLast(1) + tone, yale)
+    fun option(tone: Int, yale: Boolean) = Romanization.show(base + tone, yale)
+
+    /** The word of one of the [choices]. */
+    fun word(tones: List<Int>) = words.find { it.tone in tones }
 
     /** What to play for it. */
-    val sound get() = heard?.sound ?: card
+    fun sound(settings: Settings) = if (heard == null) card else if (drill == Drill.Words && settings.withBefore) heard.pair else heard.sound
 
-    /** What it says for one of the [choices]. The reading would tell which word it is, and you would remember that and not the tone. */
-    fun options(tones: List<Int>, yale: Boolean) = tones.joinToString(" / ") { if (heard != null) "$it" else option(it, yale) }
+    /** What it says for one of the [choices]. For a single sound, the reading would tell which word it is, and you would remember that and not the tone. */
+    fun options(tones: List<Int>, yale: Boolean) = tones.joinToString(" / ") { if (drill == Drill.Sounds) "$it" else option(it, yale) }
+
+    /** What it was, once that is told. */
+    fun answer(yale: Boolean) = option(tone, yale).let { if (drill == Drill.Words) "$character $it" else it }
 
     /** The reading with its tone left open. */
-    fun open(yale: Boolean) = Romanization.toneless(reading, yale) + "?"
+    fun open(yale: Boolean) = toneless(yale) + "?"
+
+    fun toneless(yale: Boolean) = Romanization.toneless(reading, yale)
 
     /** What a question was about, as far as its [key] tells. */
-    data class Asked(val tone: Int, val choices: List<List<Int>>, val heard: Boolean)
+    data class Asked(val tone: Int, val choices: List<List<Int>>, val drill: Drill)
 
     companion object {
         private const val PREFIX = "tone-"
-        private val SIX = (1..6).map(::listOf)
+        internal val SIX = (1..6).map(::listOf)
         private val FOUR = listOf(listOf(1), listOf(2, 5), listOf(3, 6), listOf(4))
+        /** The level ones are not clear without something to compare them with, and 5 is not without 2. */
+        private val CLEAR = listOf(listOf(1), listOf(2), listOf(4))
         private val READING = Regex("[a-z]+[1-6]")
 
         /** Whether a [Review] or an [Answer] with this key is about a tone and not about a card. */
@@ -54,9 +85,9 @@ data class ToneQuestion(
 
         /** For the [key] of a question. Null if it is none, or about a sound that is not in [heard] any more. */
         fun asked(key: String, heard: Map<String, ToneQuestion>): Asked? {
-            heard[key]?.let { return Asked(it.tone, it.choices, true) }
-            if (!isTone(key) || key.startsWith("${PREFIX}heard-")) return null
-            return Asked(key.last().digitToIntOrNull() ?: return null, if (key.startsWith("${PREFIX}4-")) FOUR else SIX, false)
+            heard[key]?.let { return Asked(it.tone, it.choices, it.drill) }
+            if (!isTone(key) || key.startsWith("${PREFIX}heard-") || key.startsWith("${PREFIX}word-")) return null
+            return Asked(key.last().digitToIntOrNull() ?: return null, if (key.startsWith("${PREFIX}4-")) FOUR else SIX, Drill.Sentences)
         }
 
         /** What [card] can ask for. A character that is there twice would give itself away. */
@@ -110,20 +141,24 @@ data class TonePractice(
     }
 
     /** Never asks [question] again. */
-    fun without(question: ToneQuestion) = copy(questions = questions.filter { it.key != question.key })
+    fun without(question: ToneQuestion) = copy(questions = questions.filter { if (question.heard == null) it.key != question.key else it.card.key != question.card.key })
 
     /** What is due comes first, a missed one after a few others. Then new ones, mostly from cards you have met. */
     fun next(random: Random = Random.Default): TonePractice {
         val recent = (recent + listOfNotNull(question)).takeLast(APART)
         // One voice after another.
         val voice = questions.find { new -> reviews[new.key].let { it == null || it.dueDay <= day } } ?: questions.randomOrNull(random)
-        val questions = questions.filter { it.heard?.voice == voice?.heard?.voice }
-        val fresh = questions.filter { new -> recent.none { it.key == new.key || it.card.key == new.card.key } }.ifEmpty { questions }
+        val questions = questions.filter { it.voice == voice?.voice }
+        // That a syllable did not have one of its tones just now would tell something about the next one.
+        val fresh = questions.filter { new -> recent.none { it.key == new.key || it.card.key == new.card.key || it.drill == Drill.Words && it.base == new.base } }.ifEmpty { questions }
         val due = fresh.filter { new -> reviews[new.key]?.let { it.dueDay <= day } == true }.groupBy { it.key }.values
         val some = due.randomOrNull(random)?.take(SENTENCES)
-            ?: fresh.asSequence().filter { it.key !in reviews }.distinctBy { it.key }.take(NEW).toList().ifEmpty { fresh }
+            ?: fresh.asSequence().filter { it.key !in reviews }.distinctBy { it.key }.take(NEW).toList().ifEmpty {
+                // Every tone as often, however many voices say it.
+                if (fresh.any { it.drill == Drill.Words }) fresh.groupBy { it.key }.values.random(random) else fresh
+            }
         val next = some.randomOrNull(random)
-        val hello = questions.filter { it.heard != null && it.card.cantonese != next?.card?.cantonese }.randomOrNull(random).takeIf { question?.heard?.voice != next?.heard?.voice }
+        val hello = questions.filter { it.voice != null && it.card.cantonese != next?.card?.cantonese }.randomOrNull(random).takeIf { question?.voice != next?.voice }
         return copy(recent = recent, question = next, picked = null, hello = hello)
     }
 
@@ -143,10 +178,10 @@ data class TonePractice(
             return TonePractice(order.flatMap { ToneQuestion.of(it, settings.fourTones) }, day, known).next(random)
         }
 
-        /** Asks what is heard in [snippets]. */
-        fun listen(snippets: List<Snippet>, reviews: Collection<Review>, day: Long, random: Random = Random.Default): TonePractice {
+        /** Asks what is heard in [snippets], for a [drill] that is about that. */
+        fun listen(snippets: List<Snippet>, drill: Drill, reviews: Collection<Review>, day: Long, random: Random = Random.Default): TonePractice {
             val known = reviews.filter { ToneQuestion.isTone(it.cardKey) }.associateBy { it.cardKey }
-            return TonePractice(snippets.shuffled(random).sortedBy { it.voice }.map { it.question }, day, known).next(random)
+            return TonePractice(snippets.shuffled(random).mapNotNull { it.question(drill) }.sortedBy { it.voice ?: 0 }, day, known).next(random)
         }
     }
 }

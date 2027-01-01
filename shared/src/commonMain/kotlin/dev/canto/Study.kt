@@ -26,7 +26,7 @@ data class Outcome(
     val say: Say? = null,
     /** Wants a [Study.practice] to [Study.ask] from. */
     val ask: Boolean = false,
-    /** Wants [Study.next] after so many milliseconds, unless the page is left before. */
+    /** Wants [Study.next] after so many milliseconds, but not before what it says is over, and not if the page is left before. */
     val wait: Long? = null,
 )
 
@@ -96,7 +96,7 @@ data class Study internal constructor(
     val soon: List<Card> get() {
         val tones = aside ?: tones
         val question = if (tones?.picked == null) tones?.question else following?.question
-        return if (question == null) session?.queue.orEmpty().take(2) else listOfNotNull(tones?.hello?.card, question.sound)
+        return if (question == null) session?.queue.orEmpty().take(2) else listOfNotNull(tones?.hello?.card, question.sound(settings), question.card.takeIf { question.heard != null })
     }
 
     // What there is to study
@@ -119,8 +119,12 @@ data class Study internal constructor(
         val same = settings.front == this.settings.front && settings.newPerDay == this.settings.newPerDay && settings.topic == this.settings.topic &&
             settings.soundAfter == this.settings.soundAfter
         // The page with tones is open and starts again.
-        val again = settings.listening != this.settings.listening && tones != null && !asking
-        return copy(settings = settings, fading = fading.copy(after = settings.soundAfter)).let { Outcome(if (same) it else it.rebuilt(now), ask = again) }
+        val again = settings.drill != this.settings.drill && tones != null && !asking
+        // To hear the difference.
+        val replay = tones?.question?.takeIf { it.drill == Drill.Words && tones.picked == null && settings.withBefore != this.settings.withBefore && !again }
+        return copy(settings = settings, fading = fading.copy(after = settings.soundAfter)).let {
+            Outcome(if (same) it else it.rebuilt(now), hush = replay != null, say = replay?.let { question -> Say(question.sound(settings), Lang.Cantonese) }, ask = again)
+        }
     }
 
     /** Takes any card out of the deck, or puts it back. */
@@ -217,14 +221,14 @@ data class Study internal constructor(
 
     /** To [ask] from. Going through all cards takes a moment. [snippets] are those that can be played. */
     fun practice(now: Now, snippets: List<Snippet> = emptyList()) =
-        if (settings.listening && !asking) TonePractice.listen(snippets, reviews.values, now.day, random) else TonePractice.start(wanted, reviews.values, settings, now.day, random)
+        if (settings.drill != Drill.Sentences && !asking) TonePractice.listen(snippets, settings.drill, reviews.values, now.day, random) else TonePractice.start(wanted, reviews.values, settings, now.day, random)
 
     fun ask(practice: TonePractice, now: Now): Outcome {
         val question = practice.question
         // No card has anything to ask, so studying goes on.
         if (question == null && asking) return goOn(now)
         // Without the sound there would be nothing to ask.
-        val says = (practice.hello?.card ?: question?.sound)?.takeIf { settings.autoSpeak || question?.heard != null }
+        val says = (practice.hello?.card ?: question?.sound(settings))?.takeIf { settings.autoSpeak || question?.heard != null }
         return Outcome(copy(tones = practice, following = null, back = 0, aside = null).looked(now), hush = true, say = says?.let { Say(it, Lang.Cantonese) })
     }
 
@@ -238,8 +242,8 @@ data class Study internal constructor(
         return Outcome(
             copy(tones = result, following = if (asking) null else result.next(random), told = if (asking) told else (told + result).takeLast(LOOKS), reviews = reviews + (review.slot to review)),
             Write.Graded(review, answer(review, review.lastDay, result.knew, now.ticks, now).copy(revealMillis = -tone.toLong())), wait = settings.toneMillis,
-            // Once more, now that you know what it is.
-            say = result.question?.takeIf { it.heard != null && !result.knew }?.let { Say(it.sound, Lang.Cantonese) },
+            // Now that you know what it is, with what is said around it.
+            say = result.question?.takeIf { it.heard != null }?.let { Say(it.card, Lang.Cantonese) },
         )
     }
 
@@ -255,7 +259,7 @@ data class Study internal constructor(
         if (!canLookBack || waits == null) return Outcome(this)
         val result = told[told.lastIndex - back].copy(right = waits.right, total = waits.total, back = true)
         val heard = result.question?.takeIf { it.heard != null }
-        return Outcome(copy(tones = result, aside = waits, back = back + 1).looked(now), hush = true, say = heard?.let { Say(it.sound, Lang.Cantonese) })
+        return Outcome(copy(tones = result, aside = waits, back = back + 1).looked(now), hush = true, say = heard?.let { Say(it.sound(settings), Lang.Cantonese) })
     }
 
     /** Back to the question that was left for it, or the next one if that has its answer. */

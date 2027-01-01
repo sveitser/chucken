@@ -52,19 +52,28 @@ class ClipTest {
 
     @Test
     fun leavesOnlyTheSyllableToHear() {
-        val line = "9-4\t2\t啲錢\tdi1 cin2\t1\t5\t8\t2\ta.zip\t7\t99\t20\t30\t-1"
-        val snippet = Snippet.parse(sequenceOf(line)).single()
-        assertEquals(listOf<Any>("voice-9-4", "錢", 2, Clip("9-4", "a.zip", 7, 99, 20, 30, -1)), snippet.run { listOf(phrase.key, question.character, voice, clip) })
+        val line = "9-4\t2\t啲錢\tdi1 cin2\t1\t5\t8\t2\ta.zip\t7\t99\t20\t30\t-1\t1\t3"
+        val words = sequenceOf("cin1\t千\tthousand", "cin2\t錢\tmoney")
+        val snippet = Snippet.parse(sequenceOf(line), words).single()
+        assertEquals(listOf<Any>("voice-9-4", "錢", 2, Clip("9-4", "a.zip", 7, 99, 20, 30, -1)), snippet.run { listOf(phrase.key, question(Drill.Sounds)!!.character, voice, clip) })
         val phrase = (0..9).map { frame(it) }.reduce(ByteArray::plus)
         val frames = List(8) { 2 } + listOf(2, 3, 4) + listOf(5, 6, 7) + 8 + List(8) { 2 }
         assertArrayEquals(frames.mapIndexed { i, at -> frame(at, if (i in 11..13) 152 else 1) }.reduce(ByteArray::plus), snippet.cut(phrase))
         assertArrayEquals((0..9).map { frame(it) }.reduce(ByteArray::plus), phrase)
+        // Also with the one before, or only for one of the two exercises.
+        val both = List(8) { 0 } + listOf(0, 1, 2) + (3..7) + 8 + List(8) { 0 }
+        assertArrayEquals(both.mapIndexed { i, at -> frame(at, if (i in 11..15) 152 else 1) }.reduce(ByteArray::plus), snippet.cut(phrase, 3))
+        assertEquals(listOf(Drill.Sounds, Drill.Words), snippet.questions.map { it.drill })
+        assertEquals(listOf(Drill.Words), Snippet.parse(sequenceOf(line.replace("\t1\t3", "\t0\t3")), words).single().questions.map { it.drill })
+        assertEquals(listOf(Drill.Sounds), Snippet.parse(sequenceOf(line.dropLast(1)), words).single().questions.map { it.drill })
 
         val sounds = Sounds(listOf(Clip("y1", "a.zip", 0, 1, 0, 9, 0)), listOf(snippet))
         assertEquals(setOf("deck-y1", "voice-9-4"), sounds.clips.keys)
         assertEquals(listOf("deck-y1", "voice-9-4", "voice-9-4", null), listOf("deck-y1", "voice-9-4", "syllable-9-4", "own-1").map(sounds::source))
         assertEquals(listOf(false, true, true, false), listOf("deck-y1", "voice-9-4", "syllable-9-4", "own-1").map(sounds::onlyRecorded))
         assertArrayEquals(snippet.cut(phrase), sounds.play("syllable-9-4", phrase))
+        assertArrayEquals(snippet.cut(phrase, 3), sounds.play("pair-9-4", phrase))
+        assertEquals("voice-9-4" to true, sounds.source("pair-9-4") to sounds.onlyRecorded("pair-9-4"))
         assertArrayEquals(phrase, sounds.play("voice-9-4", phrase))
     }
 

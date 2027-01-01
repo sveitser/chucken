@@ -376,6 +376,22 @@
         }
       }
     },
+    "Alone" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单独听"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "單獨聽"
+          }
+        }
+      }
+    },
     "Always" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1051,22 +1067,6 @@
         }
       }
     },
-    "falling" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "低降"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "低降"
-          }
-        }
-      }
-    },
     "Family" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1175,6 +1175,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "健康"
+          }
+        }
+      }
+    },
+    "Hear" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放"
           }
         }
       }
@@ -1559,6 +1575,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "低平"
+          }
+        }
+      }
+    },
+    "low falling" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低降"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低降"
           }
         }
       }
@@ -3454,6 +3486,22 @@
         }
       }
     },
+    "Which one was it?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是哪一个字？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是哪一個字？"
+          }
+        }
+      }
+    },
     "Which tone do you hear?" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3518,6 +3566,22 @@
         }
       }
     },
+    "With One Before" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连前一个字"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連前一個字"
+          }
+        }
+      }
+    },
     "Words" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3530,6 +3594,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "詞語"
+          }
+        }
+      }
+    },
+    "Words: What You Chose for Tone %lld" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单字：第 %lld 声你选了什么"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "單字：第 %lld 聲你選了甚麼"
           }
         }
       }

@@ -37,6 +37,14 @@ struct CardPanels: View {
         let ear = onlyHeard || stage?.shows == .sound
         return VStack(alignment: .leading, spacing: 14) {
             if ear {
+                // How a word is read without its tone, and that there is another before it.
+                if let question = practice?.question, question.drill == .words {
+                    HStack(spacing: 12) {
+                        if settings.withBefore { RoundedRectangle(cornerRadius: 12).frame(width: 44, height: 44).opacity(0.2) }
+                        Text(question.toneless(yale: settings.yale)).font(.system(size: 54, weight: .semibold))
+                    }
+                    .frame(maxWidth: .infinity)
+                }
                 Image(systemName: "speaker.wave.2.fill")
                     .font(.system(size: 72))
                     .symbolEffect(.variableColor.iterative, isActive: speaking)

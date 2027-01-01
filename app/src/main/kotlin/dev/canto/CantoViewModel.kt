@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 data class StudyState(
     val session: Session? = null,
@@ -116,6 +117,8 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
         outcome.wait?.let { millis ->
             toneJob = viewModelScope.launch {
                 delay(millis)
+                // In case the end of it never comes.
+                if (outcome.say != null) withTimeoutOrNull(LONGEST) { speech.first { it.speaking == null } }
                 act { it.next(now()) }
             }
         }
@@ -341,5 +344,10 @@ class CantoViewModel(app: Application) : AndroidViewModel(app) {
     override fun onCleared() {
         progress.onMerged = {}
         speaker.shutdown()
+    }
+
+    private companion object {
+        /** So many milliseconds a phrase takes at most, at the lowest speed. */
+        const val LONGEST = 10_000L
     }
 }

@@ -2,7 +2,11 @@
 
 ## Next
 
-- Two more voices for "Sounds", and more syllables of the first two: 371 in all. They are cut more cleanly, without the start of the next word, and some are less typical, as people do not always say a tone the same way. 72 of the old ones, which could not be cut well, are gone, and so are their answers from the stats. The home page offers to download the new ones.
+- Tones: a new way to practise, "Words". You see a syllable without its tone, such as "zyu", hear it in real speech and choose which word it was: 豬, 主, 注 or 住. Only tones that the syllable has are there to choose from. Hear it alone, or with the one before it. 299 recordings of 36 syllables.
+- "Sounds" is easier now: only syllables whose pitch clearly tells the tone, and only high, rising and low falling to choose from. There are 170, by four voices instead of two. Those that are gone no longer count in the stats.
+- After you answer a sound or a word, the whole phrase plays before the next one comes.
+- Stats for tones show words too.
+- In English, tone 4 is called "low falling".
 
 ## 1.24.0
 

@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.canto.Card
 import dev.canto.Contour
+import dev.canto.Drill
 import dev.canto.Lang
 import dev.canto.RecordingsState
 import dev.canto.Settings
@@ -62,7 +63,8 @@ fun ToneScreen(
     onPick: (Int) -> Unit,
     onBack: () -> Unit,
     onMet: () -> Unit = {},
-    onListening: (Boolean) -> Unit = {},
+    onDrill: (Drill) -> Unit = {},
+    onBefore: (Boolean) -> Unit = {},
     recordings: RecordingsState = RecordingsState(),
     onDownload: () -> Unit = {},
     /** Null if there is no earlier one. */
@@ -78,7 +80,7 @@ fun ToneScreen(
                 Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
             ) {
                 IconButton(onBack) { Icon(Icons.Back, strings.back) }
-                Text(if (settings.listening) strings.tones else strings.tones(settings.topic), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (settings.drill != Drill.Sentences) strings.tones else strings.tones(settings.topic), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (practice != null && practice.total > 0) {
                     Text(strings.toneScore(practice.right, practice.total), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -91,12 +93,13 @@ fun ToneScreen(
                     }
                 }
             }
-            Box(Modifier.padding(horizontal = 24.dp)) {
-                val (sounds, sentences) = strings.listening to strings.sentences
-                Choice(strings.toneAsks, listOf(true, false), settings.listening, { if (it) sounds else sentences }, onSelect = onListening)
+            Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 4.dp)) {
+                val strings = strings
+                Choice("", Drill.entries, settings.drill, strings::drill, onSelect = onDrill)
+                if (settings.drill == Drill.Words) Choice("", listOf(false, true), settings.withBefore, { if (it) strings.withBefore else strings.alone }, onSelect = onBefore)
             }
             if (practice?.question != null) ToneAsked(practice, settings, speech, onSpeak, onPick, Modifier.weight(1f), onMet, onLookOn)
-            else if (practice != null && settings.listening && recordings.missing > 0) Column(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp)) {
+            else if (practice != null && settings.drill != Drill.Sentences && recordings.missing > 0) Column(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp)) {
                 Text(strings.needsRecordings, Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.titleLarge)
                 DownloadButton(recordings, onDownload)
             }
@@ -125,18 +128,22 @@ internal fun ToneAsked(
         BoxWithConstraints(Modifier.weight(1f)) {
             val (text, fit) = rememberCardText(question.card, settings, Lang.Cantonese, maxWidth - 32.dp, maxHeight, maxHeight, question.takeIf { hello == null })
             key(question) {
-                CardPanels(question.card, Lang.Cantonese, false, speech, settings, { _, lang -> onSpeak(if (listens && practice.picked == null) question.sound else question.card, lang) }, null, text, fit, told = hello != null || practice.picked != null, onlyHeard = listens && practice.picked == null)
+                CardPanels(
+                    question.card, Lang.Cantonese, false, speech, settings, { _, lang -> onSpeak(if (listens && practice.picked == null) question.sound(settings) else question.card, lang) }, null, text, fit,
+                    told = hello != null || practice.picked != null, onlyHeard = listens && practice.picked == null,
+                    syllable = question.toneless(settings.yale).takeIf { question.drill == Drill.Words }, before = settings.withBefore,
+                )
             }
         }
         Box(Modifier.padding(horizontal = 24.dp, vertical = 14.dp), Alignment.CenterStart) {
-            val asks = if (hello != null) strings.voice(hello.heard!!.voice) else if (listens) strings.whichHeard else strings.whichTone(question.character)
+            val asks = if (hello != null) strings.voice(hello.heard!!.voice) else if (question.drill == Drill.Words) strings.whichWord else if (listens) strings.whichHeard else strings.whichTone(question.character)
             // Characters make a line higher, so the question keeps its room and nothing moves.
             Text(asks, Modifier.alpha(0f).clearAndSetSemantics {}, style = MaterialTheme.typography.titleLarge)
             Text(
                 when {
                     practice.picked == null -> asks
-                    !practice.knew -> strings.itsTone(question.option(question.tone, settings.yale), question.tone)
-                    question.four -> strings.rightTone(question.option(question.tone, settings.yale), question.tone)
+                    !practice.knew -> strings.itsTone(question.answer(settings.yale), question.tone)
+                    question.four || question.heard != null -> strings.rightTone(question.answer(settings.yale), question.tone)
                     else -> strings.right
                 },
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -149,15 +156,15 @@ internal fun ToneAsked(
                 Text(strings.begin, style = MaterialTheme.typography.titleLarge)
             }
         } else Column(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp)) {
-            for (row in question.choices.chunked(question.choices.size / 2)) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-                for (tones in row) Option(practice, tones, question.options(tones, settings.yale), settings.toneColors, Modifier.weight(1f)) {
+            for (row in question.choices.chunked(question.columns)) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+                for (tones in row) Option(practice, tones, question.options(tones, settings.yale), settings, Modifier.weight(1f)) {
                     haptics.performHapticFeedback(if (question.accepts(tones[0])) HapticFeedbackType.Confirm else HapticFeedbackType.Reject)
                     onPick(tones[0])
                 }
             }
             if (practice.back) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) {
                 // The panel plays all that is said.
-                if (question.heard != null) FilledTonalButton({ onSpeak(question.sound, Lang.Cantonese) }, Modifier.weight(1f).fillMaxHeight().heightIn(min = 64.dp), shape = RoundedCornerShape(24.dp), colors = ButtonDefaults.filledTonalButtonColors(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.colorScheme.onSurface), contentPadding = PaddingValues(8.dp)) {
+                if (question.heard != null) FilledTonalButton({ onSpeak(question.heard!!.sound, Lang.Cantonese) }, Modifier.weight(1f).fillMaxHeight().heightIn(min = 64.dp), shape = RoundedCornerShape(24.dp), colors = ButtonDefaults.filledTonalButtonColors(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.colorScheme.onSurface), contentPadding = PaddingValues(8.dp)) {
                     Icon(Icons.Speak, null)
                     Text(strings.onlySyllable, Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleMedium)
                 }
@@ -176,7 +183,7 @@ internal fun Contours(lines: List<Pair<Contour, Color>>) = Canvas(Modifier.size(
 }
 
 @Composable
-private fun Option(practice: TonePractice, tones: List<Int>, reading: String, colored: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun Option(practice: TonePractice, tones: List<Int>, reading: String, settings: Settings, modifier: Modifier, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val told = practice.picked != null
     val right = told && practice.question?.tone in tones
@@ -186,13 +193,18 @@ private fun Option(practice: TonePractice, tones: List<Int>, reading: String, co
         wrong -> scheme.errorContainer to scheme.onErrorContainer
         else -> scheme.surfaceContainerHighest to scheme.onSurface
     }
-    val lines = tones.map { Contour.all[it - 1] to (toneColors.of(Lang.Cantonese, it).takeIf { colored && !right && !wrong } ?: ink) }
+    val lines = tones.map { Contour.all[it - 1] to (toneColors.of(Lang.Cantonese, it).takeIf { settings.toneColors && !right && !wrong } ?: ink) }
+    val word = practice.question?.word(tones)
     Surface(
         onClick, modifier.alpha(if (told && !right && !wrong) 0.4f else 1f), enabled = !told,
         shape = RoundedCornerShape(24.dp), color = ground, contentColor = ink,
     ) {
         Box(Modifier.heightIn(min = 92.dp), Alignment.Center) {
-            Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (word != null) Column(Modifier.padding(horizontal = 4.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(word.character, color = lines[0].second, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                Text(reading, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                if (settings.english) Text(word.meaning, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, maxLines = 2)
+            } else Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Contours(lines)
                 Text(reading, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = tones.size)
                 Text(strings.toneName(tones), style = MaterialTheme.typography.bodyMedium, maxLines = 1)

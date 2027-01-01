@@ -8,16 +8,23 @@ struct ToneView: View {
         Group {
             if let practice = app.study.tones, practice.question != nil {
                 ToneAsked(practice: practice)
-            } else if app.settings.listening, app.recordings.missing > 0 {
+            } else if app.settings.drill != .sentences, app.recordings.missing > 0 {
                 List { Section("This needs the recordings.") { DownloadRow() } }
             } else {
                 Color.clear
             }
         }
         .safeAreaInset(edge: .top) {
-            Picker("Practise with", selection: Binding { app.settings.listening } set: { app.change(app.settings.with(listening: $0)) }) {
-                Text("Sounds").tag(true)
-                Text("Sentences").tag(false)
+            VStack {
+                Picker("Practise with", selection: Binding { app.settings.drill } set: { app.change(app.settings.with(drill: $0)) }) {
+                    ForEach(Drill.entries, id: \.self) { Text($0.label).tag($0) }
+                }
+                if app.settings.drill == .words {
+                    Picker("Hear", selection: Binding { app.settings.withBefore } set: { app.change(app.settings.with(withBefore: $0)) }) {
+                        Text("Alone").tag(false)
+                        Text("With One Before").tag(true)
+                    }
+                }
             }
             .pickerStyle(.segmented)
             .padding(.horizontal)
@@ -66,7 +73,7 @@ struct ToneAsked: View {
         } else if let question = practice.question {
             GeometryReader { space in
                 ScrollView {
-                    CardPanels(card: question.card, front: .cantonese, revealed: false, onPlay: { _ in app.study.play(listens ? question.sound : question.card, .cantonese) }, practice: practice, onlyHeard: listens)
+                    CardPanels(card: question.card, front: .cantonese, revealed: false, onPlay: { _ in app.study.play(listens ? question.sound(settings: app.settings) : question.card, .cantonese) }, practice: practice, onlyHeard: listens)
                         .padding(.horizontal)
                         .frame(minHeight: space.size.height)
                 }
@@ -82,14 +89,15 @@ struct ToneAsked: View {
                     .font(.title3.bold()).padding(.horizontal, 8)
                     Grid(horizontalSpacing: 8, verticalSpacing: 8) {
                         let choices = question.choices.map { $0.map(\.int32Value) }
-                        GridRow { ForEach(choices.prefix(choices.count / 2), id: \.self) { option($0, question) } }
-                        GridRow { ForEach(choices.suffix(choices.count / 2), id: \.self) { option($0, question) } }
+                        let first = choices.prefix(Int(question.columns))
+                        GridRow { ForEach(first, id: \.self) { option($0, question) } }
+                        if choices.count > first.count { GridRow { ForEach(choices.dropFirst(first.count), id: \.self) { option($0, question) } } }
                     }
                     if practice.back {
                         HStack {
                             // The panel plays all that is said.
-                            if question.heard != nil {
-                                Button { app.study.play(question.sound, .cantonese) } label: { Label("Syllable", systemImage: "speaker.wave.2").frame(maxWidth: .infinity, minHeight: 44) }
+                            if let heard = question.heard {
+                                Button { app.study.play(heard.sound, .cantonese) } label: { Label("Syllable", systemImage: "speaker.wave.2").frame(maxWidth: .infinity, minHeight: 44) }
                                     .buttonStyle(.bordered)
                             }
                             Button { app.study.lookOn() } label: { Text("Next").bold().frame(maxWidth: .infinity, minHeight: 44) }
@@ -120,12 +128,18 @@ struct ToneAsked: View {
         .padding()
     }
 
-    private func asks(_ question: ToneQuestion) -> Text { question.heard == nil ? Text("Which tone is \(question.character)?") : Text("Which tone do you hear?") }
+    private func asks(_ question: ToneQuestion) -> Text {
+        switch question.drill {
+        case .sounds: Text("Which tone do you hear?")
+        case .words: Text("Which one was it?")
+        default: Text("Which tone is \(question.character)?")
+        }
+    }
 
     private func says(_ question: ToneQuestion) -> Text {
         if practice.picked == nil { return asks(question) }
-        if practice.knew && !question.four { return Text("Right") }
-        let reading = question.option(tone: question.tone, yale: app.settings.yale)
+        if practice.knew && !question.four && question.heard == nil { return Text("Right") }
+        let reading = question.answer(yale: app.settings.yale)
         return practice.knew ? Text("Right, \(reading), \(toneName([question.tone]))") : Text("It’s \(reading), \(toneName([question.tone]))")
     }
 
@@ -136,10 +150,18 @@ struct ToneAsked: View {
         let wrong = !right && practice.picked.map { tones.contains($0.int32Value) } ?? false
         let ground = right ? settings.look.tick.opacity(0.3) : wrong ? settings.look.cross.opacity(0.25) : settings.look.row ?? Color(.secondarySystemBackground)
         return Button { app.study.pick(tones[0]) } label: {
+            let all = tones.map { KotlinInt(int: $0) }
+            let colored = settings.toneColors && !right && !wrong
             VStack(spacing: 2) {
-                Contours(tones: tones, colored: settings.toneColors && !right && !wrong)
-                Text(question.options(tones: tones.map { KotlinInt(int: $0) }, yale: settings.yale)).font(.title3.bold())
-                Text(toneName(tones)).font(.subheadline)
+                if let word = question.word(tones: all) {
+                    Text(word.character).font(.largeTitle.bold()).foregroundStyle(colored ? settings.look.tones[Int(tones[0])] : .primary)
+                    Text(question.options(tones: all, yale: settings.yale)).font(.headline)
+                    if settings.english { Text(word.meaning).font(.subheadline) }
+                } else {
+                    Contours(tones: tones, colored: colored)
+                    Text(question.options(tones: all, yale: settings.yale)).font(.title3.bold())
+                    Text(toneName(tones)).font(.subheadline)
+                }
             }
             .lineLimit(1)
             .minimumScaleFactor(0.6)
@@ -166,7 +188,7 @@ func toneName(_ tones: [Int32]) -> String {
     case [1]: String(localized: "high")
     case [2]: String(localized: "rising")
     case [3]: String(localized: "mid")
-    case [4]: String(localized: "falling")
+    case [4]: String(localized: "low falling")
     case [5]: String(localized: "low rising")
     default: String(localized: "low")
     }

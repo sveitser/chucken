@@ -246,7 +246,7 @@ class StudyTest {
         app.act { ask(practice(it, snippets), it) }
         assertNull(app.study.tones?.question?.heard)
         // Choosing it on the page starts again.
-        app.act { withSettings(Settings(newPerDay = 5, autoSpeak = false, listening = true), it) }
+        app.act { withSettings(Settings(newPerDay = 5, autoSpeak = false, drill = Drill.Sounds), it) }
         app.act { ask(practice(it, snippets), it) }
         val hello = app.study.tones!!.hello!!
         assertEquals(hello.card.key, app.said.last().card.key)
@@ -254,15 +254,35 @@ class StudyTest {
         assertEquals(0, app.store.answers.size)
         app.act { met(it) }
         val question = app.study.tones!!.question!!
-        assertEquals(question.sound.key, app.said.last().card.key)
+        assertEquals(question.sound(Settings()).key, app.said.last().card.key)
         assertEquals(1, app.said.count { it.card.key.startsWith("syllable-") })
-        // A missed one is heard again, once it is known what it is.
+        // Once it is known what it is, all that was said is heard.
         app.act { pickTone(4, it) }
-        assertEquals(listOf(question.sound.key, question.sound.key), app.said.takeLast(2).map { it.card.key })
+        assertEquals(listOf(question.sound(Settings()).key, question.card.key), app.said.takeLast(2).map { it.card.key })
         assertEquals(listOf(question.key to 4), app.store.answers.map { it.cardKey to it.picked })
         // Without recordings there is nothing to ask, but the page stays.
         app.act { ask(practice(it), it) }
         assertTrue(app.study.tones != null && app.study.tones?.question == null)
+    }
+
+    @Test
+    fun playsTheSyllableBeforeIfWanted() {
+        val words = listOf(ToneWord("si1", "師", "master"), ToneWord("si6", "事", "matter"))
+        val snippets = List(8) { Snippet(1, Card("voice-$it", "", "", "", "", "做事", "zou6 si6"), 1, Clip("$it", "a.zip", 0, 1, 0, 40, 0), 5, 12, 0, before = 3, words = words) }
+        val only = Settings(newPerDay = 5, drill = Drill.Words)
+        val app = App(only)
+        app.act { ask(practice(it, snippets), it) }
+        val question = app.study.tones!!.question!!
+        assertEquals("tone-word-si6", question.key)
+        assertEquals(listOf("syllable-", question.card.key), app.study.soon.map { it.key.replace(Regex("(?<=syllable-).*"), "") })
+        // The question stays, and sounds as chosen right away.
+        app.act { withSettings(only.copy(withBefore = true), it) }
+        assertEquals(question, app.study.tones?.question)
+        assertEquals(listOf("syllable-", "pair-"), app.said.takeLast(2).map { it.card.key.substringBefore('-') + "-" })
+        app.pick()
+        val said = app.said.size
+        app.act { withSettings(only, it) }
+        assertEquals(said, app.said.size)
     }
 
     @Test
@@ -341,14 +361,14 @@ class StudyTest {
     @Test
     fun leavesOutBadSounds() {
         val snippets = List(6) { Snippet(1, Card("voice-$it", "", "", "", "", "西方國家$it", "sai1 fong1 gwok3 gaa1 $it"), 1, Clip("$it", "a.zip", 0, 1, 0, 40, 0), 5, 12, 0) }
-        val app = App(Settings(newPerDay = 5, listening = true))
+        val app = App(Settings(newPerDay = 5, drill = Drill.Sounds))
         app.act { ask(practice(it, snippets), it) }
         app.act { met(it) }
         val bad = app.study.tones!!.question!!
         app.pick()
         app.act { next(it) }
         app.act { lookBack(it) }
-        assertEquals(bad.sound, app.said.last().card)
+        assertEquals(bad.sound(Settings()), app.said.last().card)
         app.act { leaveOut(bad) }
         app.act { lookOn(it) }
         repeat(30) {

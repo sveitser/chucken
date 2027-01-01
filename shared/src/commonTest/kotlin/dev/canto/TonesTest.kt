@@ -105,17 +105,63 @@ class TonesTest {
 
     @Test
     fun asksWhatIsHeard() {
-        val question = heard[0].question
-        assertEquals(listOf<Any>("飯", "faan6", 6, "tone-heard-d", "syllable-d"), listOf(question.character, question.reading, question.tone, question.key, question.sound.key))
-        assertEquals(listOf("1", "2 / 5", "3 / 6", "4"), question.choices.map { question.options(it, yale = true) })
-        assertTrue(question.accepts(3) && !question.accepts(4))
+        val question = heard[2].question(Drill.Sounds)!!
+        assertEquals(listOf<Any>("錢", "cin2", 2, "tone-heard-e", "syllable-e"), listOf(question.character, question.reading, question.tone, question.key, question.sound(Settings(withBefore = true)).key))
+        assertEquals(listOf("1", "2", "4"), question.choices.map { question.options(it, yale = true) })
+        assertTrue(question.accepts(2) && !question.accepts(4))
         assertTrue(ToneQuestion.isTone(question.key))
+        // It is for nothing else.
+        assertEquals(listOf(question), heard[2].questions)
+        assertEquals(emptyList(), heard[2].copy(clear = false).questions)
+    }
+
+    private val table = ToneWord.parse(
+        "maai4\t埋\tto gather\nmaai5\t買\tto buy\nmaai6\t賣\tto sell\nsi1\t師\tmaster\nsi1\t司\tto drive\nsi1\t思\tto think\nsi6\t事\tmatter\nsi6\t視\tto look at".lineSequence(),
+    )
+
+    private fun word(id: String, voice: Int, character: String, reading: String) =
+        snippet(id, voice, "我$character", "ngo5 $reading", 1).copy(clear = false, before = 4, words = ToneWord.choices(table, reading, character, seed = id.hashCode()))
+
+    @Test
+    fun asksWhichWordItIs() {
+        val question = word("a", 3, "買", "maai5").question(Drill.Words)!!
+        assertEquals(listOf<Any>("tone-word-maai5", "maai", "買 maai5", listOf("埋", "買", "賣"), 3), question.run { listOf(key, toneless(yale = false), answer(yale = false), choices.map { word(it)!!.character }, columns) })
+        assertEquals(listOf("màaih", "máaih", "maaih"), question.choices.map { question.options(it, yale = true) })
+        assertEquals(listOf("syllable-a", "pair-a"), listOf(false, true).map { question.sound(Settings(withBefore = it)).key })
+        // What is said is there, and the others are not always the same.
+        val asked = List(40) { ToneWord.choices(table, "si6", "視", it * 77) }
+        assertTrue(asked.all { it.map(ToneWord::tone) == listOf(1, 6) && it[1].character == "視" })
+        assertEquals(setOf("師", "司", "思"), asked.map { it[0].character }.toSet())
+        assertEquals(emptyList(), ToneWord.choices(table, "si6", "是", 0))
+        assertEquals(emptyList(), ToneWord.choices(table, "go3", "個", 0))
+    }
+
+    @Test
+    fun asksForWordsInAllVoices() {
+        val all = listOf("埋" to "maai4", "買" to "maai5", "賣" to "maai6", "師" to "si1", "事" to "si6").flatMap { (character, reading) -> (1..3).map { word("$reading$it", it, character, reading) } }
+        var practice = TonePractice.listen(all + heard, Drill.Words, emptyList(), 100, random)
+        val asked = List(60) { i ->
+            practice.question!!.also {
+                assertNull(practice.hello)
+                practice = practice.pick(if (i == 0) it.tone % 6 + 1 else it.tone).next(random)
+            }
+        }
+        assertEquals(setOf(1, 2, 3), asked.map { it.heard!!.voice }.toSet())
+        // With only two syllables they have to come again at once sometimes, but all tones come at first.
+        assertEquals(5, asked.take(12).map { it.key }.toSet().size)
+        // Knowing it in one voice counts for all.
+        val known = listOf("maai4", "maai5", "si1", "si6").map { review("tone-word-$it", due = 120) }
+        repeat(10) { assertEquals("maai6", TonePractice.listen(all, Drill.Words, known, 100, random).question?.reading) }
+        // One that is no good is left out, its word is not.
+        val bad = all[0].question(Drill.Words)!!
+        val rest = List(200) { practice = practice.without(bad).pick(practice.question!!.tone).next(random); practice.question!! }
+        assertTrue(rest.any { it.key == bad.key } && rest.none { it.card.key == bad.card.key })
     }
 
     @Test
     fun staysWithAVoiceUntilItIsKnown() {
         repeat(10) {
-            var practice = TonePractice.listen(heard, emptyList(), 100, random)
+            var practice = TonePractice.listen(heard, Drill.Sounds, emptyList(), 100, random)
             // Something else of the voice comes first, and nothing counts before the question does.
             assertEquals(1, practice.hello?.heard?.voice)
             assertNotEquals(practice.question?.key, practice.hello?.key)
@@ -132,9 +178,9 @@ class TonesTest {
             assertEquals(voices.sorted(), voices)
         }
         // All is known, and none is due.
-        val all = heard.map { review(it.question.key, due = 120) }
-        assertTrue(TonePractice.listen(heard, all, 100, random).question != null)
-        assertNull(TonePractice.listen(emptyList(), all, 100, random).question)
+        val all = heard.map { review(it.question(Drill.Sounds)!!.key, due = 120) }
+        assertTrue(TonePractice.listen(heard, Drill.Sounds, all, 100, random).question != null)
+        assertNull(TonePractice.listen(emptyList(), Drill.Sounds, all, 100, random).question)
     }
 
     @Test

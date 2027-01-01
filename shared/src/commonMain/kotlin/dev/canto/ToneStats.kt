@@ -16,7 +16,7 @@ data class Trend(
 /** How often one of [tones], which are one button, was chosen. */
 data class Picked(val tones: List<Int>, val percent: Int, val right: Boolean)
 
-/** How well tones are told apart, in single sounds or in sentences. */
+/** How well tones are told apart in one [Drill]. */
 data class Hearing(
     val all: Trend = Trend(),
     /** Of the tones 1 to 6. */
@@ -27,8 +27,12 @@ data class Hearing(
     val picked: List<List<Picked>> = List(6) { emptyList() },
 )
 
-data class ToneStats(val sounds: Hearing = Hearing(), val sentences: Hearing = Hearing()) {
-    fun of(heard: Boolean) = if (heard) sounds else sentences
+data class ToneStats(val sounds: Hearing = Hearing(), val words: Hearing = Hearing(), val sentences: Hearing = Hearing()) {
+    fun of(drill: Drill) = when (drill) {
+        Drill.Sounds -> sounds
+        Drill.Words -> words
+        Drill.Sentences -> sentences
+    }
 
     companion object {
         /** The answers that count, for all tones together and for one. Fewer show progress sooner, more are steadier. */
@@ -40,10 +44,10 @@ data class ToneStats(val sounds: Hearing = Hearing(), val sentences: Hearing = H
         private const val POINTS = 14
 
         fun of(answers: List<Answer>, snippets: List<Snippet>, today: Long): ToneStats {
-            val heard = snippets.associate { it.question.key to it.question }
+            val heard = snippets.flatMap { it.questions }.associateBy { it.key }
             val asked = answers.filter { !it.undone && it.day <= today }.sortedBy { it.at }.mapNotNull { a -> ToneQuestion.asked(a.cardKey, heard)?.let { it to a } }
-            val (sounds, sentences) = asked.partition { it.first.heard }
-            return ToneStats(hearing(sounds, today), hearing(sentences, today))
+            val (sounds, words, sentences) = Drill.entries.map { drill -> hearing(asked.filter { it.first.drill == drill }, today) }
+            return ToneStats(sounds, words, sentences)
         }
 
         private fun hearing(asked: List<Pair<ToneQuestion.Asked, Answer>>, today: Long): Hearing {
@@ -68,11 +72,13 @@ data class ToneStats(val sounds: Hearing = Hearing(), val sentences: Hearing = H
             return Trend(points, minOf(asked.size, last))
         }
 
-        /** Only of answers with as many buttons as the last one had. */
+        /** Only of answers with as many buttons as the last one had. Words have them as they come, so there it is of all. */
         private fun picked(asked: List<Pair<ToneQuestion.Asked, Answer>>): List<Picked> {
-            val known = asked.filter { it.second.picked != null }
-            val (tone, choices) = known.lastOrNull()?.first ?: return emptyList()
-            val some = known.filter { it.first.choices == choices }.takeLast(LAST)
+            // Up to 1.24 single sounds had a button for the level tones.
+            val known = asked.filter { (question, answer) -> question.choices.any { answer.picked in it } }
+            val (tone, offered, drill) = known.lastOrNull()?.first ?: return emptyList()
+            val choices = if (drill == Drill.Words) ToneQuestion.SIX else offered
+            val some = known.filter { drill == Drill.Words || it.first.choices == offered }.takeLast(LAST)
             return choices.map { tones -> Picked(tones, percent(some.count { it.second.picked in tones }, some.size), tone in tones) }
                 .filter { it.right || it.percent > 0 }.sortedWith(compareBy({ !it.right }, { -it.percent }))
         }

@@ -112,10 +112,10 @@ import SwiftData
     // MARK: Sound
 
     /// Someone asked for it, or the card speaks by itself.
-    func speak(_ card: Card, _ lang: Lang) {
+    @discardableResult func speak(_ card: Card, _ lang: Lang) -> Task<Bool, Never> {
         leaveRoad()
         if lang == .cantonese { heard = (card.key, source(card)) }
-        Task { await say(card, lang) }
+        return Task { await say(card, lang) }
     }
 
     /// Returns once it has been said, and whether there was anything to hear.

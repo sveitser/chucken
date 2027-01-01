@@ -5,6 +5,7 @@ import dev.canto.Card
 import dev.canto.Clip
 import dev.canto.Deck
 import dev.canto.Dictionary
+import dev.canto.Drill
 import dev.canto.Faded
 import dev.canto.Frequency
 import dev.canto.Interface
@@ -149,11 +150,12 @@ class Model private constructor(
         outcome.write?.let { keep(saved.with(it)) }
         if (outcome.hush) sound.stop()
         onChange()
-        outcome.say?.let { say(it.card, it.lang) }
+        val saying = outcome.say?.let { say(it.card, it.lang) }
         if (outcome.ask) startTones()
         outcome.wait?.let { millis ->
             toneEnd = scope.launch {
                 delay(millis)
+                saying?.join()
                 look { it.next(now()) }
             }
         }
@@ -222,9 +224,7 @@ class Model private constructor(
         act { it.stopTones() }
     }
 
-    private fun say(card: Card, lang: Lang) {
-        scope.launch { sound.say(card, lang, settings) }
-    }
+    private fun say(card: Card, lang: Lang) = scope.launch { sound.say(card, lang, settings) }
 
     /** Someone asked to hear it. */
     fun play(card: Card, lang: Lang) {
@@ -248,11 +248,11 @@ class Model private constructor(
     suspend fun words(card: Card): List<Word> = dictionary.await().words(card)
 
     /** Which way to practise the page about tones shows. Null until chosen there. */
-    var toneStatsOf: Boolean? = null
+    var toneStatsOf: Drill? = null
         private set
 
-    fun showToneStats(listening: Boolean) {
-        toneStatsOf = listening
+    fun showToneStats(drill: Drill) {
+        toneStatsOf = drill
         onChange()
     }
 
@@ -264,12 +264,12 @@ class Model private constructor(
         private fun today() = studyDay((Date.now() / 1000).toLong() - Date().getTimezoneOffset() * 60)
 
         suspend fun load(scope: CoroutineScope, onChange: () -> Unit, onSpeaking: (Lang?) -> Unit): Model = coroutineScope {
-            val (deck, clips, voices, frequency) = listOf("deck", "sources", "voices", "frequency")
+            val (deck, clips, voices, words, frequency) = listOf("deck", "sources", "voices", "words", "frequency")
                 .map { async { window.fetch("$it.txt").await().text().await().lineSequence() } }.map { it.await() }
             val shelf = Shelf.open()
             // Up to 1.18 it was in localStorage, where it stays as it was.
             val saved = shelf.get(SAVED) ?: localStorage.getItem(SAVED)
-            Model(scope, shelf, saved, Deck.parse(deck), Sounds(Clip.parse(clips), Snippet.parse(voices)), Frequency.parse(frequency.filter { it.isNotEmpty() }), onChange, onSpeaking)
+            Model(scope, shelf, saved, Deck.parse(deck), Sounds(Clip.parse(clips), Snippet.parse(voices, words)), Frequency.parse(frequency.filter { it.isNotEmpty() }), onChange, onSpeaking)
         }
     }
 }

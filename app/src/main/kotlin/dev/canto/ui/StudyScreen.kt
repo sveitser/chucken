@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.selection.toggleable
@@ -70,7 +72,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import dev.canto.Card
@@ -292,6 +297,9 @@ internal fun CardPanels(
     faded: Faded? = null,
     /** Nothing shows, as the question is what is heard. */
     onlyHeard: Boolean = false,
+    /** What does show of it then: how it is read without the tone, and that there is another [before] it. */
+    syllable: String? = null,
+    before: Boolean = false,
 ) {
     val answer = if (front == Lang.Cantonese) Lang.Mandarin else Lang.Cantonese
     // Starts settled, so undo and rotation show the answer at once.
@@ -311,7 +319,7 @@ internal fun CardPanels(
             mark = !onlyHeard,
         ) {
             if (revealed) Strip(card, front, text, fit.lead, marks, onLookUp, faded)
-            else if (onlyHeard || faded?.shows == Shows.Sound) Ear(speech.speaking == front)
+            else if (onlyHeard || faded?.shows == Shows.Sound) Ear(speech.speaking == front, syllable, before)
             else Face(card, front, text, fit.front, marks, null, told, faded)
         }
         val rest = fit.panels - lead - SEAM
@@ -374,13 +382,21 @@ private fun Stage(faded: Faded, modifier: Modifier) {
     }
 }
 
-/** In place of a card of which only the sound is left. */
+/** In place of a card of which only the sound is left, or that and a [syllable] without its tone. */
 @Composable
-private fun Ear(speaking: Boolean) {
+private fun Ear(speaking: Boolean, syllable: String?, before: Boolean) {
     val scheme = MaterialTheme.colorScheme
-    Box(Modifier.fillMaxSize().padding(bottom = 40.dp), Alignment.Center) {
-        Box(Modifier.size(176.dp).background(langColors(Lang.Cantonese).button.copy(alpha = if (speaking) 0.75f else 1f), CircleShape), Alignment.Center) {
-            Icon(Icons.Speak, if (speaking) strings.playing else null, Modifier.size(88.dp), tint = scheme.onTertiary)
+    @Composable fun Speaker(size: Dp) = Box(Modifier.size(size).background(langColors(Lang.Cantonese).button.copy(alpha = if (speaking) 0.75f else 1f), CircleShape), Alignment.Center) {
+        Icon(Icons.Speak, if (speaking) strings.playing else null, Modifier.size(size / 2), tint = scheme.onTertiary)
+    }
+    if (syllable == null) Box(Modifier.fillMaxSize().padding(bottom = 40.dp), Alignment.Center) { Speaker(176.dp) }
+    else BoxWithConstraints(Modifier.fillMaxSize(), Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                if (before) Box(Modifier.width(44.dp).fillMaxHeight().padding(vertical = 12.dp).background(LocalContentColor.current.copy(alpha = 0.2f), RoundedCornerShape(12.dp)))
+                Text(syllable, style = MaterialTheme.typography.displayLarge, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
+            Speaker((this@BoxWithConstraints.maxHeight * 0.4f).coerceIn(56.dp, 136.dp))
         }
     }
 }

@@ -1,5 +1,6 @@
 package dev.canto.web
 
+import dev.canto.Drill
 import dev.canto.Trend
 import dev.canto.Picked
 import org.w3c.dom.HTMLElement
@@ -9,17 +10,15 @@ val TONE_PAGES = List(6) { "stats-tone-${it + 1}" }
 
 private val Trend.percent get() = now?.let { "$it%" } ?: "–"
 
-/** How well each tone is told apart, in single sounds or in sentences. */
+/** How well each tone is told apart, in one of the ways to practise. */
 fun Model.toneStatsPage(): HTMLElement {
-    val listening = toneStatsOf ?: settings.listening
-    val hearing = stats().tones.of(listening)
+    val drill = toneStatsOf ?: settings.drill
+    val hearing = stats().tones.of(drill)
     val points = hearing.all.points
     val now = hearing.all.now
     return div(
         "screen", bar(node("h1", "", strings.tones), back = "stats"),
-        div("options", listOf(true, false).map { on ->
-            button(if (listening == on) "option on" else "option", "of-$on", if (on) strings.listening else strings.sentences, setUp = { setAttribute("aria-pressed", "${listening == on}") }) { showToneStats(on) }
-        }),
+        drills("of", drill, ::showToneStats),
         div(
             "panel canto", div("title", strings.right),
             if (now == null) div("", strings.tonesLater) else div("figure", span("display", "$now%"), " ", strings.ofLast(hearing.all.count)),
@@ -40,23 +39,23 @@ fun Model.toneStatsPage(): HTMLElement {
     )
 }
 
-/** One tone in both ways to practise, and what it is mistaken for. */
+/** One tone in all ways to practise, and what it is mistaken for. */
 fun Model.oneTonePage(tone: Int): HTMLElement {
     val stats = stats().tones
-    val both = listOf(Line(strings.listening, stats.sounds.tones[tone - 1], "sounds"), Line(strings.sentences, stats.sentences.tones[tone - 1], "sentences"))
-    val drawn = both.filter { it.trend.points.size > 1 }
-    val picked = listOf(true, false).map { it to stats.of(it).picked[tone - 1] }.filter { it.second.isNotEmpty() }
+    val all = Drill.entries.map { Line(strings.drill(it), stats.of(it).tones[tone - 1], "in-$it") }
+    val drawn = all.filter { it.trend.points.size > 1 }
+    val picked = Drill.entries.map { it to stats.of(it).picked[tone - 1] }.filter { it.second.isNotEmpty() }
     fun detail(trend: Trend) = trend.points.firstOrNull()?.takeIf { trend.points.size > 1 }?.let { (day, was) -> strings.percentOn(was, date(day)) }
         ?: if (trend.now != null) strings.ofLast(trend.count) else strings.tonesLater
     return div(
         "screen", bar(node("h1", "", strings.toneTitle(tone)), back = "stats-tones"),
-        div("tiles", both.map { div("tile", div("row", span("dot ${it.color}"), it.name), div("value", it.trend.percent), div("soft", detail(it.trend))) }),
+        div("tile", all.map { div("drill-row", span("dot ${it.color}"), span("grow", div("title", it.name), div("small soft", detail(it.trend))), span("value", it.trend.percent)) }),
         if (drawn.isEmpty()) null else div(
             "tile", div("soft", strings.rightOverTime), lines(drawn, labels = true),
             div("row spread small soft scaled", span("", date(drawn.minOf { it.trend.points.first().first })), span("", strings.today)),
         ),
-        picked.map { (listening, choices) -> div("tile", div("soft", strings.pickedFor(tone, listening)), choices.map(::choice)) },
-        if (picked.isEmpty()) div("tile", div("soft", strings.pickedFor(tone, settings.listening)), div("", strings.pickedLater)) else null,
+        picked.map { (drill, choices) -> div("tile", div("soft", strings.pickedFor(tone, drill)), choices.map(::choice)) },
+        if (picked.isEmpty()) div("tile", div("soft", strings.pickedFor(tone, settings.drill)), div("", strings.pickedLater)) else null,
     )
 }
 
@@ -65,6 +64,9 @@ private fun Model.choice(choice: Picked) = div(
     "picked", contours(choice.tones), span("", "${choice.tones.joinToString(" / ")} ${strings.toneName(choice.tones)}"),
     div("track", div(if (choice.right) "right" else "") { style.width = "${maxOf(2, choice.percent)}%" }), span("percent", "${choice.percent}%"),
 )
+
+/** How high a name is, in percent of the graph. */
+private const val NAME = 13
 
 private class Line(val name: String, val trend: Trend, val color: String)
 
@@ -86,11 +88,16 @@ private fun Model.lines(lines: List<Line>, labels: Boolean): HTMLElement {
         val plot = firstElementChild as HTMLElement
         if (labels) for (percent in listOf(0, 50, 100)) plot.insertBefore(div("scale small soft", "$percent%") { style.top = "${100 - percent}%" }, plot.firstChild)
         val byHeight = drawn.sortedByDescending { it.trend.now }
+        var free = 0
         for ((i, line) in byHeight.withIndex()) {
             val height = 100 - line.trend.now!!
             plot.appendChild(node("i", line.color) { style.top = "$height%" })
-            // The upper one above its line, the lower one below, so that they stay apart.
-            if (labels) plot.appendChild(span(if (i == 0 && height >= 15) "name above small" else "name small", line.name).also { it.style.top = "$height%" })
+            if (!labels) continue
+            // The upper one above its line, the others below and never on each other.
+            val above = i == 0 && height >= 15
+            val top = if (above) height else maxOf(height, free).coerceAtMost(92 - NAME * (byHeight.lastIndex - i))
+            if (!above) free = top + NAME
+            plot.appendChild(span(if (above) "name above small" else "name small", line.name).also { it.style.top = "$top%" })
         }
     }
 }

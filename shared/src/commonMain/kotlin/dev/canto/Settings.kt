@@ -4,6 +4,9 @@ import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 enum class CardFont { Sans, Serif, Kai }
+/** What to practise tones with: single sounds, telling apart words that only differ in their tone, or characters in a sentence. Only the last shows what is said. */
+enum class Drill { Sounds, Words, Sentences }
+
 enum class ThemeMode { System, Light, Dark }
 enum class ColorTheme { Neon, Phone, Catppuccin, RosePine, Gruvbox, Solarized }
 
@@ -21,8 +24,10 @@ data class Settings(
     val mixTones: Boolean = false,
     /** Takes tones 2 and 5 for one, and 3 and 6, when asking for them. */
     val fourTones: Boolean = false,
-    /** On the page with tones, asks for single syllables that are only heard, and not for characters in a sentence. */
-    val listening: Boolean = false,
+    /** For the page with tones. */
+    val drill: Drill = Drill.Sentences,
+    /** With [Drill.Words], plays the syllable before too, as next to another a pitch is clearer. */
+    val withBefore: Boolean = false,
     /** For how many seconds a tone shows as right or wrong, before the next one comes by itself. */
     val toneSeconds: Float = 1f,
     val yale: Boolean = false,

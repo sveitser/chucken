@@ -20,6 +20,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -55,6 +56,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.canto.CardFont
 import dev.canto.ColorTheme
 import dev.canto.Interface
@@ -378,15 +380,17 @@ internal fun <T> Options(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(Modifier.weight(1f).padding(vertical = if (detail == null) 0.dp else 8.dp)) {
+        // Without one, the buttons have all the room.
+        if (title.isNotEmpty()) Column(Modifier.weight(1f).padding(vertical = if (detail == null) 0.dp else 8.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+        Row(if (title.isEmpty()) Modifier.weight(1f) else Modifier, Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
             options.forEachIndexed { i, option ->
                 ToggleButton(
                     checked = selected(option),
                     onCheckedChange = { onSelect(option) },
+                    modifier = if (title.isEmpty()) Modifier.weight(1f) else Modifier,
                     shapes = when (i) {
                         0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
                         options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
@@ -396,8 +400,12 @@ internal fun <T> Options(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                         contentColor = MaterialTheme.colorScheme.onSurface,
                     ),
-                    contentPadding = PaddingValues(horizontal = 14.dp),
-                ) { Text(label(option), style = MaterialTheme.typography.labelLarge.merge(style(option)), maxLines = 1) }
+                    contentPadding = PaddingValues(horizontal = if (title.isEmpty()) 2.dp else 14.dp),
+                ) {
+                    val look = MaterialTheme.typography.labelLarge.merge(style(option))
+                    // All have the same width then, so a long one gets smaller if the phone's text is large.
+                    Text(label(option), style = look, maxLines = 1, autoSize = if (title.isEmpty()) TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = look.fontSize) else null)
+                }
             }
         }
     }

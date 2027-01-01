@@ -1,6 +1,7 @@
 package dev.canto.web
 
 import dev.canto.Card
+import dev.canto.Drill
 import dev.canto.Faded
 import dev.canto.Lang
 import dev.canto.Romanization
@@ -52,12 +53,13 @@ fun Model.studyPage(): HTMLElement {
 }
 
 /** The front of [card], and below it the answer once that shows. */
-fun Model.panels(card: Card, front: Lang, revealed: Boolean, onLookUp: ((Int) -> Unit)?, practice: TonePractice? = null, faded: Faded? = null, onlyHeard: Boolean = false, onPlay: (Lang) -> Unit): HTMLElement {
+fun Model.panels(card: Card, front: Lang, revealed: Boolean, onLookUp: ((Int) -> Unit)?, practice: TonePractice? = null, faded: Faded? = null, onlyHeard: Boolean = false, syllable: HTMLElement? = null, onPlay: (Lang) -> Unit): HTMLElement {
     fun panel(side: Lang, small: Boolean): HTMLElement {
         val speaks = settings.speaks(side) && sound.canSay(side, card, settings)
         val fades = faded.takeIf { side == Lang.Cantonese }
         val ear = onlyHeard || fades?.shows == Shows.Sound && !revealed
         val content = when {
+            ear && syllable != null -> div("sounding", syllable, span("ear", Icon.Speak(64)))
             ear -> span("ear", Icon.Speak(88))
             side == Lang.Cantonese -> cantonese(card, small, onLookUp.takeIf { revealed }, practice, faded, revealed)
             else -> meaning(card, small)
@@ -172,19 +174,25 @@ private fun HTMLElement.replaceChildren(vararg children: HTMLElement) {
 fun Model.tonesPage(): HTMLElement {
     val practice = tones
     val score = practice?.takeIf { it.total > 0 }?.let { span("soft", strings.toneScore(it.right, it.total)) }
-    val title = if (settings.listening) strings.tones else strings.tones(settings.topic)
-    val modes = div("row spread", span("grow", strings.toneAsks), div("options", listOf(true, false).map { on ->
-        button(if (settings.listening == on) "option on" else "option", "listening-$on", if (on) strings.listening else strings.sentences, setUp = { setAttribute("aria-pressed", "${settings.listening == on}") }) {
-            change { it.copy(listening = on) }
-        }
-    }))
+    val title = if (settings.drill != Drill.Sentences) strings.tones else strings.tones(settings.topic)
+    val modes = drills("drill", settings.drill) { drill -> change { it.copy(drill = drill) } }
+    val hear = if (settings.drill != Drill.Words) null else oneOf("before", listOf(false, true), settings.withBefore, { if (it) strings.withBefore else strings.alone }) { on -> change { it.copy(withBefore = on) } }
     val question = practice?.question?.takeIf { practice.picked != null }
     val flagged = question?.isFlagged(problems) == true
     // Always there, so that nothing moves.
     val back = button("round", "look-back", Icon.Previous(), label = strings.lookBack, setUp = { if (!canLookBack) setAttribute("disabled", "") }) { lookBack() }
     val flag = button(if (flagged) "round flagged" else "round", "flag", if (flagged) Icon.Flagged() else Icon.Flag(), label = if (flagged) strings.flaggedTone else strings.flagTone, setUp = { if (question == null) setAttribute("disabled", "") }) { question?.let { flag(it) } }
-    return div("screen", bar(node("h1", "grow", title), score, back, flag), modes, practice?.let { toneAsked(it) })
+    return div("screen", bar(node("h1", "grow", title), score, back, flag), modes, hear, practice?.let { toneAsked(it) })
 }
+
+/** What to practise tones with. */
+fun Model.drills(id: String, chosen: Drill, onChoose: (Drill) -> Unit) =
+    oneOf(id, Drill.entries, chosen, strings::drill, onChoose).also { it.setAttribute("aria-label", strings.toneAsks) }
+
+/** Buttons that have all the width, of which one is on. */
+private fun <T> oneOf(id: String, options: List<T>, chosen: T, label: (T) -> String, onChoose: (T) -> Unit) = div("options one-of", options.map { option ->
+    button(if (option == chosen) "option on" else "option", "$id-$option", label(option), setUp = { setAttribute("aria-pressed", "${option == chosen}") }) { onChoose(option) }
+}) { setAttribute("role", "group") }
 
 /** How the pitch of tones goes, each in its colour. */
 fun contours(tones: List<Int>) = span("contour") {
@@ -200,22 +208,24 @@ private fun Model.toneAsked(practice: TonePractice): List<HTMLElement> {
     val picked = practice.picked
     val listens = question.heard != null && picked == null
     val says = when {
-        listens -> strings.whichHeard
+        listens -> if (question.drill == Drill.Words) strings.whichWord else strings.whichHeard
         picked == null -> strings.whichTone(question.character)
-        !practice.knew -> strings.itsTone(question.option(question.tone, settings.yale), question.tone)
-        question.four -> strings.rightTone(question.option(question.tone, settings.yale), question.tone)
+        !practice.knew -> strings.itsTone(question.answer(settings.yale), question.tone)
+        question.four || question.heard != null -> strings.rightTone(question.answer(settings.yale), question.tone)
         else -> strings.right
     }
+    val syllable = if (question.drill == Drill.Words) div("display", if (settings.withBefore) span("before") else null, question.toneless(settings.yale)) else null
     return listOf(
-        panels(question.card, Lang.Cantonese, false, null, practice, onlyHeard = listens) { play(if (listens) question.sound else question.card, it) },
+        panels(question.card, Lang.Cantonese, false, null, practice, onlyHeard = listens, syllable = syllable) { play(if (listens) question.sound(settings) else question.card, it) },
         div("title says", says) { setAttribute("aria-live", "polite") },
-        div(if (question.four) "choices four" else "choices", question.choices.map { tones ->
+        div("choices of-${question.choices.size}", question.choices.map { tones ->
             val right = picked != null && question.tone in tones
             val wrong = picked in tones && !right
             val mark = if (right) Icon.Tick(22) else if (wrong) Icon.Cross(22) else null
             button(
                 "tone" + if (right) " tick" else if (wrong) " cross" else "", "tone-${tones[0]}",
-                contours(tones), span("tone-reading", question.options(tones, settings.yale)), span("small", strings.toneName(tones)), mark,
+                question.word(tones)?.let { span("sign t${it.tone}", it.character) { lang = "zh-HK" } } ?: contours(tones), span("tone-reading", question.options(tones, settings.yale)),
+                question.word(tones).let { if (it == null) span("small", strings.toneName(tones)) else if (settings.english) span("small", it.meaning) else null }, mark,
                 setUp = { if (picked != null) setAttribute("disabled", "") },
             ) { pickTone(tones[0]) }
         }),
@@ -223,7 +233,7 @@ private fun Model.toneAsked(practice: TonePractice): List<HTMLElement> {
         // The panel plays all that is said.
         if (!practice.back) null else div(
             "row look",
-            if (question.heard == null) null else button("wide", "alone", Icon.Speak(), strings.onlySyllable) { play(question.sound, Lang.Cantonese) },
+            if (question.heard == null) null else button("wide", "alone", Icon.Speak(), strings.onlySyllable) { play(question.heard!!.sound, Lang.Cantonese) },
             button("wide primary", "look-on", strings.lookOn) { lookOn() },
         ),
     )

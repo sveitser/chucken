@@ -107,7 +107,7 @@ class Recordings(
             "https://huggingface.co/datasets/Scicom-intl/YouTube-Cantonese-Emilia/resolve/085f1b282aa046b904851bf02c7c95d0e7a8d6d2/"
 
         fun open(context: Context, scope: CoroutineScope) =
-            Recordings(File(context.filesDir, "recordings"), Sounds(context.lines(Clip.ASSET, Clip::parse), context.lines(Snippet.ASSET, Snippet::parse)), scope)
+            Recordings(File(context.filesDir, "recordings"), Sounds(context.lines(Clip.ASSET, Clip::parse), context.lines(Snippet.ASSET) { lines -> context.lines(ToneWord.ASSET) { Snippet.parse(lines, it) } }), scope)
 
         private fun <T> Context.lines(asset: String, parse: (Sequence<String>) -> T) = assets.open(asset).bufferedReader().useLines(parse)
 

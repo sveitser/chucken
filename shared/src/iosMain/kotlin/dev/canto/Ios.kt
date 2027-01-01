@@ -14,7 +14,7 @@ fun parseDeck(text: String): List<Card> = Deck.parse(text.lineSequence())
 
 fun parseClips(text: String): List<Clip> = Clip.parse(text.lineSequence())
 
-fun parseSnippets(text: String): List<Snippet> = Snippet.parse(text.lineSequence())
+fun parseSnippets(text: String, words: String): List<Snippet> = Snippet.parse(text.lineSequence(), words.lineSequence())
 
 fun parseFrequency(text: String): Frequency = Frequency.parse(text.lineSequence().filter { it.isNotEmpty() })
 

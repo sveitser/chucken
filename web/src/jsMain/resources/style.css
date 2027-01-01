@@ -84,6 +84,15 @@ footer { text-align: center; font-size: .9rem; color: var(--soft) }
 .stage { position: absolute; inset: auto 4rem 1.1rem 1.5rem; display: flex; align-items: center; gap: .75rem; font-size: .95rem; font-weight: 500 }
 .left { width: 4.5rem; height: .6rem; box-sizing: border-box; border: 2px solid; border-radius: 1rem; overflow: hidden }
 .left div { height: 100%; background: currentColor }
+.sounding { display: grid; justify-items: center; gap: .75rem; align-self: center }
+.sounding > .display { display: flex; align-items: center; gap: .75rem; font-weight: 600 }
+.sounding .before { width: 2.6rem; height: 2.6rem; border-radius: .75rem; background: currentColor; opacity: .2 }
+.sounding > .ear { width: clamp(3.5rem, 16dvh, 7.5rem); height: clamp(3.5rem, 16dvh, 7.5rem) }
+@media (max-height: 40rem) {
+  .sounding > .display { font-size: 2rem }
+  .cards .panel:has(.sounding) { padding-block: .75rem }
+  .choices > .tone:has(.sign) { min-height: 5rem }
+}
 .ear { align-self: center; display: grid; place-items: center; width: 11rem; height: 11rem; border-radius: 50%; background: var(--canto); color: var(--on-accent) }
 .speaking .ear .icon { animation: speak 1s infinite alternate }
 @media (prefers-reduced-motion: reduce) { .speaking .ear .icon { animation: none } }
@@ -143,9 +152,10 @@ dialog::backdrop { background: #0006 }
 .name.above { margin-top: 0; transform: translateY(calc(-100% - .5rem)) }
 .scaled { padding-inline-start: 2.75rem }
 .dot { width: .65rem; height: .65rem; border-radius: 50%; background: currentColor }
-.sounds { color: var(--canto) }
-.sentences { color: color-mix(in srgb, var(--mando) 70%, var(--raised)) }
-.dark .sentences { color: color-mix(in srgb, var(--mando) 50%, var(--raised)) }
+.in-Sounds { color: var(--canto) }
+.in-Words { color: var(--ink) }
+.in-Sentences { color: color-mix(in srgb, var(--mando) 70%, var(--raised)) }
+.dark .in-Sentences { color: color-mix(in srgb, var(--mando) 50%, var(--raised)) }
 .picked { display: grid; grid-template-columns: 40px 1fr 1fr 3.25rem; align-items: center; gap: .6rem; min-height: 2.5rem }
 .track > div { height: 1rem; background: var(--soft); border-radius: 0 .25rem .25rem 0 }
 .track > .right { background: var(--mando) }
@@ -173,7 +183,17 @@ dialog::backdrop { background: #0006 }
 .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem }
 .look > .wide { flex: 1; justify-content: center }
 .flagged { color: var(--canto) }
-.choices.four { grid-template-columns: repeat(2, 1fr) }
+.choices.of-2, .choices.of-4 { grid-template-columns: repeat(2, 1fr) }
+.choices.of-5 { grid-template-columns: repeat(6, 1fr) }
+.of-5 > .tone { grid-column: span 2 }
+.of-5 > .tone:nth-child(n+4) { grid-column: span 3 }
+.sign { font-size: 2.1rem; font-weight: 700; line-height: 1.15 }
+.tone.tick .sign, .tone.cross .sign { color: inherit }
+.sign ~ .tone-reading { font-size: 1.05rem }
+.sign ~ .small { text-align: center; line-height: 1.2 }
+.one-of { flex-wrap: nowrap }
+.one-of > .option { flex: 1; padding-inline: .25rem; min-height: 2.5rem; text-align: center; justify-content: center }
+.drill-row { display: flex; align-items: center; gap: .75rem; min-height: 3.5rem }
 .tone { position: relative; min-height: 5.75rem; border-radius: 1.5rem; background: var(--highest); display: flex; flex-direction: column; align-items: center; justify-content: center }
 .tone:disabled { opacity: .4 }
 .tone.tick, .tone.cross { opacity: 1 }

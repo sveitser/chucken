@@ -2,13 +2,15 @@
 
 A stretch of consecutive clips is from one video. Of its syllables this takes those that
 1. two recognisers agree on: the dataset's transcript and the one in cut.py,
-2. can be cut out cleanly, with a moment of silence before and after: a consonant like k or s closes the mouth, an m or l goes on humming,
-3. have the pitch that their tone should have, compared with the others of the same voice.
-Together they are few, a handful in a minute of speech. What is found in each stretch, which takes minutes, is kept in <clips>/voices/.
+2. can be cut out cleanly: where the sound changes from one word to the next, so that a recogniser then hears that syllable and nothing else,
+3. have a pitch that their tone may have, compared with the others of the same voice. Most fit it best, some are less typical, as in real life.
+What is found in each stretch, which takes minutes, is kept in <clips>/syllables/.
+
+What is in voices.tsv already stays if it passes 2, and is cut again if not.
 
 <models> holds model.int8.onnx and tokens.txt as for cut.py, and speaker.onnx, which is 3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced
 of sherpa-onnx. Needs numpy, sherpa-onnx, ToJyutping, opencc, pyarrow, praat-parselmouth, scikit-learn, torch, torchaudio, requests and ffmpeg."""
-import collections, concurrent.futures, difflib, json, os, re, subprocess, sys
+import collections, concurrent.futures, difflib, json, os, random, re, subprocess, sys
 
 import numpy as np
 import opencc
@@ -22,17 +24,21 @@ import find, level, mp3
 VOICES = {
     1: [(948122, 948181), (569156, 569215), (1282886, 1282945), (1119734, 1119793), (703112, 703171), (1310772, 1310831), (1150203, 1150264)],
     2: [(216180, 216255), (14035, 14097), (61434, 61499), (419751, 419821), (374863, 374923)],
-    3: [(1144983, 1145045), (955053, 955113), (573738, 573798), (846088, 846150), (817386, 817449)],
-    4: [(1079880, 1079995)],
+    3: [(1144983, 1145045), (955053, 955113), (661317, 661381)],
+    4: [(580304, 580375), (561702, 561766), (693300, 693379)],
 }
-MOST = 24  # syllables of a voice for each of the four tones
-LEAST = 10  # or the voice is left out, as one of the four would hardly ever be right
+MOST = 24  # syllables of a voice for each of the four tones that sound different
+TRIES = 250  # for one tone, most of which cannot be cut out cleanly
 SAME = 3  # times that a voice says the same syllable
+# Sound bad to somebody who listened.
+BAD = {"419790_0-19", "374879_0-21", "14051_2-21"}
 OUT = os.path.join(find.HERE, "../../app/src/main/assets/voices.tsv")
 # Of the tones that sound alike: high, rising, level, falling. As in Tones.kt.
 GROUP = {1: 0, 2: 1, 5: 1, 3: 2, 6: 2, 4: 3}
+# What the pitch is compared with. 5 is not 2: it rises only a little, from as low as 6.
+SHAPE = {1: 0, 2: 1, 3: 2, 6: 2, 4: 3, 5: 4}
+CLEAR, LESS, OTHER = range(3)
 HARD = re.compile("gw|kw|[ptkbdgczsfh]")
-ONSET = re.compile("(gw|kw|ng|[bpmfdtnlgkhzcsjw])?")
 HAN = re.compile("[\u3400-\u9fff]")
 SPELLING = str.maketrans("系繫渠吾慨哂曬喀架", "係係佢唔嘅晒晒㗎㗎")
 # Nobody wants to hear these again and again.
@@ -47,6 +53,16 @@ def spelled(text):
     return to_hk.convert(text).translate(SPELLING)
 
 
+def fold(reading):
+    """Without the tone. n and l are the same to most, as are ng and nothing."""
+    return re.sub("^n(?=[aeiou])", "l", re.sub("^ng", "", reading.rstrip("123456"))) or "ng"
+
+
+def key(s):
+    """The id of a syllable, as in voices.tsv."""
+    return f"{s['clip'].rsplit('/', 1)[1][:-4].lstrip('0')}-{s['i']}"
+
+
 def readings(text):
     return [(r or "").split(" ")[0] for _, r in ToJyutping.get_jyutping_list(text)]
 
@@ -56,24 +72,51 @@ def sound_of(path):
     return np.frombuffer(subprocess.run(command, capture_output=True, check=True).stdout, np.float32)
 
 
-class Models:
+class Ear:
+    def __init__(self, folder, threads=1):
+        import sherpa_onnx
+
+        self.listener = sherpa_onnx.OfflineRecognizer.from_sense_voice(
+            model=f"{folder}/model.int8.onnx", tokens=f"{folder}/tokens.txt", language="yue", num_threads=threads)
+
+    def tokens(self, sound, quiet):
+        """What is said and when."""
+        silence = np.zeros(int(HERTZ * quiet), np.float32)
+        s = self.listener.create_stream()
+        s.accept_waveform(HERTZ, np.concatenate([silence, sound, silence]))
+        self.listener.decode_stream(s)
+        return [(spelled(t), at - quiet) for t, at in zip(s.result.tokens, s.result.timestamps)]
+
+    def only(self, sound, reading):
+        """Whether it is this syllable and nothing else."""
+        text = "".join(t for t, _ in self.tokens(sound, 1 / 3))
+        return [fold(r) for r in readings("".join(HAN.findall(text)))] == [fold(reading)]
+
+    def clean(self, data, reading):
+        """The same for an MP3, which may not end in the hiss of the next word either."""
+        x = level.decode(data)
+        n = mp3.HERTZ // 100
+        power = np.abs(np.fft.rfft(x[: len(x) // n * n].reshape(-1, n) * np.hanning(n), axis=1)) ** 2
+        total = power.sum(1) + 1e-12
+        db = 10 * np.log10(total)
+        on = np.flatnonzero(db > db.max() - 25)
+        hiss = np.where(db > db.max() - 20, power[:, 30:].sum(1) / total, 0)[on[0] : on[-1] + 1][-5:].max()
+        return hiss < 0.08 and self.only(np.interp(np.arange(0, len(x), mp3.HERTZ / HERTZ), np.arange(len(x)), x).astype(np.float32), reading)
+
+
+class Models(Ear):
     def __init__(self, folder):
         import sherpa_onnx, torch, torchaudio
 
+        super().__init__(folder, os.cpu_count())
         self.torch, self.torchaudio = torch, torchaudio
-        self.listener = sherpa_onnx.OfflineRecognizer.from_sense_voice(
-            model=f"{folder}/model.int8.onnx", tokens=f"{folder}/tokens.txt", language="yue", num_threads=os.cpu_count())
         self.speaker = sherpa_onnx.SpeakerEmbeddingExtractor(sherpa_onnx.SpeakerEmbeddingExtractorConfig(model=f"{folder}/speaker.onnx", num_threads=os.cpu_count()))
         self.aligner = torchaudio.pipelines.MMS_FA.get_model(with_star=False).eval()
         self.letters = torchaudio.pipelines.MMS_FA.get_dict(star=None)
 
     def hear(self, sound):
         """What is said and about when: (text, reading or None, seconds, letters)."""
-        quiet = np.zeros(HERTZ // 4, np.float32)
-        s = self.listener.create_stream()
-        s.accept_waveform(HERTZ, np.concatenate([quiet, sound, quiet]))
-        self.listener.decode_stream(s)
-        tokens = [(spelled(t), at - 0.25) for t, at in zip(s.result.tokens, s.result.timestamps)]
+        tokens = self.tokens(sound, 0.25)
         reading = iter(readings("".join(t for t, _ in tokens if HAN.search(t))))
         out = []
         for text, at in tokens:
@@ -93,7 +136,7 @@ class Models:
         return v / np.linalg.norm(v)
 
     def align(self, sound, words):
-        """Where each word is exactly: start, vowel, end in seconds, and how sure. None if they do not fit in."""
+        """Where each word is: start, end in seconds, and how sure. None if they do not fit in."""
         # With half the digits it is twice as fast on some processors, and hears the same.
         with self.torch.inference_mode(), self.torch.autocast("cpu", self.torch.bfloat16):
             scores = self.aligner(self.torch.from_numpy(sound.copy())[None])[0].float()
@@ -107,8 +150,7 @@ class Models:
         for w in words:
             mine = spans[at : at + len(w[3])]
             at += len(w[3])
-            onset = len(ONSET.match(w[3]).group()) if w[1] else 0
-            out.append((mine[0].start * step, mine[min(onset, len(mine) - 1)].start * step, mine[-1].end * step, float(np.mean([m.score for m in mine]))))
+            out.append((mine[0].start * step, mine[-1].end * step, float(np.mean([m.score for m in mine]))))
         return out
 
 
@@ -120,13 +162,36 @@ def loudness(sound, hertz):
     return np.convolve(np.pad(db, 1, "edge"), np.ones(3) / 3, "valid")
 
 
+def changes(sound):
+    """How much the sound differs between the 30 ms before and after each moment, every 5 ms, in 40 bands that are spaced as we hear them."""
+    n, hop = 400, 80
+    windows = np.lib.stride_tricks.sliding_window_view(np.pad(sound, n // 2), n)[::hop] * np.hanning(n)
+    mel = lambda f: 2595 * np.log10(1 + f / 700)
+    at, edge = mel(np.fft.rfftfreq(512, 1 / HERTZ)), np.linspace(mel(80), mel(7000), 42)
+    low, middle, high = edge[:-2, None], edge[1:-1, None], edge[2:, None]
+    bank = np.maximum(0, np.minimum((at - low) / (middle - low), (high - at) / (high - middle)))
+    db = 10 * np.log10(np.abs(np.fft.rfft(windows, 512)) ** 2 @ bank.T + 1e-7)
+    total = np.cumsum(np.vstack([np.zeros(40), db]), 0)
+    out = np.zeros(len(db))
+    for t in range(6, len(db) - 6):
+        out[t] = np.sqrt((((2 * total[t] - total[t - 6] - total[t + 6]) / 6) ** 2).mean())
+    return out
+
+
+def border(changes, at):
+    """The moment of the greatest change near at, in seconds, and how great it is compared with the usual."""
+    a, b = max(0, int((at - 0.06) * 200)), min(len(changes), int((at + 0.06) * 200) + 1)
+    if b - a < 5:
+        return at, 0
+    i = a + int(np.argmax(changes[a:b]))
+    return i / 200, float(changes[i] / (np.median(changes[changes > 0]) + 1e-9))
+
+
 def candidates(models, clip, path, said):
-    """The syllables of a clip that may be cut out, and all that both recognisers agree on."""
+    """The syllables of a clip, each cut from one change of the sound to the next, and all that both recognisers agree on."""
     sound = sound_of(path)
     words = models.hear(sound)
     han = [i for i, w in enumerate(words) if w[1]]
-    # n and l are the same to most, as are ng and nothing.
-    fold = lambda r: re.sub("^n(?=[aeiou])", "l", re.sub("^ng", "", r.rstrip("123456"))) or "ng"
     other = readings("".join(HAN.findall(spelled(said))))
     agreed = {}
     for m in difflib.SequenceMatcher(None, [fold(words[i][1]) for i in han], [fold(r) for r in other], autojunk=False).get_matching_blocks():
@@ -134,47 +199,29 @@ def candidates(models, clip, path, said):
             i = han[m.a + j]
             if m.size > 1 and words[i][1] == other[m.b + j]:
                 agreed[i] = dict(i=i, text=words[i][0], reading=words[i][1], at=words[i][2], gap=words[i][2] - (words[i - 1][2] if i else -1))
-
-    def clean(i):
-        # A syllable that stops short has no room for its tone.
-        after = words[i + 1] if i + 1 < len(words) else None
-        return HARD.match(words[i][1]) and words[i][1][-2] not in "ptk" and (after is None or HARD.match(after[3]) or after[2] - words[i][2] > 0.5)
-
     # Needs what is around a syllable too, to be sure.
     spans = models.align(sound, words) if agreed else None
     if spans is None:
         return None
-    db = loudness(sound, HERTZ)
-    # The quietest moment before the vowel of each word.
-    cuts = []
-    for k, (_, vowel, _, _) in enumerate(spans):
-        low = max(spans[k - 1][2] - 0.02 if k else 0, vowel - 0.25, 0)
-        a = min(int(low * 100), len(db) - 1)
-        b = max(a + 1, min(int(max(vowel, low + 0.03) * 100), len(db) - 1))
-        cuts.append((a + int(np.argmin(db[a:b]))) / 100)
-    cuts.append(len(db) / 100)
+    change = changes(sound)
     pitch = parselmouth.Sound(sound.astype(float), HERTZ).to_pitch_ac(time_step=0.01, pitch_floor=60, pitch_ceiling=450)
-
     found = []
-    for i in filter(clean, agreed):
-        first, last = cuts[i], cuts[i + 1]
-        loudest = db[int(first * 100) : max(int(last * 100), int(first * 100) + 1)].max()
-        # Until it falls silent, if that is before the next one.
-        silent = np.flatnonzero(db[int(spans[i][2] * 100) : int(last * 100)] < loudest - 28)
-        pause = len(silent) > 6
-        if pause:
-            last = int(spans[i][2] * 100 + silent[0]) / 100
-        dips = [db[int(first * 100)] - loudest, db[min(int(last * 100), len(db) - 1)] - loudest]
-        after = "" if pause or i + 1 == len(words) else words[i + 1][3]
-        if not 0.16 <= last - first <= 0.55 or max(dips) > -14 or spans[i][3] < 0.5 or after and not HARD.match(after):
+    for i, a in agreed.items():
+        start, end, sure = spans[i]
+        # A syllable that stops short has no room for its tone.
+        if a["reading"][-2] in "ptk" or sure < 0.5:
+            continue
+        first, one = border(change, start)
+        last, two = border(change, min(spans[i + 1][0], end + 0.15) if i + 1 < len(words) else end)
+        if not 0.12 <= last - first <= 0.55:
             continue
         inside = (pitch.xs() >= first) & (pitch.xs() < last)
-        found.append(dict(agreed[i], clip=clip, first=float(first), last=float(last), pitch=pitch.selected_array["frequency"][inside].tolist()))
+        found.append(dict(a, clip=clip, first=float(first), last=float(last), change=[one, two], sure=sure, pitch=pitch.selected_array["frequency"][inside].tolist()))
     return dict(clip=clip, voice=models.voice(sound).tolist(), found=found, agreed=list(agreed.values()))
 
 
 def stretch(clips, folder, first, last, models=[]):
-    kept = f"{clips}/voices/{first}.json"
+    kept = f"{clips}/syllables/{first}.json"
     if not os.path.exists(kept):
         if not models:
             models.append(Models(folder))
@@ -208,40 +255,50 @@ def contour(pitch, middle):
     return [float(np.median(notes[max(0, i - 1) : i + 2])) for i in at]
 
 
-def in_tune(stretches):
-    """The syllables of one voice that have the pitch of their tone, the clearest first."""
+def told(clips, folder, voice):
+    """All that the voice says in its stretches, without other people, and the middle of its pitch, which differs a little between recordings."""
+    from sklearn.cluster import AgglomerativeClustering
+
+    # Some videos are in the dataset twice.
+    stretches, seen = [], set()
+    for p in VOICES[voice]:
+        text = lambda c: "".join(a["text"] for a in c["agreed"])
+        new = [c for c in stretch(clips, folder, *p) if text(c) not in seen or len(text(c)) < 5]
+        seen.update(map(text, new))
+        stretches.append(new)
+    every = np.array([c["voice"] for s in stretches for c in s])
+    # Whoever talks most.
+    group = AgglomerativeClustering(None, metric="cosine", linkage="average", distance_threshold=0.45).fit_predict(every)
+    center = every[group == np.bincount(group).argmax()].mean(0)
+    for _ in range(4):
+        center /= np.linalg.norm(center)
+        center = every[every @ center > 0.6].mean(0)
+    center /= np.linalg.norm(center)
+    out = []
+    for s in stretches:
+        mine = [c for c in s if np.array(c["voice"]) @ center > 0.6]
+        out.append((mine, float(np.median([p for c in mine for f in c["found"] for p in f["pitch"] if p > 0] or [1]))))
+    return out
+
+
+def judged(recordings):
+    """The syllables of one voice, and by their pitch alone which tone each is like, and whether it is clear, less typical or like another tone."""
     from sklearn.ensemble import RandomForestClassifier
     from sklearn.model_selection import GroupKFold, cross_val_predict
 
-    voices = np.array([c["voice"] for s in stretches for c in s])
-    center = np.median(voices, 0)
-    for _ in range(4):
-        center /= np.linalg.norm(center)
-        center = voices[voices @ center > 0.6].mean(0)
-    center /= np.linalg.norm(center)
     rows, shapes = [], []
-    for s in stretches:
-        mine = [c for c in s if np.array(c["voice"]) @ center > 0.6]
-        # Recordings differ a little, so each has its own middle.
-        middle = np.median([p for c in mine for f in c["found"] for p in f["pitch"] if p > 0] or [1])
+    for mine, middle in recordings:
         for f in (f for c in mine for f in c["found"]):
-            if shape := contour(f["pitch"], middle):
-                rows.append(f)
+            # A soft start, like m or l, may be unclear.
+            if (f["change"][0] >= 1.8 or HARD.match(f["reading"])) and (shape := contour(f["pitch"], middle)):
+                rows.append(dict(f, middle=middle))
                 shapes.append([*shape, shape[4] - shape[0], sum(p > 0 for p in f["pitch"]) / 20])
-    x, tone = np.array(shapes), np.array([GROUP[int(r["reading"][-1])] for r in rows])
+    tone = np.array([SHAPE[int(r["reading"][-1])] for r in rows])
     # What the others say about each, never having seen its clip.
     forest = RandomForestClassifier(400, min_samples_leaf=3, class_weight="balanced_subsample", n_jobs=os.cpu_count(), random_state=1)
-    sure = cross_val_predict(forest, x, tone, groups=[r["clip"] for r in rows], cv=GroupKFold(8), method="predict_proba")
-    height, rise = x[:, 1:4].mean(1), x[:, 4] - x[:, :4].min(1)
-    high, low = (np.median(height[tone == t]) for t in (0, 3))
-    looks = np.select(
-        [tone == 0, tone == 1, tone == 2],
-        [height > high - 1.8, rise > 1.5, (np.abs(x[:, 3] - x[:, 1]) < 2) & (height < high - 1.2) & (height > low + 0.8)],
-        height < low + 1.5)
-    own = sure[np.arange(len(tone)), tone]
-    good = np.flatnonzero((sure.argmax(1) == tone) & (own > 0.45) & (looks > 0))
-    print(f"  {len(rows)} clean, {len(good)} in tune", np.bincount(tone[good], minlength=4))
-    return [dict(rows[i], tone=int(tone[i])) for i in good[np.argsort(-own[good], kind="stable")]]
+    sure = cross_val_predict(forest, np.array(shapes), tone, groups=[r["clip"] for r in rows], cv=GroupKFold(8), method="predict_proba")
+    own, like = sure[np.arange(len(tone)), tone], sure.argmax(1)
+    return [dict(r, like=int(l), kind=CLEAR if l == t else LESS if o > 0.15 else OTHER) for r, t, o, l in zip(rows, tone, own, like)]
 
 
 def phrase(agreed, k):
@@ -324,44 +381,90 @@ def cut(clips, agreed, s):
     return dict(s, phrase=text, readings=" ".join(w["reading"] for w in words), at=k - a, cut=(f - first, t - first, more), frames=(first, last, steps))
 
 
+def sounds(clips, clip, start, end, more, first, last, steps):
+    """What the app plays: only the syllable, and the phrase."""
+    with open(f"{clips}/{clip.rsplit('/', 1)[1]}", "rb") as f:
+        frames = mp3.frames(f.read())[first:last]
+    return alone(frames, start, end, steps + more), b"".join(mp3.louder(f, steps) for f in frames)
+
+
+def well_cut(clips, ear, agreed, s):
+    """As cut, if only the syllable is heard then. None if not, as for most."""
+    sound = sound_of(f"{clips}/{s['clip'].rsplit('/', 1)[1]}")
+    # Cutting takes longer, so this goes first.
+    if not ear.only(sound[int(s["first"] * HERTZ) : int(s["last"] * HERTZ)], s["reading"]):
+        return None
+    c = cut(clips, agreed[s["clip"]], s)
+    return c and ear.clean(sounds(clips, s["clip"], *c["cut"], *c["frames"])[0], s["reading"]) and c or None
+
+
+def present():
+    """The rows of voices.tsv."""
+    with open(OUT) as f:
+        return [line.rstrip("\n").split("\t") for line in f]
+
+
+def choose(clips, folder, voice):
+    recordings, ear = told(clips, folder, voice), Ear(folder)
+    agreed = {c["clip"]: c["agreed"] for mine, _ in recordings for c in mine}
+    rows = {key(r): r for r in judged(recordings)}
+    clip_of = {c.rsplit("/", 1)[1][:-4].lstrip("0"): c for c in agreed}
+    out, n, said, done = [], collections.Counter(), collections.Counter(), collections.Counter()
+
+    def add(row, reading):
+        out.append(row)
+        said[reading] += 1
+        n[int(reading[-1])] += 1
+
+    old = [r for r in present() if int(r[1]) == voice]
+    for r in old:
+        reading, clip = r[3].split(" ")[int(r[4])], clip_of.get(r[0].rsplit("-", 1)[0])
+        if r[0] in BAD or not clip:
+            done["bad"] += 1
+        elif ear.clean(sounds(clips, clip, *map(int, r[5:8] + r[11:14]))[0], reading):
+            done["as it was"] += 1
+            add(r, reading)
+        elif r[0] in rows and rows[r[0]]["kind"] != OTHER and (c := well_cut(clips, ear, agreed, rows[r[0]])):
+            done["cut again"] += 1
+            add(c, reading)
+        else:
+            done["left out"] += 1
+    rest = [r for k, r in rows.items() if k not in BAD | {r[0] for r in old}]
+    random.Random(1).shuffle(rest)
+    for tone in range(1, 7):
+        most = MOST // sum(GROUP[t] == GROUP[tone] for t in GROUP)
+        for kind, enough in (CLEAR, most * 2 // 3), (LESS, most):
+            for s in [r for r in rest if int(r["reading"][-1]) == tone and r["kind"] == kind][:TRIES]:
+                if n[tone] >= enough:
+                    break
+                if said[s["reading"]] < SAME and (c := well_cut(clips, ear, agreed, s)):
+                    done["new"] += 1
+                    add(c, s["reading"])
+    return out, f"voice {voice}: {dict(done)}, of tones 1 to 6: {[n[t] for t in range(1, 7)]}"
+
+
 def main():
     clips, folder = sys.argv[1:]
-    chosen = []
-    for voice, parts in VOICES.items():
-        # Some videos are in the dataset twice.
-        stretches, seen = [], set()
-        for p in parts:
-            new = [c for c in stretch(clips, folder, *p) if (text := "".join(a["text"] for a in c["agreed"])) not in seen or len(text) < 5]
-            seen.update("".join(a["text"] for a in c["agreed"]) for c in new)
-            stretches.append(new)
-        agreed = {c["clip"]: c["agreed"] for s in stretches for c in s}
-        print("voice", voice)
-        good, its, counts = in_tune(stretches), [], []
-        for tone in range(4):
-            mine, taken, said = [s for s in good if s["tone"] == tone], 0, collections.Counter()
-            with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as e:
-                # A few at a time, as cutting takes a while and most are not needed.
-                while mine and taken < MOST:
-                    some, mine = mine[:8], mine[8:]
-                    for s in e.map(lambda s: cut(clips, agreed[s["clip"]], s), some):
-                        if s and taken < MOST and said[s["reading"]] < SAME:
-                            taken += 1
-                            said[s["reading"]] += 1
-                            its.append((voice, s))
-            counts.append(taken)
-        print("  chosen", counts, "" if min(counts) >= LEAST else "too few, left out")
-        if min(counts) >= LEAST:
-            chosen += its
+    for p in sum(VOICES.values(), []):
+        stretch(clips, folder, *p)
+    with concurrent.futures.ProcessPoolExecutor(os.cpu_count()) as e:
+        chosen = []
+        for voice, (its, about) in zip(VOICES, e.map(choose, *zip(*((clips, folder, v) for v in VOICES)))):
+            print(about)
+            chosen += [(voice, s) for s in its]
 
     def row(chosen):
         voice, s = chosen
+        if isinstance(s, list):
+            return s
         name, path, offset, size, method = find.locate(clips, [s["clip"]])[0]
         assert method == 8
-        id = f"{name.rsplit('/', 1)[1][:-4].lstrip('0')}-{s['i']}"
-        return [id, voice, s["phrase"], s["readings"], s["at"], *s["cut"], path, find.data_start(path, offset), size, *s["frames"]]
+        return [key(s), voice, s["phrase"], s["readings"], s["at"], *s["cut"], path, find.data_start(path, offset), size, *s["frames"]]
 
-    with concurrent.futures.ThreadPoolExecutor(8) as e, open(OUT, "w") as f:
-        for r in e.map(row, chosen):
+    with concurrent.futures.ThreadPoolExecutor(8) as e:
+        rows = list(e.map(row, chosen))
+    with open(OUT, "w") as f:
+        for r in rows:
             f.write("\t".join(map(str, r)) + "\n")
 
 

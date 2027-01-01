@@ -20,8 +20,21 @@ Pick new cards from there, or look for a topic:
    peak. The apps do this when they play a clip, so nobody has to fetch it again. Always run it after `build.py`, which leaves it out.
 
 `voices.py clips models` makes `voices.tsv`, the single syllables for tone beginners. They are from the same videos, but each voice from
-a few long stretches of one person talking. Few syllables pass, as they have to be cut out cleanly and to have the pitch of their tone. How
-the app cuts them is in `Snippet.kt`. Progress goes by their ids, so a new run should keep what it can. Listen to some of each voice.
+a few long stretches of one person talking. They are cut where the sound changes from one word to the next, and about one in five then sounds like
+that syllable and nothing else. How the app cuts them is in `Snippet.kt`. Progress goes by their ids, so a new run keeps what it can. Listen to some of each voice.
+
+`tonemap.py clips models out` makes a page that draws the pitch of them all, and of some that the app does not have, and plays them.
+
+## What the pitch tells
+
+Measured on 28 to 128 minutes of each of four voices, where the tone comes from the word and not from the pitch:
+
+- One syllable, even of a voice that you know, often does not tell its tone. By pitch alone a program finds 46 to 51% of five tones (3 and 6 taken
+  for one), 20% being chance.
+- Its neighbours do. Of two words with different tones, the one that should be higher is higher in 83 to 94% if they are next to each other,
+  and in 77 to 78% if they are from different moments, 50% being chance. High and low (1 and 4) are about 97%, the hardest is 3 and 6 with about 80%.
+- Tone 4 is the lowest. It does not always fall.
+- Tone 5 starts as low as 6 and rises only a little, in one voice hardly at all. Few are clear alone.
 
 No audio goes into this repository. The app fetches the original clips and cuts them itself, between MP3 frames and without decoding,
 the way `mp3.py` does here. The dataset's version is pinned in `find.py` and `Recordings.kt`; change both together.

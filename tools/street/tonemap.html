@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cantonese tone map</title>
+<meta name="claude:search" content="Scatter chart of recorded Cantonese syllables from four speakers, clear examples of each tone and less typical ones. Across is how much the pitch rises or falls, up is how high it is. Each mark is the tone number in the colour of its speaker. Below, a line chart shows the pitch of each syllable over time in the colour of its tone, with another line style for each speaker, then the same lines in six panels, one for each tone. Tap one to hear the syllable or the phrase around it.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fdfaff,#131118);--ink:light-dark(#1c1a21,#ebe5f1);--soft:light-dark(#544f5e,#c5becf);--line:light-dark(#e3dcea,#35313e);--axis:light-dark(#a9a1b5,#6a6476);--up:light-dark(#f2edf7,#201d27);--s1:light-dark(#2468cf,#338ced);--s2:light-dark(#c94a06,#e76624);--s3:light-dark(#009a80,#00a888);--s4:light-dark(#3d3350,#e6dff0);--t1:light-dark(#008091,#4fe0f0);--t2:light-dark(#5a8000,#bdee62);--t3:light-dark(#4968ef,#84aeff);--t4:light-dark(#c2185b,#ff6884);--t5:light-dark(#00580a,#36b055);--t6:light-dark(#512da8,#b87cff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1100px;margin:auto;padding:24px 16px}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.1;margin:0 0 6px}
+p{margin:0;color:var(--soft);max-width:68ch}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:inherit;min-height:44px;padding:0 16px;border-radius:22px;border:0;background:var(--up);color:var(--ink);cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,svg:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+h2{font-size:22px;line-height:1.2;margin:32px 0 4px}
+.key{margin:16px 0 4px}
+#tones button{padding:0 13px}#tones button::before{width:16px;height:4px;border-radius:2px;vertical-align:middle;margin-right:7px}
+.key button::before{content:"";display:inline-block;width:12px;height:12px;border-radius:6px;margin-right:8px;background:var(--c)}
+.key button[aria-pressed=false]{opacity:.45}
+svg{display:block;width:100%;height:clamp(440px,68vh,680px);touch-action:manipulation;cursor:pointer}
+svg text{font-family:inherit}
+.tick{font-size:13px;fill:var(--soft)}
+.mark{font-size:15px;font-weight:700;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+#panels{height:clamp(560px,80vh,760px)}
+@media(max-width:600px){#panels{height:780px}}
+.title{font-size:15px;font-weight:600;fill:var(--ink)}
+#info{position:sticky;bottom:8px;box-shadow:0 0 0 4px var(--bg);background:var(--up);border-radius:20px;padding:14px 16px;margin-top:8px;min-height:84px;justify-content:space-between}
+#info button{background:var(--bg)}
+#say{flex:1 1 240px}
+#say b{font-size:20px}
+#say mark{background:none;color:inherit;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}
+#say div{color:var(--soft);font-size:15px}
+#kinds button::before{display:none}
+.note{margin-top:14px;font-size:14px}
+</style></head><body><main>
+<h1>Where each tone sits</h1>
+<p>Each number is one syllable, marked with its tone. Tap it to hear it. The buttons show or hide voices, tones and kinds of clips in all charts.</p>
+<div class="row key" role="group" aria-label="Speakers"><button id="v1" aria-pressed="true" style="--c:var(--s1)">Voice 1</button><button id="v2" aria-pressed="true" style="--c:var(--s2)">Voice 2</button><button id="v3" aria-pressed="true" style="--c:var(--s3)">Voice 3</button><button id="v4" aria-pressed="true" style="--c:var(--s4)">Voice 4</button></div>
+<div class="row key" id="tones" role="group" aria-label="Tones"></div>
+<div class="row key" id="kinds" role="group" aria-label="Kinds of clips"><button id="app" aria-pressed="false">Only in the app</button><button id="k0" aria-pressed="true">Clear</button><button id="k1" aria-pressed="true">◯ Less typical</button><button id="k2" aria-pressed="true">▢ Like another tone</button></div>
+<svg id="plot" tabindex="0" role="img" aria-label="Scatter chart: pitch change across, pitch height up, coloured by speaker. Arrow keys step through the syllables."></svg>
+<h2>How the pitch moves</h2>
+<p>Each line is one syllable, in the colour of its tone. Voice 1 is solid, voice 2 is dashed, voice 3 is dotted and voice 4 is dashed and dotted.</p>
+<svg id="lines" tabindex="0" role="img" aria-label="Line chart: pitch of each syllable over time, coloured by tone, solid for voice 1, dashed for voice 2, dotted for voice 3, dashed and dotted for voice 4. Arrow keys step through the syllables."></svg>
+<h2>Tone by tone</h2>
+<p>The same lines with a panel for each tone, all on the same axes.</p>
+<svg id="panels" tabindex="0" role="img" aria-label="Six line charts on the same axes, one for each tone: pitch of each syllable over time, solid for voice 1, dashed for voice 2, dotted for voice 3, dashed and dotted for voice 4. Arrow keys step through the syllables."></svg>
+<div class="row" id="info"><div id="say" aria-live="polite">Loading…</div><div class="row"><button id="alone" disabled>Syllable</button><button id="phrase" disabled>Phrase</button></div></div>
+<p class="note">Pitch is in semitones, and 0 is the middle pitch of the recording the syllable comes from. Change is the end of the syllable minus its start. Time starts where the pitch does, and is at normal speed. </p>
+<p class="note">The tone comes from the word, not from the pitch. A clip is clear if its pitch fits that tone best, less typical if another fits better but not by far, and like another tone if its own hardly fits. Some of the last are said with another tone than the dictionary has, as 房 often is. Only some of each kind are here, so this does not show how common each kind is. The app has clear and less typical ones. All are cut where the sound changes from one word to the next or falls silent, and a speech recogniser heard only that syllable in each.</p>
+</main>
+<script>{
+const $ = i => document.getElementById(i), svg = $('plot'), lines = $('lines'), panels = $('panels'), NS = 'http://www.w3.org/2000/svg'
+const LIKE = ['1', '2', '3 or 6', '4', '5'], DASH = ['', 'none', '6 3', '1.5 2.5', '7 2.5 1.5 2.5']
+const NAME = ['', 'high', 'rising', 'mid', 'low falling', 'low rising', 'low'], on = {1: true, 2: true, 3: true, 4: true}, kind = [true, true, true], tone = [0, 1, 1, 1, 1, 1, 1]
+// A clip: voice, tone, change, height, phrase, readings, which character, right, asked, then where its two sounds are in the file of its voice, its pitch every 10 ms, what kind it is, which tone its pitch fits best, and whether the app has it.
+var D = [], pts = [], paths = [], parts = [], sel = null, sound = {}, url = null
+const audio = new Audio()
+let only = false
+const shown = d => (!only || d[16]) && on[d[0]] && tone[d[1]] && kind[d[14]]
+let to = svg
+const el = (n, a, t) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; to.append(e) }
+const sign = (v, d) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d)
+function draw() { dots(); curves(); split() }
+function dots() {
+  to = svg
+  const W = svg.clientWidth, H = svg.clientHeight, L = 38, R = 10, T = 26, B = 46
+  svg.replaceChildren(); svg.setAttribute('viewBox', `0 0 ${W} ${H}`)
+  if (!D.length) return
+  const xs = D.map(d => d[2]), ys = D.map(d => d[3])
+  const x0 = Math.min(...xs) - .7, x1 = Math.max(...xs) + .7, y0 = Math.min(...ys) - .8, y1 = Math.max(...ys) + .8
+  const X = v => L + (v - x0) / (x1 - x0) * (W - L - R), Y = v => H - B - (v - y0) / (y1 - y0) * (H - T - B)
+  for (let v = Math.ceil(x0 / 3) * 3; v <= x1; v += 3) {
+    el('line', {x1: X(v), x2: X(v), y1: T, y2: H - B, stroke: v ? 'var(--line)' : 'var(--axis)'})
+    el('text', {x: X(v), y: H - B + 18, class: 'tick', 'text-anchor': 'middle'}, sign(v, 0))
+  }
+  for (let v = Math.ceil(y0 / 3) * 3; v <= y1; v += 3) {
+    el('line', {x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: v ? 'var(--line)' : 'var(--axis)'})
+    el('text', {x: L - 8, y: Y(v) + 4, class: 'tick', 'text-anchor': 'end'}, sign(v, 0))
+  }
+  el('text', {x: L, y: 14, class: 'tick'}, '↑ higher pitch')
+  el('text', {x: L, y: H - 6, class: 'tick'}, '← falls')
+  el('text', {x: (L + W - R) / 2, y: H - 6, class: 'tick', 'text-anchor': 'middle'}, 'pitch change')
+  el('text', {x: W - R, y: H - 6, class: 'tick', 'text-anchor': 'end'}, 'rises →')
+  pts = D.filter(shown).map(d => ({d, x: X(d[2]), y: Y(d[3])}))
+  for (const p of pts) if (p.d !== sel && p.d[14]) {
+    const a = {fill: 'none', stroke: `var(--s${p.d[0]})`, 'stroke-width': 1.2, opacity: .7}
+    p.d[14] === 1 ? el('circle', {cx: p.x, cy: p.y, r: 9, ...a}) : el('rect', {x: p.x - 8, y: p.y - 8, width: 16, height: 16, rx: 2, ...a})
+  }
+  for (const p of pts) if (p.d !== sel) el('text', {x: p.x, y: p.y, class: 'mark', fill: `var(--s${p.d[0]})`}, p.d[1])
+  const s = pts.find(p => p.d === sel)
+  if (s) {
+    el('circle', {cx: s.x, cy: s.y, r: 15, fill: `var(--s${s.d[0]})`, stroke: 'var(--bg)', 'stroke-width': 2})
+    el('text', {x: s.x, y: s.y, class: 'mark', style: 'fill:var(--bg);stroke:none'}, s.d[1])
+  }
+}
+function curves() {
+  to = lines
+  const W = lines.clientWidth, H = lines.clientHeight, L = 38, R = 10, T = 26, B = 46
+  lines.replaceChildren(); lines.setAttribute('viewBox', `0 0 ${W} ${H}`)
+  if (!D.length) return
+  const all = D.flatMap(d => d[13]), y0 = Math.min(...all) - .6, y1 = Math.max(...all) + .6, x1 = Math.max(...D.map(d => d[13].length)) * 10
+  const X = ms => L + ms / x1 * (W - L - R), Y = v => H - B - (v - y0) / (y1 - y0) * (H - T - B)
+  for (let v = 0; v <= x1; v += 100) {
+    el('line', {x1: X(v), x2: X(v), y1: T, y2: H - B, stroke: v ? 'var(--line)' : 'var(--axis)'})
+    el('text', {x: X(v), y: H - B + 18, class: 'tick', 'text-anchor': 'middle'}, v)
+  }
+  for (let v = Math.ceil(y0 / 3) * 3; v <= y1; v += 3) {
+    el('line', {x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: v ? 'var(--line)' : 'var(--axis)'})
+    el('text', {x: L - 8, y: Y(v) + 4, class: 'tick', 'text-anchor': 'end'}, sign(v, 0))
+  }
+  el('text', {x: L, y: 14, class: 'tick'}, '↑ higher pitch')
+  el('text', {x: W - R, y: H - 6, class: 'tick', 'text-anchor': 'end'}, 'milliseconds')
+  paths = D.filter(shown).map(d => ({d, at: d[13].map((v, i) => [X(i * 10), Y(v)])}))
+  strokes(paths)
+}
+function strokes(paths) {
+  const line = (p, a) => el('polyline', {points: p.at.map(q => q.map(v => v.toFixed(1)).join()).join(' '), fill: 'none', 'stroke-linejoin': 'round', 'stroke-dasharray': DASH[p.d[0]], ...a})
+  const s = paths.find(p => p.d === sel)
+  // The more lines, the fainter, so that the dense parts can be told apart.
+  const faint = Math.min(.75, Math.max(.3, 5 / Math.sqrt(paths.length)))
+  for (const p of paths) if (p !== s) line(p, {stroke: `var(--t${p.d[1]})`, 'stroke-width': 1.3, opacity: faint * (s ? .6 : 1)})
+  if (s) { line(s, {stroke: 'var(--bg)', 'stroke-width': 8, 'stroke-dasharray': 'none'}); line(s, {stroke: `var(--t${s.d[1]})`, 'stroke-width': 3.5}) }
+}
+function split() {
+  to = panels
+  const W = panels.clientWidth, H = panels.clientHeight, columns = W < 600 ? 2 : 3, rows = 6 / columns, L = 38, R = 10, B = 46, GAP = 26, HEAD = 30
+  panels.replaceChildren(); panels.setAttribute('viewBox', `0 0 ${W} ${H}`)
+  if (!D.length) return
+  // The same for all, whatever is hidden.
+  const all = D.flatMap(d => d[13]), y0 = Math.min(...all) - .6, y1 = Math.max(...all) + .6, x1 = Math.max(...D.map(d => d[13].length)) * 10
+  const w = (W - L - R - GAP * (columns - 1)) / columns, h = (H - B) / rows - HEAD
+  parts = []
+  for (let t = 1; t < 7; t++) {
+    const c = (t - 1) % columns, r = Math.floor((t - 1) / columns), left = L + c * (w + GAP), top = r * (h + HEAD) + HEAD
+    const X = ms => left + ms / x1 * w, Y = v => top + h - (v - y0) / (y1 - y0) * h
+    for (let v = 0; v <= x1; v += 100) {
+      el('line', {x1: X(v), x2: X(v), y1: top, y2: top + h, stroke: v ? 'var(--line)' : 'var(--axis)'})
+      if (r === rows - 1 && v % 200 === 0) el('text', {x: X(v), y: top + h + 18, class: 'tick', 'text-anchor': 'middle'}, v)
+    }
+    for (let v = Math.ceil(y0 / 3) * 3; v <= y1; v += 3) {
+      el('line', {x1: left, x2: left + w, y1: Y(v), y2: Y(v), stroke: v ? 'var(--line)' : 'var(--axis)'})
+      if (!c && v % 6 === 0) el('text', {x: L - 8, y: Y(v) + 4, class: 'tick', 'text-anchor': 'end'}, sign(v, 0))
+    }
+    const mine = D.filter(d => shown(d) && d[1] === t).map(d => ({d, at: d[13].map((v, i) => [X(i * 10), Y(v)])}))
+    el('text', {x: left, y: top - 9, class: 'title'}, `${t} ${NAME[t]}`)
+    el('text', {x: left + w, y: top - 9, class: 'tick', 'text-anchor': 'end'}, mine.length)
+    strokes(mine); parts.push(...mine)
+  }
+  el('text', {x: W - R, y: H - 6, class: 'tick', 'text-anchor': 'end'}, 'milliseconds')
+}
+function play(d, from, size) {
+  if (!sound[d[0]]) return
+  if (url) URL.revokeObjectURL(url)
+  url = URL.createObjectURL(new Blob([sound[d[0]].slice(from, from + size)], {type: 'audio/mpeg'}))
+  audio.src = url; audio.play().catch(() => {})
+}
+function pick(d) {
+  sel = d
+  const c = [...d[4]], b = document.createElement('b'), m = document.createElement('mark'), i = document.createElement('div')
+  m.textContent = c[d[6]]; b.append(c.slice(0, d[6]).join(''), m, c.slice(d[6] + 1).join(''))
+  i.textContent = `${d[5].split(' ')[d[6]]}, ${NAME[d[1]]}. Voice ${d[0]}, height ${sign(d[3], 1)}, change ${sign(d[2], 1)}. ` +
+    (d[14] === 2 ? `Its pitch is more like tone ${LIKE[d[15]]}. ` : d[14] ? `Less typical, a bit more like tone ${LIKE[d[15]]}. ` : '') + (d[16] ? d[8] ? `Right ${d[7]} of ${d[8]} times.` : '' : 'Not in the app.')
+  $('say').replaceChildren(b, i); $('alone').disabled = $('phrase').disabled = !sound[d[0]]
+  draw(); play(d, d[9], d[10])
+}
+svg.onclick = e => {
+  const r = svg.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top
+  let best = null, n = 900
+  for (const p of pts) { const q = (p.x - x) ** 2 + (p.y - y) ** 2; if (q < n) { n = q; best = p } }
+  if (best) pick(best.d)
+}
+lines.onclick = e => nearest(e, lines, paths)
+panels.onclick = e => nearest(e, panels, parts)
+function nearest(e, chart, paths) {
+  const r = chart.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top
+  let best = null, n = 600
+  for (const p of paths) for (const [a, b] of p.at) { const q = (a - x) ** 2 + (b - y) ** 2; if (q < n) { n = q; best = p } }
+  if (best) pick(best.d)
+}
+svg.onkeydown = lines.onkeydown = panels.onkeydown = e => {
+  const s = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.key]
+  if (!s || !pts.length) return
+  e.preventDefault(); const i = pts.findIndex(p => p.d === sel)
+  pick(pts[i < 0 ? 0 : (i + s + pts.length) % pts.length].d)
+}
+$('alone').onclick = () => sel && play(sel, sel[9], sel[10])
+$('phrase').onclick = () => sel && play(sel, sel[11], sel[12])
+for (const k of [0, 1, 2]) $('k' + k).onclick = e => { kind[k] = !kind[k]; e.currentTarget.setAttribute('aria-pressed', kind[k]); draw() }
+$('app').onclick = e => { only = !only; e.currentTarget.setAttribute('aria-pressed', only); draw() }
+for (const v of [1, 2, 3, 4]) $('v' + v).onclick = e => { on[v] = !on[v]; e.currentTarget.setAttribute('aria-pressed', on[v]); draw() }
+for (let t = 1; t < 7; t++) {
+  const b = document.createElement('button')
+  b.id = 't' + t; b.textContent = t; b.style.setProperty('--c', `var(--t${t})`)
+  b.setAttribute('aria-label', `Tone ${t}, ${NAME[t]}`); b.setAttribute('aria-pressed', true)
+  b.onclick = () => { tone[t] = !tone[t]; b.setAttribute('aria-pressed', tone[t]); draw() }
+  $('tones').append(b)
+}
+const size = new ResizeObserver(draw); size.observe(svg)
+Promise.all([1, 2, 3, 4].map(v => fetch(`voice${v}.json`).then(r => r.json()))).then(all => { D = all.flat(); $('say').textContent = 'Tap a number or a line to hear that syllable and see its phrase.'; draw() })
+  .catch(() => { $('say').textContent = 'The data did not load. Reload the page to try again.' })
+// One after the other, as each is a few megabytes.
+const load = async () => {
+  for (const v of [1, 2, 3, 4]) {
+    const r = await fetch(`voice${v}.mp3`)
+    if (r.ok) sound[v] = await r.arrayBuffer()
+    if (sel) $('alone').disabled = $('phrase').disabled = !sound[sel[0]]
+  }
+}
+load().catch(() => {})
+}</script></body></html>

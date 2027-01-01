@@ -138,13 +138,14 @@ class TonesTest {
     @Test
     fun tellsTheWholeWord() {
         fun asked(word: Snippet.Stretch) = snippet("a", 1, "佢係師傅", "keoi5 hai6 si1 fu2", 2).copy(word = word, words = ToneWord.choices(table, "si1", "師", 0)).question(Drill.Words)!!
+        fun marked(question: ToneQuestion, told: Boolean) = (0..3).filter { question.marks(it, told) }
         val first = asked(Snippet.Stretch(5, 20, 0, 1, "master worker"))
-        assertEquals(listOf<Any>("師傅", "si1 fu2", 0, "師傅 sī fú", "master worker\n佢係師傅"), first.run { listOf(shown.card.cantonese, shown.card.jyutping, shown.at, answer(yale = true), under(Settings())) })
+        assertEquals("師傅 sī fú · master worker", first.answer(Settings(yale = true)))
+        assertEquals(listOf(listOf(2), listOf(2, 3)), listOf(false, true).map { marked(first, it) })
         // The one before is only there to hear.
         val single = asked(Snippet.Stretch(3, 12, 1, 0))
-        assertEquals(listOf<Any>("師", "si1", 0, "師 si1", "佢係師傅"), single.run { listOf(shown.card.cantonese, shown.card.jyutping, shown.at, answer(yale = false), under(Settings(english = false))) })
-        assertEquals("master\n佢係師傅", single.under(Settings()))
-        assertEquals(single.card.key, single.shown.card.key)
+        assertEquals(listOf("師 si1 · master", "師 si1"), listOf(true, false).map { single.answer(Settings(english = it)) })
+        assertEquals(listOf(2), marked(single, told = true))
     }
 
     private val table = ToneWord.parse(
@@ -157,7 +158,7 @@ class TonesTest {
     @Test
     fun asksWhichWordItIs() {
         val question = word("a", 3, "買", "maai5").question(Drill.Words)!!
-        assertEquals(listOf<Any>("tone-word-maai5", "maai", "買 maai5", listOf("埋", "買", "賣"), 3), question.run { listOf(key, toneless(yale = false), answer(yale = false), choices.map { word(it)!!.character }, columns) })
+        assertEquals(listOf<Any>("tone-word-maai5", "maai", "買 maai5 · to buy", listOf("埋", "買", "賣"), 3), question.run { listOf(key, toneless(yale = false), answer(Settings()), choices.map { word(it)!!.character }, columns) })
         assertEquals(listOf("màaih", "máaih", "maaih"), question.choices.map { question.options(it, yale = true) })
         assertEquals(listOf(null, 1 to 0), listOf(false, true).map { on -> question.around(Settings(wholeWord = on))?.let { it.before to it.after } })
         assertEquals(listOf("syllable-a", "word-a"), listOf(false, true).map { question.sound(Settings(wholeWord = it)).key })

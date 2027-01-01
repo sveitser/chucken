@@ -1,5 +1,9 @@
 # Changelog
 
+## Next
+
+- Words: the answer is the full sentence again, as for the others, now with the whole word marked. The line below names the word, its tones and what it means.
+
 ## 1.26.0
 
 - Words: "Whole word" takes the place of "With one before", which often cut a word in two. Squares stand for the other syllables that you hear. A word of one syllable comes with the word before it. 353 recordings of 39 syllables. The home page offers to download the new ones.

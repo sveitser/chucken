@@ -53,7 +53,7 @@ fun Model.studyPage(): HTMLElement {
 }
 
 /** The front of [card], and below it the answer once that shows. */
-fun Model.panels(card: Card, front: Lang, revealed: Boolean, onLookUp: ((Int) -> Unit)?, practice: TonePractice? = null, faded: Faded? = null, onlyHeard: Boolean = false, syllable: HTMLElement? = null, under: String? = null, onPlay: (Lang) -> Unit): HTMLElement {
+fun Model.panels(card: Card, front: Lang, revealed: Boolean, onLookUp: ((Int) -> Unit)?, practice: TonePractice? = null, faded: Faded? = null, onlyHeard: Boolean = false, syllable: HTMLElement? = null, onPlay: (Lang) -> Unit): HTMLElement {
     fun panel(side: Lang, small: Boolean): HTMLElement {
         val speaks = settings.speaks(side) && sound.canSay(side, card, settings)
         val fades = faded.takeIf { side == Lang.Cantonese }
@@ -65,7 +65,7 @@ fun Model.panels(card: Card, front: Lang, revealed: Boolean, onLookUp: ((Int) ->
             else -> meaning(card, small)
         }
         val stage = if (fades == null || revealed) null else div("stage", div("left", div { style.width = "${100 * fades.left}%" }), strings.shows(fades.shows))
-        val note = card.note(settings).takeIf { side != front && it.isNotEmpty() }?.let { div("note", it) } ?: under?.let { div("under", it) { lang = "zh-HK" } }
+        val note = card.note(settings).takeIf { side != front && it.isNotEmpty() }?.let { div("note", it) }
         return div("panel ${if (side == Lang.Cantonese) "canto" else "mando"}${if (small) "" else " grow"}${if (stage == null) "" else " fades"}", content, note, stage, if (speaks && !ear) Icon.Speak(28) else null) {
             setAttribute("data-side", side.name)
             if (speaks) {
@@ -87,7 +87,7 @@ private fun Model.cantonese(card: Card, small: Boolean, onLookUp: ((Int) -> Unit
         ?: return div("", div("han", card.cantonese), div("", Romanization.show(card.jyutping, settings.yale)))
     val tones = Romanization.tones(card.cantonese, card.jyutping)
     return div("syllables", syllables.mapIndexed { i, syllable ->
-        val asked = practice?.question?.let { if (practice.picked == null) it else it.shown }?.takeIf { it.at == i }
+        val asked = practice?.question?.takeIf { it.marks(i, told = practice.picked != null) }
         val open = asked != null && practice.picked == null
         val hidden = faded.takeIf { !revealed }
         // The answer marks what was hidden, unless that was everything.
@@ -210,8 +210,8 @@ private fun Model.toneAsked(practice: TonePractice): List<HTMLElement> {
     val says = when {
         listens -> if (question.drill == Drill.Words) strings.whichWord else strings.whichHeard
         picked == null -> strings.whichTone(question.character)
-        !practice.knew -> strings.itsTone(question.answer(settings.yale), question.tone.takeIf { question.drill != Drill.Words })
-        question.four || question.heard != null -> strings.rightTone(question.answer(settings.yale), question.tone.takeIf { question.drill != Drill.Words })
+        !practice.knew -> strings.itsTone(question.answer(settings), question.tone.takeIf { question.drill != Drill.Words })
+        question.four || question.heard != null -> strings.rightTone(question.answer(settings), question.tone.takeIf { question.drill != Drill.Words })
         else -> strings.right
     }
     val syllable = if (question.drill != Drill.Words) null else {
@@ -219,7 +219,7 @@ private fun Model.toneAsked(practice: TonePractice): List<HTMLElement> {
         div("display", List(around?.before ?: 0) { span("other") }, question.toneless(settings.yale), List(around?.after ?: 0) { span("other") })
     }
     return listOf(
-        panels(if (picked == null) question.card else question.shown.card, Lang.Cantonese, false, null, practice, onlyHeard = listens, syllable = syllable, under = question.under(settings).takeIf { picked != null && question.drill == Drill.Words }) { play(if (listens) question.sound(settings) else question.card, it) },
+        panels(question.card, Lang.Cantonese, false, null, practice, onlyHeard = listens, syllable = syllable) { play(if (listens) question.sound(settings) else question.card, it) },
         div("title says", says) { setAttribute("aria-live", "polite") },
         div("choices of-${question.choices.size}", question.choices.map { tones ->
             val right = picked != null && question.tone in tones

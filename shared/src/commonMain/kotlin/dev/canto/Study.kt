@@ -235,9 +235,9 @@ data class Study internal constructor(
     /** You know the voice now, so the first question comes. */
     fun met(now: Now): Outcome = if (tones?.hello == null) Outcome(this) else ask(tones.copy(hello = null), now)
 
-    /** Grades the chosen tone and shows the result for a moment. Only the first one counts. */
+    /** Grades the chosen tone and shows the result for a moment. Only the first one counts, and none that cannot be chosen. */
     fun pickTone(tone: Int, now: Now): Outcome {
-        val result = tones?.takeIf { it.question != null && it.picked == null && it.hello == null }?.pick(tone) ?: return Outcome(this)
+        val result = tones?.takeIf { it.picked == null }?.pick(tone)?.takeIf { it.picked != null } ?: return Outcome(this)
         val review = result.review!!
         return Outcome(
             copy(tones = result, following = if (asking) null else result.next(random), told = if (asking) told else (told + result).takeLast(LOOKS), reviews = reviews + (review.slot to review)),

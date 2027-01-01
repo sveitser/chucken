@@ -416,7 +416,7 @@ private fun Face(card: Card, lang: Lang, text: CardText, sizes: Sizes, marks: Ma
             verticalArrangement = Arrangement.spacedBy(sizes.gap, Alignment.CenterVertically),
         ) {
             if (lang == Lang.Cantonese) CantoneseText(card, text, sizes, marks, onLookUp, told, hidden = faded) else MandarinText(card, text, sizes, Place.Face, marks)
-            if (sizes.note) Text(text.note, Modifier.padding(end = MARK_ROOM).mark(marks, NOTE), marks.ink(NOTE), style = text.note(sizes.text))
+            if (sizes.note) Text(card.note, Modifier.padding(end = MARK_ROOM).mark(marks, NOTE), marks.ink(NOTE), style = text.note(sizes.text))
         }
     }
 }
@@ -469,7 +469,7 @@ private fun CantoneseText(
             // Letters are not in the dictionary. Tapping those still plays.
             val look = if (marks != null || onLookUp == null || syllable.reading.isEmpty()) Modifier
             else Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClickLabel = strings.lookUp) { onLookUp(i) }
-            val asked = text.asked?.takeIf { it.at == i }
+            val asked = text.asked?.takeIf { it.marks(i, told) }
             val open = asked != null && !told
             val toneless = open || hidden != null && i in hidden.tones
             Column(if (asked == null && i !in wasHidden) look else look.asked(told), horizontalAlignment = Alignment.CenterHorizontally) {

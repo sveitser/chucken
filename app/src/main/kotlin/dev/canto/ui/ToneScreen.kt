@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -43,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.canto.Card
 import dev.canto.Contour
 import dev.canto.Drill
@@ -126,12 +128,10 @@ internal fun ToneAsked(
     val haptics = LocalHapticFeedback.current
     Column(modifier) {
         BoxWithConstraints(Modifier.weight(1f)) {
-            val told = hello == null && practice.picked != null
-            val shown = if (told) question.shown else question
-            val (text, fit) = rememberCardText(shown.card, settings, Lang.Cantonese, maxWidth - 32.dp, maxHeight, maxHeight, shown.takeIf { hello == null }, under = question.under(settings).takeIf { told && question.drill == Drill.Words })
+            val (text, fit) = rememberCardText(question.card, settings, Lang.Cantonese, maxWidth - 32.dp, maxHeight, maxHeight, question.takeIf { hello == null })
             key(question) {
                 CardPanels(
-                    shown.card, Lang.Cantonese, false, speech, settings, { _, lang -> onSpeak(if (listens && practice.picked == null) question.sound(settings) else question.card, lang) }, null, text, fit,
+                    question.card, Lang.Cantonese, false, speech, settings, { _, lang -> onSpeak(if (listens && practice.picked == null) question.sound(settings) else question.card, lang) }, null, text, fit,
                     told = hello != null || practice.picked != null, onlyHeard = listens && practice.picked == null,
                     syllable = question.toneless(settings.yale).takeIf { question.drill == Drill.Words }, around = question.around(settings),
                 )
@@ -144,12 +144,15 @@ internal fun ToneAsked(
             Text(
                 when {
                     practice.picked == null -> asks
-                    !practice.knew -> strings.itsTone(question.answer(settings.yale), question.tone.takeIf { question.drill != Drill.Words })
-                    question.four || question.heard != null -> strings.rightTone(question.answer(settings.yale), question.tone.takeIf { question.drill != Drill.Words })
+                    !practice.knew -> strings.itsTone(question.answer(settings), question.tone.takeIf { question.drill != Drill.Words })
+                    question.four || question.heard != null -> strings.rightTone(question.answer(settings), question.tone.takeIf { question.drill != Drill.Words })
                     else -> strings.right
                 },
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.titleLarge,
+                // A word with what it means may be long.
+                maxLines = if (practice.picked == null) Int.MAX_VALUE else 1,
+                autoSize = if (practice.picked == null) null else TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.titleLarge.fontSize),
             )
         }
         if (hello != null) Column(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(20.dp)) {

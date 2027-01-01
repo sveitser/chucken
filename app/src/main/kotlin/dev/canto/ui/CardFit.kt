@@ -44,12 +44,12 @@ internal data class Fit(val panels: Dp, val strip: Dp, val front: Sizes, val lea
 
 /** Fits a card into [width] by [usual], or up to [most] for a long one. One that [fades] says so at the bottom of its front. A tone [asked] for takes the same room before and after the answer. */
 @Composable
-internal fun rememberCardText(card: Card, settings: Settings, front: Lang, width: Dp, usual: Dp, most: Dp, asked: ToneQuestion? = null, fades: Boolean = false, under: String? = null): Pair<CardText, Fit> {
+internal fun rememberCardText(card: Card, settings: Settings, front: Lang, width: Dp, usual: Dp, most: Dp, asked: ToneQuestion? = null, fades: Boolean = false): Pair<CardText, Fit> {
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val density = LocalDensity.current
     val type = MaterialTheme.typography
-    return remember(card, settings.font, settings.yale, settings.toneColors, settings.traditionalMandarin, settings.english, settings.mandarin, front, width, usual, most, density, type, asked, fades, under) {
-        val text = CardText(card, settings, width, measurer, density, type, asked, fades, under)
+    return remember(card, settings.font, settings.yale, settings.toneColors, settings.traditionalMandarin, settings.english, settings.mandarin, front, width, usual, most, density, type, asked, fades) {
+        val text = CardText(card, settings, width, measurer, density, type, asked, fades)
         text to text.fit(front, usual, most)
     }
 }
@@ -64,13 +64,7 @@ internal class CardText(
     private val type: Typography,
     val asked: ToneQuestion? = null,
     private val fades: Boolean = false,
-    /** What to show under the front, in place of the card's note under the answer. */
-    under: String? = null,
 ) {
-    val note = under ?: card.note(settings)
-    private val noteStyle = if (under != null) type.titleLarge else type.bodyLarge
-    private val noteOnFront = under != null
-
     /** The phone's font scale. Enlarged text has further to shrink before it is hard to read. */
     private val large = density.fontScale.coerceAtLeast(1f)
     private val steps = listOf(1f, 0.9f, 0.8f, 0.7f, 0.6f, 0.5f, 0.42f, 0.34f).filter { it >= 0.5f || it * large >= 0.5f }
@@ -115,7 +109,7 @@ internal class CardText(
     fun pinyin(place: Place, text: Float) =
         (if (place == Place.Face) type.headlineMedium.copy(fontSize = 26.sp, lineHeight = 32.sp) else type.titleMedium).scaled(text)
     fun jyutping(text: Float) = type.titleLarge.scaled(text)
-    fun note(text: Float) = noteStyle.scaled(text.coerceAtLeast(0.8f / large))
+    fun note(text: Float) = type.bodyLarge.scaled(text.coerceAtLeast(0.8f / large))
 
     private fun tall(text: String, style: TextStyle, width: Dp): Dp = with(density) {
         measurer.measure(text, style, constraints = if (width == Dp.Infinity) Constraints() else Constraints(maxWidth = width.roundToPx())).size.height.toDp()
@@ -161,7 +155,7 @@ internal class CardText(
                     add(tall(card.pinyin, pinyin(place, s.text), if (place == Place.Face) width - MARK_ROOM else width))
                 }
             }
-            if (s.note) add(tall(note, note(s.text), width - MARK_ROOM))
+            if (s.note) add(tall(card.note, note(s.text), width - MARK_ROOM))
         }
         // Without other text below them, big characters would run into the speaker mark.
         val mark = if (lang == Lang.Cantonese && place == Place.Face && !s.note) (40.dp * s.text).coerceAtLeast(if (fades) 50.dp - s.pad else 0.dp) else 0.dp
@@ -174,7 +168,7 @@ internal class CardText(
         pad = if (place == Place.Strip) 12.dp else (24.dp * text).coerceAtLeast(16.dp),
         gap = if (place == Place.Strip) 4.dp else 20.dp * text * text,
         mandarin = characters,
-        note = note && this.note.isNotEmpty(),
+        note = note && card.note(settings).isNotEmpty(),
     )
 
     /** The largest characters with which everything fits in [room], or null if none do. */
@@ -227,7 +221,7 @@ internal class CardText(
     }
 
     private fun face(lang: Lang, height: Dp) =
-        steps.firstNotNullOfOrNull { sizes(lang, Place.Face, it, height, noteOnFront) } ?: smallest(lang, Place.Face, steps.last(), noteOnFront)
+        steps.firstNotNullOfOrNull { sizes(lang, Place.Face, it, height) } ?: smallest(lang, Place.Face, steps.last(), false)
 }
 
 /**

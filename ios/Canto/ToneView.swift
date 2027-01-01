@@ -73,8 +73,7 @@ struct ToneAsked: View {
         } else if let question = practice.question {
             GeometryReader { space in
                 ScrollView {
-                    let told = practice.picked != nil
-                    CardPanels(card: told ? question.shown.card : question.card, front: .cantonese, revealed: false, onPlay: { _ in app.study.play(listens ? question.sound(settings: app.settings) : question.card, .cantonese) }, practice: practice, onlyHeard: listens, under: told && question.drill == .words ? question.under(settings: app.settings) : nil)
+                    CardPanels(card: question.card, front: .cantonese, revealed: false, onPlay: { _ in app.study.play(listens ? question.sound(settings: app.settings) : question.card, .cantonese) }, practice: practice, onlyHeard: listens)
                         .padding(.horizontal)
                         .frame(minHeight: space.size.height)
                 }
@@ -140,7 +139,7 @@ struct ToneAsked: View {
     private func says(_ question: ToneQuestion) -> Text {
         if practice.picked == nil { return asks(question) }
         if practice.knew && !question.four && question.heard == nil { return Text("Right") }
-        let reading = question.answer(yale: app.settings.yale)
+        let reading = question.answer(settings: app.settings)
         // A whole word has more than one tone.
         if question.drill == .words { return practice.knew ? Text("Right, \(reading)") : Text("It’s \(reading)") }
         return practice.knew ? Text("Right, \(reading), \(toneName([question.tone]))") : Text("It’s \(reading), \(toneName([question.tone]))")

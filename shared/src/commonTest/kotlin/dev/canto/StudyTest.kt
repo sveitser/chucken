@@ -266,6 +266,19 @@ class StudyTest {
     }
 
     @Test
+    fun ignoresAToneThatCannotBeChosen() {
+        val app = App(cards = listOf(Card("deck-0", "", "", "", "", "做", "zou6")))
+        app.act { ask(practice(it), it) }
+        val study = app.study
+        // A keyboard has all six.
+        app.act { pickTone(4, it) }
+        assertEquals(study, app.study)
+        assertEquals(0, app.store.answers.size)
+        app.act { pickTone(6, it) }
+        assertEquals(1, app.store.answers.size)
+    }
+
+    @Test
     fun playsTheWholeWordIfWanted() {
         val words = listOf(ToneWord("si1", "師", "master"), ToneWord("si6", "事", "matter"))
         val snippets = List(8) { Snippet(1, Card("voice-$it", "", "", "", "", "做事", "zou6 si6"), 1, Clip("$it", "a.zip", 0, 1, 0, 40, 0), 5, 12, 0, word = Snippet.Stretch(3, 12, 1, 0), words = words) }

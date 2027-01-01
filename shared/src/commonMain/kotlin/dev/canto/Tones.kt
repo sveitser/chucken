@@ -67,23 +67,20 @@ data class ToneQuestion(
     /** What it says for one of the [choices]. For a single sound, the reading would tell which word it is, and you would remember that and not the tone. */
     fun options(tones: List<Int>, yale: Boolean) = tones.joinToString(" / ") { if (drill == Drill.Sounds) "$it" else option(it, yale) }
 
-    /** What to show once it is told. For a syllable that is its word, and not all of the sentence, which [under] has. */
-    val shown: ToneQuestion get() {
-        if (drill != Drill.Words) return this
-        val syllables = Romanization.align(card.cantonese, card.jyutping, yale = false)!!
-        val (before, after) = heard?.word?.takeIf { it.meaning != null }?.let { it.before to it.after } ?: (0 to 0)
-        val word = syllables.subList(at - before, at + after + 1)
-        return copy(card = card.copy(cantonese = word.joinToString("") { it.text }, jyutping = word.joinToString(" ") { it.reading }), at = before)
-    }
+    /** Its word, of the things that [Romanization.align] finds. Only the syllable if this is not about words, or if it is one of its own. */
+    private val word get() = heard?.word?.takeIf { drill == Drill.Words && it.meaning != null }?.let { at - it.before..at + it.after } ?: at..at
 
-    /** What to show under the word: what it means, and the sentence. */
-    fun under(settings: Settings): String {
+    /** Whether to highlight [i] of the things that [Romanization.align] finds: what is asked for, and once [told] all of its word. */
+    fun marks(i: Int, told: Boolean) = if (told) i in word else i == at
+
+    /** What it was, once that is told. For a word with what it means. */
+    fun answer(settings: Settings): String {
+        if (drill != Drill.Words) return option(tone, settings.yale)
+        val its = Romanization.align(card.cantonese, card.jyutping, yale = false)!!.slice(word)
+        val said = its.joinToString("") { it.text } + " " + Romanization.show(its.joinToString(" ") { it.reading }, settings.yale)
         val meaning = heard?.word?.meaning ?: words.find { it.tone == tone }?.meaning
-        return listOfNotNull(meaning.takeIf { settings.english }, card.cantonese).joinToString("\n")
+        return if (settings.english && meaning != null) "$said · $meaning" else said
     }
-
-    /** What it was, once that is told. */
-    fun answer(yale: Boolean) = if (drill == Drill.Words) shown.card.let { "${it.cantonese} ${Romanization.show(it.jyutping, yale)}" } else option(tone, yale)
 
     /** The reading with its tone left open. */
     fun open(yale: Boolean) = toneless(yale) + "?"

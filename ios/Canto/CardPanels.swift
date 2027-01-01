@@ -15,8 +15,6 @@ struct CardPanels: View {
 
     /// Nothing shows, as the question is what is heard.
     var onlyHeard = false
-    /// What to show under the front.
-    var under: String?
 
     @Environment(AppModel.self) private var app
 
@@ -63,11 +61,10 @@ struct CardPanels: View {
                     .frame(maxWidth: .infinity)
                     .accessibilityLabel("Sound Only")
             } else if lang == .cantonese {
-                CantoneseText(card: card, settings: settings, onLookUp: revealed ? onLookUp : nil, asked: told ? practice?.question?.shown : practice?.question, told: told, faded: faded, revealed: revealed)
+                CantoneseText(card: card, settings: settings, onLookUp: revealed ? onLookUp : nil, asked: practice?.question, told: told, faded: faded, revealed: revealed)
             } else {
                 MandarinText(card: card, settings: settings)
             }
-            if let under { Text(under).font(.title3) }
             if lang != front, !card.note(settings: settings).isEmpty {
                 Text(card.note(settings: settings)).font(.callout)
             }
@@ -151,7 +148,7 @@ struct CantoneseText: View {
             Flow {
                 ForEach(Array(syllables.enumerated()), id: \.offset) { i, syllable in
                     let reading = Romanization.shared.show(jyutping: syllable.reading, yale: settings.yale)
-                    let asked = asked.flatMap { Int($0.at) == i ? $0 : nil }
+                    let asked = asked.flatMap { $0.marks(i: Int32(i), told: told) ? $0 : nil }
                     let open = told ? nil : asked?.open(yale: settings.yale)
                     let toneless = open != nil || hides(faded?.tones, i)
                     let gone = hides(faded?.characters, i)
@@ -164,7 +161,7 @@ struct CantoneseText: View {
                         ZStack {
                             Text(open ?? (toneless ? Romanization.shared.toneless(syllable: syllable.reading, yale: settings.yale) : reading)).opacity(muted ? 0 : 1)
                             if muted { Capsule().fill(.foreground.opacity(0.15)).frame(width: 32, height: 9) }
-                            if let asked { Text(told ? asked.open(yale: settings.yale) : reading).hidden() }
+                            if let asked, asked.at == i { Text(told ? asked.open(yale: settings.yale) : reading).hidden() }
                         }
                         .font(size > 40 ? .body : .subheadline).fontWeight(.medium)
                     }

@@ -88,9 +88,9 @@ class Ear:
         return [(spelled(t), at - quiet) for t, at in zip(s.result.tokens, s.result.timestamps)]
 
     def only(self, sound, reading):
-        """Whether it is this syllable and nothing else."""
+        """Whether it is this syllable, or these with spaces between them, and nothing else."""
         text = "".join(t for t, _ in self.tokens(sound, 1 / 3))
-        return [fold(r) for r in readings("".join(HAN.findall(text)))] == [fold(reading)]
+        return [fold(r) for r in readings("".join(HAN.findall(text)))] == [fold(r) for r in reading.split(" ")]
 
     def clean(self, data, reading):
         """The same for an MP3, which may not end in the hiss of the next word either."""

@@ -24,15 +24,25 @@ a few long stretches of one person talking. They are cut where the sound changes
 that syllable and nothing else. How the app cuts them is in `Snippet.kt`. Progress goes by their ids, so a new run keeps what it can. Listen to some of each voice.
 
 `tonemap.py clips models out` makes a page that draws the pitch of them all, and of some that the app does not have, and plays them.
+`tonepairs.py clips models out` adds all syllables that are next to each other.
 
 ## What the pitch tells
 
 Measured on 28 to 128 minutes of each of four voices, where the tone comes from the word and not from the pitch:
 
-- One syllable, even of a voice that you know, often does not tell its tone. By pitch alone a program finds 46 to 51% of five tones (3 and 6 taken
-  for one), 20% being chance.
-- Its neighbours do. Of two words with different tones, the one that should be higher is higher in 83 to 94% if they are next to each other,
-  and in 77 to 78% if they are from different moments, 50% being chance. High and low (1 and 4) are about 97%, the hardest is 3 and 6 with about 80%.
+- One syllable, even of a voice that you know, often does not tell its tone. By pitch alone a program finds 40% of the six tones, 17% being chance.
+- Its neighbours help a little to name it: 47% with both of them, 53% if it is also known what they are.
+- They help a lot to hear which of two is higher. With 50% being chance, this often the first is above the second side by side, and in brackets
+  at different moments:
+
+  | | | |
+  |---|---|---|
+  | 1 above 5: 99% (79%) | 3 above 4: 91% (81%) | 2 above 6: 79% (64%) |
+  | 1 above 6: 99% (84%) | 2 above 4: 88% (79%) | 5 above 4: 77% (75%) |
+  | 1 above 4: 96% (93%) | 3 above 5: 86% (59%) | 5 above 6: 66% (57%) |
+  | 1 above 2: 95% (73%) | 3 above 6: 85% (65%) | 2 above 5: 60% (57%) |
+  | 1 above 3: 92% (73%) | 6 above 4: 84% (69%) | 2 above 3: 53% (49%) |
+
 - Tone 4 is the lowest. It does not always fall.
 - Tone 5 starts as low as 6 and rises only a little, in one voice hardly at all. Few are clear alone.
 

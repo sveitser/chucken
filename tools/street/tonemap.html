@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cantonese tone map</title>
-<meta name="claude:search" content="Scatter chart of recorded Cantonese syllables from four speakers, clear examples of each tone and less typical ones. Across is how much the pitch rises or falls, up is how high it is. Each mark is the tone number in the colour of its speaker. Below, a line chart shows the pitch of each syllable over time in the colour of its tone, with another line style for each speaker, then the same lines in six panels, one for each tone. Tap one to hear the syllable or the phrase around it.">
+<meta name="claude:search" content="First view: what the syllable next to it says about a Cantonese tone. For each two of the six tones how much higher one is than the other, side by side and at different moments, how well a tone can be named, a panel for each two tones in a row with the pitch of both, and the pitch of a whole phrase with its words. Second view: Scatter chart of recorded Cantonese syllables from four speakers, clear examples of each tone and less typical ones. Across is how much the pitch rises or falls, up is how high it is. Each mark is the tone number in the colour of its speaker. Below, a line chart shows the pitch of each syllable over time in the colour of its tone, with another line style for each speaker, then the same lines in six panels, one for each tone. Tap one to hear the syllable or the phrase around it.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fdfaff,#131118);--ink:light-dark(#1c1a21,#ebe5f1);--soft:light-dark(#544f5e,#c5becf);--line:light-dark(#e3dcea,#35313e);--axis:light-dark(#a9a1b5,#6a6476);--up:light-dark(#f2edf7,#201d27);--s1:light-dark(#2468cf,#338ced);--s2:light-dark(#c94a06,#e76624);--s3:light-dark(#009a80,#00a888);--s4:light-dark(#3d3350,#e6dff0);--t1:light-dark(#008091,#4fe0f0);--t2:light-dark(#5a8000,#bdee62);--t3:light-dark(#4968ef,#84aeff);--t4:light-dark(#c2185b,#ff6884);--t5:light-dark(#00580a,#36b055);--t6:light-dark(#512da8,#b87cff)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -34,7 +34,43 @@ svg text{font-family:inherit}
 #say div{color:var(--soft);font-size:15px}
 #kinds button::before{display:none}
 .note{margin-top:14px;font-size:14px}
+[hidden]{display:none!important}
+nav{margin-bottom:20px}
+nav button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.info{position:sticky;bottom:8px;box-shadow:0 0 0 4px var(--bg);background:var(--up);border-radius:20px;padding:12px 16px 14px;margin-top:12px}
+.info .row{justify-content:space-between}
+.info button{background:var(--bg)}
+.info p{flex:1 1 220px;font-size:15px}
+svg#help,svg#name{height:auto;cursor:default}
+svg#grid{height:clamp(640px,110vh,1050px)}
+svg#whole{height:170px;cursor:default}
+.value{font-size:14px;font-weight:600;fill:var(--ink)}
+.word{font-size:20px;text-anchor:middle;fill:var(--ink)}
+.both{font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--soft);margin-top:4px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:6px;margin-right:6px;vertical-align:-1px;border:2px solid var(--s1)}
+.legend i.full{background:var(--s1)}
 </style></head><body><main>
+<nav class="row" aria-label="Views"><button id="see2" aria-pressed="true">Two syllables</button><button id="see1" aria-pressed="false">One syllable</button></nav>
+<section id="two">
+<h1>Does the syllable next to it help?</h1>
+<p>All pairs of syllables that four speakers say right after each other, with all six tones.</p>
+<h2>How much higher is one than the other?</h2>
+<p>Each coloured dot is two syllables side by side. Each grey dot is two by the same speaker from different moments. Right of 0, the tone named first is the higher one. The numbers say how often that is so.</p>
+<div class="legend"><span><i style="--s1:var(--axis);background:var(--axis)"></i>Different moments</span><span><i class="full"></i>Voice 1</span><span><i class="full" style="--s1:var(--s2)"></i>Voice 2</span><span><i class="full" style="--s1:var(--s3)"></i>Voice 3</span><span><i class="full" style="--s1:var(--s4)"></i>Voice 4</span></div>
+<svg id="help" role="img"></svg>
+<h2>Can you name the tone?</h2>
+<p>How often a program picks the right one of six tones by pitch. Guessing gets 17%.</p>
+<svg id="name" role="img"></svg>
+<div>
+<h2>Every two tones, side by side</h2>
+<p>First syllable on the left, second on the right. Every pair is a thin line, and the thick line is their middle. The darker lines can be played: tap one.</p>
+<svg id="grid" role="img" aria-label="Thirty-six line charts on the same axes, one for each two of the six tones: pitch of the first syllable, then of the second."></svg>
+<div class="info"><svg id="whole" role="img"></svg><div class="row"><p id="what" aria-live="polite">Loading…</p><div class="row"><button id="another">Another</button><button id="pair" disabled>Both</button><button id="all" disabled>Phrase</button></div></div></div>
+</div>
+<p class="note">Pitch is in semitones, and 0 is the middle pitch of the recording. Both syllables are stretched to the same length. How high a syllable is means its middle part, without the start and end. The tone that is usually higher is named first. What can be played is a random pick of those that can be cut out cleanly, whatever their pitch. Those that end in p, t or k are left out, as they are too short to measure.</p>
+</section>
+<section id="one" hidden>
 <h1>Where each tone sits</h1>
 <p>Each number is one syllable, marked with its tone. Tap it to hear it. The buttons show or hide voices, tones and kinds of clips in all charts.</p>
 <div class="row key" role="group" aria-label="Speakers"><button id="v1" aria-pressed="true" style="--c:var(--s1)">Voice 1</button><button id="v2" aria-pressed="true" style="--c:var(--s2)">Voice 2</button><button id="v3" aria-pressed="true" style="--c:var(--s3)">Voice 3</button><button id="v4" aria-pressed="true" style="--c:var(--s4)">Voice 4</button></div>
@@ -50,6 +86,7 @@ svg text{font-family:inherit}
 <div class="row" id="info"><div id="say" aria-live="polite">Loading…</div><div class="row"><button id="alone" disabled>Syllable</button><button id="phrase" disabled>Phrase</button></div></div>
 <p class="note">Pitch is in semitones, and 0 is the middle pitch of the recording the syllable comes from. Change is the end of the syllable minus its start. Time starts where the pitch does, and is at normal speed. </p>
 <p class="note">The tone comes from the word, not from the pitch. A clip is clear if its pitch fits that tone best, less typical if another fits better but not by far, and like another tone if its own hardly fits. Some of the last are said with another tone than the dictionary has, as 房 often is. Only some of each kind are here, so this does not show how common each kind is. The app has clear and less typical ones. All are cut where the sound changes from one word to the next or falls silent, and a speech recogniser heard only that syllable in each.</p>
+</section>
 </main>
 <script>{
 const $ = i => document.getElementById(i), svg = $('plot'), lines = $('lines'), panels = $('panels'), NS = 'http://www.w3.org/2000/svg'
@@ -198,7 +235,7 @@ for (let t = 1; t < 7; t++) {
   b.onclick = () => { tone[t] = !tone[t]; b.setAttribute('aria-pressed', tone[t]); draw() }
   $('tones').append(b)
 }
-const size = new ResizeObserver(draw); size.observe(svg)
+const size = new ResizeObserver(() => svg.clientWidth && draw()); size.observe(svg)
 Promise.all([1, 2, 3, 4].map(v => fetch(`voice${v}.json`).then(r => r.json()))).then(all => { D = all.flat(); $('say').textContent = 'Tap a number or a line to hear that syllable and see its phrase.'; draw() })
   .catch(() => { $('say').textContent = 'The data did not load. Reload the page to try again.' })
 // One after the other, as each is a few megabytes.
@@ -210,4 +247,137 @@ const load = async () => {
   }
 }
 load().catch(() => {})
+}</script>
+<script>{
+const $ = i => document.getElementById(i), NS = 'http://www.w3.org/2000/svg', colour = tone => `var(--t${tone})`
+const sign = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v)
+const el = (to, n, a, t) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; to.append(e) }
+const start = (svg, height) => { const W = svg.clientWidth, H = height || svg.clientHeight; svg.replaceChildren(); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); if (height) svg.style.height = height + 'px'; return [W, H] }
+const path = at => at.map((q, i) => (i ? 'L' : 'M') + q.map(v => v.toFixed(1)).join()).join('')
+// A pair: voice, two tones, phrase, readings, which word is the first, the pitch of both every 10 ms, the pitch of the phrase, when each of its words starts, then where its two sounds are in pairs.mp3.
+let data = null, sound = null, sel = null, lines = [], url = null
+const audio = new Audio()
+function draw() { if (data && $('two').clientWidth) { help(); naming(); grid(); whole() } }
+function help() {
+  const svg = $('help'), ROW = 54, [W, H] = start(svg, 30 + ROW * data.steps.length), L = 58, R = 62
+  const all = data.steps.flatMap(r => [...r.far, ...r.near.map(n => n[1])]), x0 = Math.floor(Math.min(...all)) - .5, x1 = Math.ceil(Math.max(...all)) + .5, X = v => L + (v - x0) / (x1 - x0) * (W - L - R)
+  for (let v = Math.ceil(x0 / 6) * 6; v <= x1; v += 6) {
+    el(svg, 'line', {x1: X(v), x2: X(v), y1: 0, y2: H - 26, stroke: v ? 'var(--line)' : 'var(--ink)'})
+    el(svg, 'text', {x: X(v), y: H - 8, class: 'tick', 'text-anchor': 'middle'}, sign(v))
+  }
+  // Scattered a little up and down, always the same way, so that equal ones show.
+  const off = i => ((i * 0.618034) % 1 - .5) * 15
+  data.steps.forEach((r, i) => {
+    const y = ROW * i + 12
+    if (i) el(svg, 'line', {x1: 0, x2: W, y1: y - 12, y2: y - 12, stroke: 'var(--line)'})
+    el(svg, 'text', {x: 0, y: y + 20, class: 'title'}, r.tones.join(' − '))
+    r.far.forEach((v, k) => el(svg, 'circle', {cx: X(v), cy: y + off(k), r: 1.8, fill: 'var(--axis)', opacity: .6}))
+    r.near.forEach(([voice, v], k) => el(svg, 'circle', {cx: X(v), cy: y + 23 + off(k), r: 2.2, fill: `var(--s${voice})`, opacity: .75}))
+    el(svg, 'text', {x: W, y: y + 5, class: 'tick', 'text-anchor': 'end'}, r.apart + '%')
+    el(svg, 'text', {x: W, y: y + 29, class: 'value', 'text-anchor': 'end'}, r.above + '%')
+  })
+  svg.setAttribute('aria-label', data.steps.map(r => `${r.tones[0]} above ${r.tones[1]}: ${r.apart}% at different moments, ${r.above}% side by side, ${r.near.length} pairs.`).join(' '))
+}
+function naming() {
+  const rows = ['The syllable alone', 'Its neighbours heard too', 'And what words they are'].map((t, i) => [t, data.named[i]])
+  const svg = $('name'), [W, H] = start(svg, 30 + 46 * rows.length), R = 40, X = v => v / 100 * (W - R)
+  rows.forEach(([text, v], i) => {
+    const y = 46 * i
+    el(svg, 'text', {x: 0, y: y + 15, class: 'tick'}, text)
+    el(svg, 'path', {d: `M0 ${y + 22}H${X(v) - 4}q4 0 4 4v8q0 4 -4 4H0z`, fill: 'var(--s1)'})
+    el(svg, 'line', {x1: X(100 / 6), x2: X(100 / 6), y1: y + 22, y2: y + 38, stroke: 'var(--bg)', 'stroke-width': 2})
+    el(svg, 'text', {x: X(v) + 7, y: y + 35, class: 'value'}, v + '%')
+  })
+  el(svg, 'text', {x: X(100 / 6), y: H - 8, class: 'tick', 'text-anchor': 'middle'}, '↑ guessing 17%')
+  svg.setAttribute('aria-label', rows.map(([t, v]) => `${t}: ${v}%.`).join(' '))
+}
+// All but what is chosen, which only changes with the size.
+let drawn = ''
+function grid() {
+  const svg = $('grid'), W = svg.clientWidth, H = svg.clientHeight, L = 34, R = 4, GAP = W < 600 ? 5 : 12, HEAD = 24, B = 8
+  const all = data.every.flatMap(e => e.slice(3)).sort((a, b) => a - b), y0 = all[Math.floor(all.length * .002)] - .5, y1 = all[Math.floor(all.length * .998)] + .5
+  const w = (W - L - R - 5 * GAP) / 6, h = (H - B) / 6 - HEAD, half = w / 2, at = [.15, .35, .55, .75, .95]
+  const left = b => L + (b - 1) * (w + GAP), top = a => (a - 1) * (h + HEAD) + HEAD
+  const Y = (a, v) => top(a) + h - (Math.min(y1, Math.max(y0, v)) - y0) / (y1 - y0) * h, X = (b, word, t) => left(b) + half * word + 2 + t * (half - 4)
+  if (drawn !== W + ' ' + H) {
+    drawn = W + ' ' + H; start(svg); lines = []
+    for (let a = 1; a < 7; a++) for (let b = 1; b < 7; b++) {
+      for (let v = Math.ceil(y0 / 6) * 6; v <= y1; v += 6) {
+        el(svg, 'line', {x1: left(b), x2: left(b) + w, y1: Y(a, v), y2: Y(a, v), stroke: v ? 'var(--line)' : 'var(--axis)'})
+        if (b === 1) el(svg, 'text', {x: L - 7, y: Y(a, v) + 4, class: 'tick', 'text-anchor': 'end'}, sign(v))
+      }
+      el(svg, 'line', {x1: left(b) + half, x2: left(b) + half, y1: top(a), y2: top(a) + h, stroke: 'var(--line)'})
+      const mine = data.every.filter(e => e[1] === a && e[2] === b), play = data.pairs.filter(p => p[1] === a && p[2] === b), faint = Math.min(.5, Math.max(.13, 2 / Math.sqrt(mine.length)))
+      el(svg, 'text', {x: left(b), y: top(a) - 6, class: 'title'}, `${a} → ${b}`)
+      if (W > 700) el(svg, 'text', {x: left(b) + w, y: top(a) - 6, class: 'tick', 'text-anchor': 'end'}, mine.length)
+      for (const word of [0, 1]) {
+        const c = colour(word ? b : a), line = e => path(at.map((t, i) => [X(b, word, t), Y(a, e[3 + 5 * word + i])]))
+        for (const e of mine) el(svg, 'path', {d: line(e), fill: 'none', stroke: c, 'stroke-width': 1, opacity: faint})
+      }
+      for (const p of play) {
+        const q = {p, at: [], d: []}
+        for (const word of [0, 1]) {
+          const x = p[6 + word].map((v, i, all) => [X(b, word, i / (all.length - 1)), Y(a, v)])
+          q.at.push(...x); q.d.push(path(x))
+          el(svg, 'path', {d: path(x), fill: 'none', stroke: colour(word ? b : a), 'stroke-width': 1.4, opacity: .8, 'stroke-linejoin': 'round'})
+        }
+        lines.push(q)
+      }
+      for (const word of [0, 1]) if (mine.length) {
+        const d = path(at.map((t, i) => { const v = mine.map(e => e[3 + 5 * word + i]).sort((x, y) => x - y); return [X(b, word, t), Y(a, v[v.length >> 1])] }))
+        el(svg, 'path', {d, fill: 'none', stroke: 'var(--bg)', 'stroke-width': 7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'})
+        el(svg, 'path', {d, fill: 'none', stroke: colour(word ? b : a), 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'})
+      }
+    }
+  }
+  svg.querySelectorAll('.chosen').forEach(e => e.remove())
+  const q = lines.find(l => l.p === sel)
+  if (q) for (const a of [{stroke: 'var(--bg)', 'stroke-width': 7}, {stroke: 'var(--ink)', 'stroke-width': 3}]) for (const d of q.d) el(svg, 'path', {d, class: 'chosen', fill: 'none', 'stroke-linecap': 'round', ...a})
+}
+function whole() {
+  const svg = $('whole'), [W, H] = start(svg)
+  if (!sel) return
+  const [v, , , phrase, readings, k, , , pitch, starts] = sel, words = [...phrase], tones = readings.split(' ').map(r => +r.at(-1)), B = 50, L = 8, R = 8, T = 8
+  const heard = pitch.filter(x => x != null).sort((a, b) => a - b), y0 = Math.min(-4, heard[0]) - .5, y1 = Math.max(4, heard.at(-1)) + .5
+  const X = i => L + i / pitch.length * (W - L - R), Y = x => H - B - (x - y0) / (y1 - y0) * (H - T - B), edges = [...starts.map(s => Math.max(0, s)), pitch.length]
+  el(svg, 'rect', {x: X(edges[k]), y: 0, width: X(edges[k + 2]) - X(edges[k]), height: H, rx: 10, fill: 'var(--bg)'})
+  el(svg, 'line', {x1: L, x2: W - R, y1: Y(0), y2: Y(0), stroke: 'var(--axis)', opacity: .6})
+  words.forEach((word, i) => {
+    let run = []
+    const end = () => { if (run.length > 2) el(svg, 'path', {d: path(run), fill: 'none', stroke: colour(tones[i]), 'stroke-width': i === k || i === k + 1 ? 5 : 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}); run = [] }
+    for (let x = edges[i]; x < edges[i + 1]; x++) pitch[x] == null || run.length && Math.abs(pitch[x] - pitch[x - 1]) > 3 ? end() : run.push([X(x), Y(pitch[x])])
+    end()
+    const middle = (X(edges[i]) + X(Math.min(edges[i + 1], edges[i] + 40))) / 2, both = i === k || i === k + 1
+    el(svg, 'text', {x: middle, y: H - 24, class: both ? 'word both' : 'word', opacity: both ? 1 : .7}, word)
+    el(svg, 'text', {x: middle, y: H - 5, class: 'tick', 'text-anchor': 'middle'}, tones[i])
+  })
+  svg.setAttribute('aria-label', `Pitch of the phrase ${phrase}, ${readings}.`)
+}
+function play(from, size) {
+  if (!sound) return
+  if (url) URL.revokeObjectURL(url)
+  url = URL.createObjectURL(new Blob([sound.slice(from, from + size)], {type: 'audio/mpeg'}))
+  audio.src = url; audio.play().catch(() => {})
+}
+function pick(p) {
+  sel = p
+  const c = [...p[3]], r = p[4].split(' '), mean = x => x.slice(Math.floor(x.length / 5), Math.ceil(x.length * 4 / 5)).reduce((a, b, i, all) => a + b / all.length, 0), step = mean(p[7]) - mean(p[6])
+  $('what').textContent = `${c[p[5]]}${c[p[5] + 1]} ${r[p[5]]} ${r[p[5] + 1]}, voice ${p[0]}. The second is ${Math.abs(step).toFixed(1)} semitones ${step > 0 ? 'higher' : 'lower'}.`
+  $('pair').disabled = $('all').disabled = !sound
+  draw(); play(p[10], p[11])
+}
+$('grid').onclick = e => {
+  const r = $('grid').getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top
+  let best = null, n = 500
+  for (const l of lines) for (const [a, b] of l.at) { const q = (a - x) ** 2 + (b - y) ** 2; if (q < n) { n = q; best = l } }
+  if (best) pick(best.p)
+}
+$('another').onclick = () => data && pick(data.pairs[Math.floor(Math.random() * data.pairs.length)])
+$('pair').onclick = () => play(sel[10], sel[11])
+$('all').onclick = () => play(sel[12], sel[13])
+const see = two => { $('two').hidden = !two; $('one').hidden = two; $('see2').setAttribute('aria-pressed', two); $('see1').setAttribute('aria-pressed', !two); audio.pause(); scrollTo(0, 0) }
+$('see2').onclick = () => see(true); $('see1').onclick = () => see(false)
+new ResizeObserver(draw).observe($('two'))
+fetch('pairs.json').then(r => r.json()).then(d => { data = d; $('what').textContent = 'Tap a thin line, or press Another.'; sel = d.pairs.find(p => p[3].length > 6) || d.pairs[0]; draw(); sel && ($('what').textContent = 'Tap a darker line above to hear two syllables and see the phrase around them.') }).catch(() => { $('what').textContent = 'The data did not load. Reload the page to try again.' })
+fetch('pairs.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { sound = b; if (sel) $('pair').disabled = $('all').disabled = !b }).catch(() => {})
 }</script></body></html>

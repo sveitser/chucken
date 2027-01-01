@@ -106,7 +106,8 @@ class TonesTest {
     @Test
     fun asksWhatIsHeard() {
         val question = heard[2].question(Drill.Sounds)!!
-        assertEquals(listOf<Any>("錢", "cin2", 2, "tone-heard-e", "syllable-e"), listOf(question.character, question.reading, question.tone, question.key, question.sound(Settings(withBefore = true)).key))
+        assertEquals(listOf<Any>("錢", "cin2", 2, "tone-heard-e", "syllable-e"), listOf(question.character, question.reading, question.tone, question.key, question.sound(Settings(wholeWord = true)).key))
+        assertNull(question.around(Settings(wholeWord = true)))
         assertEquals(listOf("1", "2", "4"), question.choices.map { question.options(it, yale = true) })
         assertTrue(question.accepts(2) && !question.accepts(4))
         assertTrue(ToneQuestion.isTone(question.key))
@@ -120,14 +121,15 @@ class TonesTest {
     )
 
     private fun word(id: String, voice: Int, character: String, reading: String) =
-        snippet(id, voice, "我$character", "ngo5 $reading", 1).copy(clear = false, before = 4, words = ToneWord.choices(table, reading, character, seed = id.hashCode()))
+        snippet(id, voice, "我$character", "ngo5 $reading", 1).copy(clear = false, word = Snippet.Stretch(4, 12, 1, 0), words = ToneWord.choices(table, reading, character, seed = id.hashCode()))
 
     @Test
     fun asksWhichWordItIs() {
         val question = word("a", 3, "買", "maai5").question(Drill.Words)!!
         assertEquals(listOf<Any>("tone-word-maai5", "maai", "買 maai5", listOf("埋", "買", "賣"), 3), question.run { listOf(key, toneless(yale = false), answer(yale = false), choices.map { word(it)!!.character }, columns) })
         assertEquals(listOf("màaih", "máaih", "maaih"), question.choices.map { question.options(it, yale = true) })
-        assertEquals(listOf("syllable-a", "pair-a"), listOf(false, true).map { question.sound(Settings(withBefore = it)).key })
+        assertEquals(listOf(null, 1 to 0), listOf(false, true).map { on -> question.around(Settings(wholeWord = on))?.let { it.before to it.after } })
+        assertEquals(listOf("syllable-a", "word-a"), listOf(false, true).map { question.sound(Settings(wholeWord = it)).key })
         // What is said is there, and the others are not always the same.
         val asked = List(40) { ToneWord.choices(table, "si6", "視", it * 77) }
         assertTrue(asked.all { it.map(ToneWord::tone) == listOf(1, 6) && it[1].character == "視" })

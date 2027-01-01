@@ -26,8 +26,8 @@ data class Settings(
     val fourTones: Boolean = false,
     /** For the page with tones. */
     val drill: Drill = Drill.Sentences,
-    /** With [Drill.Words], plays the syllable before too, as next to another a pitch is clearer. */
-    val withBefore: Boolean = false,
+    /** With [Drill.Words], plays all of the word that the syllable is in, as next to another a pitch is clearer. */
+    val wholeWord: Boolean = false,
     /** For how many seconds a tone shows as right or wrong, before the next one comes by itself. */
     val toneSeconds: Float = 1f,
     val yale: Boolean = false,

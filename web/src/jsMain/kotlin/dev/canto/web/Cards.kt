@@ -176,7 +176,7 @@ fun Model.tonesPage(): HTMLElement {
     val score = practice?.takeIf { it.total > 0 }?.let { span("soft", strings.toneScore(it.right, it.total)) }
     val title = if (settings.drill != Drill.Sentences) strings.tones else strings.tones(settings.topic)
     val modes = drills("drill", settings.drill) { drill -> change { it.copy(drill = drill) } }
-    val hear = if (settings.drill != Drill.Words) null else oneOf("before", listOf(false, true), settings.withBefore, { if (it) strings.withBefore else strings.alone }) { on -> change { it.copy(withBefore = on) } }
+    val hear = if (settings.drill != Drill.Words) null else oneOf("whole", listOf(false, true), settings.wholeWord, { if (it) strings.wholeWord else strings.alone }) { on -> change { it.copy(wholeWord = on) } }
     val question = practice?.question?.takeIf { practice.picked != null }
     val flagged = question?.isFlagged(problems) == true
     // Always there, so that nothing moves.
@@ -214,7 +214,10 @@ private fun Model.toneAsked(practice: TonePractice): List<HTMLElement> {
         question.four || question.heard != null -> strings.rightTone(question.answer(settings.yale), question.tone)
         else -> strings.right
     }
-    val syllable = if (question.drill == Drill.Words) div("display", if (settings.withBefore) span("before") else null, question.toneless(settings.yale)) else null
+    val syllable = if (question.drill != Drill.Words) null else {
+        val around = question.around(settings)
+        div("display", List(around?.before ?: 0) { span("other") }, question.toneless(settings.yale), List(around?.after ?: 0) { span("other") })
+    }
     return listOf(
         panels(question.card, Lang.Cantonese, false, null, practice, onlyHeard = listens, syllable = syllable) { play(if (listens) question.sound(settings) else question.card, it) },
         div("title says", says) { setAttribute("aria-live", "polite") },

@@ -28,8 +28,9 @@ class DeckTest {
         assertEquals(snippets.map { it.voice }.sorted(), snippets.map { it.voice })
         for (snippet in snippets) {
             assertNotNull(snippet.toString(), Romanization.align(snippet.phrase.cantonese, snippet.phrase.jyutping, yale = false))
-            assertTrue(snippet.toString(), (snippet.before ?: snippet.from) >= 3 && snippet.from < snippet.to && snippet.to < snippet.clip.last - snippet.clip.first)
-            assertTrue(snippet.toString(), snippet.questions.isNotEmpty() && (snippet.before == null) == snippet.words.isEmpty() && snippet.before.let { it == null || it < snippet.from })
+            for ((from, to) in listOfNotNull(snippet.from to snippet.to, snippet.word?.run { from to to })) assertTrue(snippet.toString(), from in 3..<to && to < snippet.clip.last - snippet.clip.first)
+            assertTrue(snippet.toString(), snippet.questions.isNotEmpty() && (snippet.word == null) == snippet.words.isEmpty())
+            snippet.word?.let { assertTrue(snippet.toString(), it.before + it.after > 0 && (it.from < snippet.from) == (it.before > 0) && (it.to > snippet.to) == (it.after > 0)) }
             assertTrue(snippet.toString(), snippet.questions.all { it.accepts(it.tone) })
         }
         // Each voice says all of them, or some would never be right.

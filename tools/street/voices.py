@@ -1,7 +1,7 @@
 """voices.py <clips> <models>: finds single syllables of a few voices, to learn the tones by ear, and writes them to voices.tsv.
 
 They are for two exercises. For "Sounds" they have a tone that is easy to hear alone, and a pitch that clearly shows it. For "Words" they
-are in words.tsv, which has what a syllable can mean with each of its tones, and the one before can be heard with them. Some are for both.
+are in words.tsv, which has what a syllable can mean with each of its tones, and the word they are in can be heard too. Some are for both.
 
 A stretch of consecutive clips is from one video. Of its syllables this takes those that
 1. two recognisers agree on: the dataset's transcript and the one in cut.py,
@@ -13,7 +13,7 @@ What is in voices.tsv already comes first, and is only cut again if it does not 
 
 <models> holds model.int8.onnx and tokens.txt as for cut.py, and speaker.onnx, which is 3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced
 of sherpa-onnx. Needs numpy, sherpa-onnx, ToJyutping, opencc, pyarrow, praat-parselmouth, scikit-learn, torch, torchaudio, requests and ffmpeg."""
-import collections, concurrent.futures, difflib, json, os, random, re, subprocess, sys
+import collections, concurrent.futures, difflib, json, math, os, random, re, subprocess, sys
 
 import numpy as np
 import opencc
@@ -35,11 +35,15 @@ EASY = (1, 2, 4)
 SURE = 0.7  # of its tone, by the pitch alone
 MOST = 16  # syllables of a voice for each of those tones
 SAME = 2  # times that a voice says the same syllable, for either exercise
+LONGEST = 4  # syllables to hear at once
 TRIES = 60  # for one syllable of Words, as most cannot be cut out cleanly
+# Where in a row it says if it is for Sounds, and what comes after if it is not for Words.
+CLEARLY, NOWHERE = -5, [""] * 4
 # Sound bad to somebody who listened.
 BAD = {"419790_0-19", "374879_0-21", "14051_2-21"}
-OUT = os.path.join(find.HERE, "../../app/src/main/assets/voices.tsv")
-WORDS = os.path.join(find.HERE, "../../app/src/main/assets/words.tsv")
+ASSETS = os.path.join(find.HERE, "../../app/src/main/assets")
+OUT = os.path.join(ASSETS, "voices.tsv")
+WORDS = os.path.join(ASSETS, "words.tsv")
 # What the pitch is compared with. 5 is not 2: it rises only a little, from as low as 6.
 SHAPE = {1: 0, 2: 1, 3: 2, 6: 2, 4: 3, 5: 4}
 CLEAR, LESS, OTHER = range(3)
@@ -409,14 +413,73 @@ def present():
         return [line.rstrip("\n").split("\t") for line in f]
 
 
-def with_before(clips, ear, before, s, start, end, more, first, last, steps):
-    """Where to start to hear the syllable before too, which is to be as clean. None if it is not."""
-    about = int((border(changes(sound_of(f"{clips}/{s['clip'].rsplit('/', 1)[1]}")), before["at"])[0] * mp3.HERTZ + DELAY) / mp3.SAMPLES) - first
-    for f in (about, about + 1, about - 1, about + 2, about - 2):
-        if 3 <= f < start - 4:
-            both = sounds(clips, s["clip"], f, end, more, first, last, steps)[0]
-            if np.abs(level.decode(both)).max() < 1 and ear.clean(both, f"{before['reading']} {s['reading']}"):
-                return f
+def split(text, kept={}):
+    """Where each word of a text ends. Dictionary.split does the same."""
+    if not kept:
+        with open(os.path.join(ASSETS, "dictionary.tsv")) as f:
+            kept["words"] = {line.split("\t")[0] for line in f}
+        with open(os.path.join(ASSETS, "frequency.tsv")) as f:
+            total, *counts = (line.rstrip("\n").split("\t") for line in f)
+            kept["share"] = {w: int(n) / int(total[1]) for w, n in counts}
+    best, start = [0.0] + [math.inf] * len(text), [0] * (len(text) + 1)
+    for a in range(len(text)):
+        for b in range(a + 1, min(len(text), a + 8) + 1):
+            word = text[a:b]
+            if len(word) > 1 and (word not in kept["words"] or word[-1] in "呀㗎喇啦嘅咗" and word != "哎呀"):
+                continue
+            cost = best[a] - math.log(max(kept["share"].get(word, 0), 2e-4 if len(word) > 1 else 1e-6))
+            if cost < best[b]:
+                best[b], start[b] = cost, a
+    ends = [len(text)]
+    while start[ends[-1]] > 0:
+        ends.append(start[ends[-1]])
+    return ends[::-1]
+
+
+def word(text, at):
+    """First and last syllable, not included, of the word there. If that has only one, the word before is in it too. None if there is none."""
+    ends = [0, *split(text)]
+    n = next(n for n, e in enumerate(ends) if e > at)
+    a, b = ends[n - 1], ends[n]
+    if b - a == 1:
+        if n == 1:
+            return None
+        a = ends[n - 2]
+    return (a, b) if b - a <= LONGEST else None
+
+
+def with_word(clips, ear, agreed, s, text, at, start, end, more, first, last, steps):
+    """Where its word starts and ends, and how many syllables are before and after it. None if that is not as clean."""
+    k = next(k for k, a in enumerate(agreed) if a["i"] == s["i"])
+    joined = lambda i: 0 < i < len(agreed) and agreed[i]["i"] == agreed[i - 1]["i"] + 1
+    low = high = k
+    while joined(low):
+        low -= 1
+    while joined(high + 1):
+        high += 1
+    here = word(text, at)
+    # The phrase may end within a word.
+    if not here or word("".join(a["text"] for a in agreed[low : high + 1]), k - low) != tuple(x + k - at - low for x in here):
+        return None
+    a, b = (x + k - at for x in here)
+    if any(agreed[i]["gap"] > 0.5 for i in range(a + 1, b)):
+        return None
+    sound = sound_of(f"{clips}/{s['clip'].rsplit('/', 1)[1]}")
+    change = changes(sound)
+    frame = lambda t: int((t * mp3.HERTZ + DELAY) / mp3.SAMPLES) - first
+    near = lambda f: [f, f + 1, f - 1, f + 2, f - 2]
+    starts = [start] if a == k else [f for f in near(frame(border(change, agreed[a]["at"])[0])) if 3 <= f < start - 4]
+    if b == k + 1:
+        ends = [end]
+    else:
+        after = agreed[b]["at"] if joined(b) else len(sound) / HERTZ
+        until = border(change, after)[0] if after - agreed[b - 1]["at"] < 0.5 else agreed[b - 1]["at"] + 0.45
+        ends = [f for f in near(frame(until)) if end + 4 < f < last - first]
+    reading = " ".join(x["reading"] for x in agreed[a:b])
+    for f, t in sorted(((f, t) for f in starts for t in ends), key=lambda p: starts.index(p[0]) + ends.index(p[1])):
+        all_of_it = sounds(clips, s["clip"], f, t, more, first, last, steps)[0]
+        if np.abs(level.decode(all_of_it)).max() < 1 and ear.clean(all_of_it, reading):
+            return f, t, k - a, b - k - 1
     return None
 
 
@@ -424,7 +487,6 @@ def choose(clips, folder, voice):
     """Rows of voices.tsv but for where the recording is, in place of which there is its clip."""
     recordings, ear = told(clips, folder, voice), Ear(folder)
     agreed = {c["clip"]: c["agreed"] for mine, _ in recordings for c in mine}
-    place = {(c, a["i"]): a for c, its in agreed.items() for a in its}
     old = {r[0]: r for r in present() if int(r[1]) == voice}
     with open(WORDS) as f:
         words = {tuple(line.split("\t")[:2]) for line in f}
@@ -446,22 +508,21 @@ def choose(clips, folder, voice):
 
     def add(s, row, exercise):
         k = key(s)
-        out.setdefault(k, [*row, 0, ""])
+        out.setdefault(k, [*row, 0, *NOWHERE])
         n[exercise, s["reading"]] += 1
         return out[k]
 
     for s in rows:
         tone = int(s["reading"][-1])
         if tone in EASY and s["kind"] == CLEAR and s["sure"] > SURE and n[tone] < MOST and n["sound", s["reading"]] < SAME and (row := make(s)):
-            add(s, row, "sound")[-2] = 1
+            add(s, row, "sound")[CLEARLY] = 1
             n[tone] += 1
     for s in rows:
-        before = place.get((s["clip"], s["i"] - 1))
-        if (s["reading"], s["text"]) in words and before and s["first"] - before["at"] < 0.5 and n["word", s["reading"]] < SAME and tries[s["reading"]] < TRIES:
+        if (s["reading"], s["text"]) in words and n["word", s["reading"]] < SAME and tries[s["reading"]] < TRIES:
             tries[s["reading"]] += 1
-            if (row := make(s)) and int(row[4]) > 0 and (f := with_before(clips, ear, before, s, *map(int, row[5:8] + row[9:12]))) is not None:
-                add(s, row, "word")[-1] = f
-    told_apart = sum(r[-1] != "" for r in out.values())
+            if (row := make(s)) and (found := with_word(clips, ear, agreed[s["clip"]], s, row[2], *map(int, row[4:8] + row[9:12]))):
+                add(s, row, "word")[-4:] = found
+    told_apart = sum(r[-4:] != NOWHERE for r in out.values())
     return list(out.values()), f"voice {voice}: {len(out.keys() & old.keys())} of {len(old)} stay, sounds {[n[t] for t in EASY]}, words {told_apart}"
 
 
@@ -478,11 +539,11 @@ def main():
     tones = collections.defaultdict(set)
     reading = lambda r: r[3].split(" ")[int(r[4])]
     for r in chosen:
-        if r[-1] != "":
+        if r[-4:] != NOWHERE:
             tones[reading(r)[:-1]].add(reading(r))
-    chosen = [r if len(tones[reading(r)[:-1]]) > 1 else [*r[:-1], ""] for r in chosen]
-    chosen = [r for r in chosen if r[-2] or r[-1] != ""]
-    print(f"{len(chosen)} in all, words {sum(r[-1] != '' for r in chosen)} of {sum(len(t) > 1 for t in tones.values())} syllables")
+    chosen = [r if len(tones[reading(r)[:-1]]) > 1 else [*r[:-4], *NOWHERE] for r in chosen]
+    chosen = [r for r in chosen if r[CLEARLY] or r[-4:] != NOWHERE]
+    print(f"{len(chosen)} in all, words {sum(r[-4:] != NOWHERE for r in chosen)} of {sum(len(t) > 1 for t in tones.values())} syllables")
 
     def row(r):
         name, path, offset, size, method = find.locate(clips, [r[8]])[0]

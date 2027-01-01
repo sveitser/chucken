@@ -55,9 +55,9 @@ interface Strings {
         Drill.Words -> words
         Drill.Sentences -> sentences
     }
-    /** How to hear a syllable: only it, or also the one before. */
+    /** How to hear a syllable: only it, or the word it is in. */
     val alone: String
-    val withBefore: String
+    val wholeWord: String
     fun voice(number: Int): String
     val voiceHow: String
     val begin: String
@@ -313,7 +313,7 @@ private object EnglishStrings : Strings {
     override val sounds = "Sounds"
     override val words = "Words"
     override val alone = "Alone"
-    override val withBefore = "With one before"
+    override val wholeWord = "Whole word"
     override val sentences = "Sentences"
     override fun voice(number: Int) = "Voice $number"
     override val voiceHow = "Listen to how high and how low it goes. Next come single syllables of this voice."
@@ -595,7 +595,7 @@ private object SimplifiedStrings : Strings {
     override val sounds = "单音"
     override val words = "单字"
     override val alone = "单独听"
-    override val withBefore = "连前一个字"
+    override val wholeWord = "整个词"
     override val sentences = "句子"
     override fun voice(number: Int) = "声音 $number"
     override val voiceHow = "听听这个声音有多高、多低。接下来是它说的单个字音。"
@@ -877,7 +877,7 @@ private object TraditionalStrings : Strings {
     override val sounds = "單音"
     override val words = "單字"
     override val alone = "單獨聽"
-    override val withBefore = "連前一個字"
+    override val wholeWord = "整個詞"
     override val sentences = "句子"
     override fun voice(number: Int) = "聲音 $number"
     override val voiceHow = "聽聽這個聲音有多高、多低。接下來是它說的單個字音。"

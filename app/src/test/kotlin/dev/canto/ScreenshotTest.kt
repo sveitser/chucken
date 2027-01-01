@@ -122,8 +122,8 @@ class ScreenshotTest {
     }
 
     /** [words] have one for each tone, the one that is said having tone 1. */
-    private fun word(name: String, words: List<ToneWord>, picked: Int? = null, settings: Settings = Settings(), dark: Boolean = false, language: Interface = Interface.English, back: Boolean = false) {
-        val snippet = Snippet(1, Card("voice-c", "", "", "", "", "一位老師", "jat1 wai2 lou5 si1"), 3, Clip("c", "a.zip", 0, 1, 0, 40, 0), 5, 12, 0, before = 3, words = words)
+    private fun word(name: String, words: List<ToneWord>, picked: Int? = null, settings: Settings = Settings(), dark: Boolean = false, language: Interface = Interface.English, back: Boolean = false, around: Snippet.Stretch = Snippet.Stretch(3, 12, 1, 0), phrase: Pair<String, String> = "一位老師" to "jat1 wai2 lou5 si1") {
+        val snippet = Snippet(1, Card("voice-c", "", "", "", "", phrase.first, phrase.second), phrase.first.indexOf('師'), Clip("c", "a.zip", 0, 1, 0, 40, 0), 5, 12, 0, word = around, words = words)
         val asked = snippet.question(Drill.Words)!!
         val practice = TonePractice(listOf(asked), 0, emptyMap(), question = asked, picked = picked, right = 7, total = 11, back = back)
         shoot(name, dark, language) { ToneScreen(practice, settings.copy(drill = Drill.Words), speech, { _, _ -> }, {}, {}, onLookBack = if (picked != null) { {} } else null) }
@@ -131,12 +131,14 @@ class ScreenshotTest {
 
     private val six = listOf("師" to "master", "史" to "history", "試" to "to try", "時" to "time", "市" to "market", "事" to "matter").mapIndexed { i, (character, meaning) -> ToneWord("si${i + 1}", character, meaning) }
     @Test fun word() = word("word", six.slice(listOf(0, 2, 3, 5)))
-    @Test fun wordPair() = word("word-pair", six.slice(listOf(0, 1, 3)), settings = Settings(withBefore = true), dark = true)
+    @Test fun wordWhole() = word("word-whole", six.slice(listOf(0, 1, 3)), settings = Settings(wholeWord = true), dark = true)
+    @Test fun wordStart() = word("word-start", six.slice(listOf(0, 1, 3, 5)), settings = Settings(wholeWord = true), around = Snippet.Stretch(5, 20, 0, 1), phrase = "佢係師傅" to "keoi5 hai6 si1 fu2")
+    @Test fun wordStartRight() = word("word-start-right", six.slice(listOf(0, 1, 3, 5)), picked = 1, settings = Settings(wholeWord = true), around = Snippet.Stretch(5, 20, 0, 1), phrase = "佢係師傅" to "keoi5 hai6 si1 fu2")
     @Test fun wordRight() = word("word-right", six.take(5), picked = 1)
     @Test fun wordWrong() = word("word-wrong", six.slice(listOf(0, 1)), picked = 2, dark = true)
     @Test fun wordBack() = word("word-back", six.slice(listOf(0, 2, 3)), picked = 3, back = true)
-    @Test @Config(fontScale = 1.5f, qualifiers = "w360dp-h700dp-xhdpi") fun wordCramped() = word("word-cramped", six, settings = Settings(withBefore = true), language = Interface.Traditional)
-    @Test @Config(fontScale = 1.5f, qualifiers = "w360dp-h700dp-xhdpi") fun wordCrampedEnglish() = word("word-cramped-english", six, settings = Settings(withBefore = true, yale = true))
+    @Test @Config(fontScale = 1.5f, qualifiers = "w360dp-h700dp-xhdpi") fun wordCramped() = word("word-cramped", six, settings = Settings(wholeWord = true), language = Interface.Traditional)
+    @Test @Config(fontScale = 1.5f, qualifiers = "w360dp-h700dp-xhdpi") fun wordCrampedEnglish() = word("word-cramped-english", six, settings = Settings(wholeWord = true, yale = true), around = Snippet.Stretch(3, 20, 1, 2))
 
     @Test fun heardBack() = heard("heard-back", picked = 4, back = true)
     @Test fun heardBackFlagged() = heard("heard-back-flagged", picked = 2, back = true, flagged = true, dark = true, language = Interface.Traditional)

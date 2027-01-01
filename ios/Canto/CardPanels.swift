@@ -18,6 +18,11 @@ struct CardPanels: View {
 
     @Environment(AppModel.self) private var app
 
+    /// Syllables that are heard too. They get narrower if there is little room.
+    private func others(_ count: Int32) -> some View {
+        ForEach(0..<Int(count), id: \.self) { _ in RoundedRectangle(cornerRadius: 12).frame(maxWidth: 44, maxHeight: 44).opacity(0.2) }
+    }
+
     var body: some View {
         VStack(spacing: 6) {
             panel(front)
@@ -37,11 +42,13 @@ struct CardPanels: View {
         let ear = onlyHeard || stage?.shows == .sound
         return VStack(alignment: .leading, spacing: 14) {
             if ear {
-                // How a word is read without its tone, and that there is another before it.
+                // How a word is read without its tone, and that there are others around it.
                 if let question = practice?.question, question.drill == .words {
                     HStack(spacing: 12) {
-                        if settings.withBefore { RoundedRectangle(cornerRadius: 12).frame(width: 44, height: 44).opacity(0.2) }
-                        Text(question.toneless(yale: settings.yale)).font(.system(size: 54, weight: .semibold))
+                        let around = question.around(settings: settings)
+                        others(around?.before ?? 0)
+                        Text(question.toneless(yale: settings.yale)).font(.system(size: 54, weight: .semibold)).fixedSize()
+                        others(around?.after ?? 0)
                     }
                     .frame(maxWidth: .infinity)
                 }

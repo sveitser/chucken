@@ -266,9 +266,9 @@ class StudyTest {
     }
 
     @Test
-    fun playsTheSyllableBeforeIfWanted() {
+    fun playsTheWholeWordIfWanted() {
         val words = listOf(ToneWord("si1", "師", "master"), ToneWord("si6", "事", "matter"))
-        val snippets = List(8) { Snippet(1, Card("voice-$it", "", "", "", "", "做事", "zou6 si6"), 1, Clip("$it", "a.zip", 0, 1, 0, 40, 0), 5, 12, 0, before = 3, words = words) }
+        val snippets = List(8) { Snippet(1, Card("voice-$it", "", "", "", "", "做事", "zou6 si6"), 1, Clip("$it", "a.zip", 0, 1, 0, 40, 0), 5, 12, 0, word = Snippet.Stretch(3, 12, 1, 0), words = words) }
         val only = Settings(newPerDay = 5, drill = Drill.Words)
         val app = App(only)
         app.act { ask(practice(it, snippets), it) }
@@ -276,9 +276,9 @@ class StudyTest {
         assertEquals("tone-word-si6", question.key)
         assertEquals(listOf("syllable-", question.card.key), app.study.soon.map { it.key.replace(Regex("(?<=syllable-).*"), "") })
         // The question stays, and sounds as chosen right away.
-        app.act { withSettings(only.copy(withBefore = true), it) }
+        app.act { withSettings(only.copy(wholeWord = true), it) }
         assertEquals(question, app.study.tones?.question)
-        assertEquals(listOf("syllable-", "pair-"), app.said.takeLast(2).map { it.card.key.substringBefore('-') + "-" })
+        assertEquals(listOf("syllable-", "word-"), app.said.takeLast(2).map { it.card.key.substringBefore('-') + "-" })
         app.pick()
         val said = app.said.size
         app.act { withSettings(only, it) }

@@ -20,9 +20,9 @@ struct ToneView: View {
                     ForEach(Drill.entries, id: \.self) { Text($0.label).tag($0) }
                 }
                 if app.settings.drill == .words {
-                    Picker("Hear", selection: Binding { app.settings.withBefore } set: { app.change(app.settings.with(withBefore: $0)) }) {
+                    Picker("Hear", selection: Binding { app.settings.wholeWord } set: { app.change(app.settings.with(wholeWord: $0)) }) {
                         Text("Alone").tag(false)
-                        Text("With One Before").tag(true)
+                        Text("Whole Word").tag(true)
                     }
                 }
             }

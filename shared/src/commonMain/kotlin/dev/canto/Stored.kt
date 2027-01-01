@@ -28,7 +28,8 @@ data class Stored(val values: Map<String, Any> = emptyMap()) {
                 fourTones = values["fourTones"] as? Boolean ?: default.fourTones,
                 // Up to 1.24 there were only two.
                 drill = enum("drill", if (values["listening"] == true) Drill.Sounds else default.drill),
-                withBefore = values["withBefore"] as? Boolean ?: default.withBefore,
+                // It was only the syllable before at first.
+                wholeWord = values["withBefore"] as? Boolean ?: default.wholeWord,
                 toneSeconds = (values["toneSeconds"] as? Number)?.toFloat() ?: default.toneSeconds,
                 yale = values["yale"] as? Boolean ?: default.yale,
                 font = enum("font", default.font),
@@ -61,7 +62,7 @@ data class Stored(val values: Map<String, Any> = emptyMap()) {
         "mixTones" to settings.mixTones,
         "fourTones" to settings.fourTones,
         "drill" to settings.drill.name,
-        "withBefore" to settings.withBefore,
+        "withBefore" to settings.wholeWord,
         "toneSeconds" to settings.toneSeconds,
         "yale" to settings.yale,
         "font" to settings.font.name,

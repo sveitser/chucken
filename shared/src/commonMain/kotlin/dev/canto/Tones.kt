@@ -56,7 +56,10 @@ data class ToneQuestion(
     fun word(tones: List<Int>) = words.find { it.tone in tones }
 
     /** What to play for it. */
-    fun sound(settings: Settings) = if (heard == null) card else if (drill == Drill.Words && settings.withBefore) heard.pair else heard.sound
+    fun sound(settings: Settings) = if (heard == null) card else if (around(settings) != null) heard.whole else heard.sound
+
+    /** What is heard with the syllable. Null if it is alone. */
+    fun around(settings: Settings) = heard?.word?.takeIf { drill == Drill.Words && settings.wholeWord }
 
     /** What it says for one of the [choices]. For a single sound, the reading would tell which word it is, and you would remember that and not the tone. */
     fun options(tones: List<Int>, yale: Boolean) = tones.joinToString(" / ") { if (drill == Drill.Sounds) "$it" else option(it, yale) }

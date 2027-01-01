@@ -10,6 +10,19 @@ class DictionaryTest {
         File("../app/src/main/assets/${Dictionary.ASSET}").readBytes(),
         File("../app/src/main/assets/frequency.tsv").useLines { Frequency.parse(it) },
     )
+    /** tools/street/voices.py splits them on its own, as it needs to know before it cuts. */
+    @Test
+    fun soundsAreWholeWords() {
+        val snippets = File("../app/src/main/assets/${Snippet.ASSET}").useLines { lines -> File("../app/src/main/assets/${ToneWord.ASSET}").useLines { Snippet.parse(lines, it) } }
+        for (snippet in snippets) {
+            val word = snippet.word ?: continue
+            val all = dictionary.words(snippet.phrase)
+            val i = all.indexOfFirst { snippet.at in it.from..<it.to }
+            val its = if (all[i].to - all[i].from > 1) all[i] else all[i].copy(from = all[i - 1].from)
+            assertEquals(snippet.toString(), its.from to its.to, snippet.at - word.before to snippet.at + word.after + 1)
+        }
+    }
+
     private val deck = File("../app/src/main/assets/${Deck.ASSET}").useLines { Deck.parse(it) }
 
     @Test

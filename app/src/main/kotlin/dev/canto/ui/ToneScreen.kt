@@ -64,7 +64,7 @@ fun ToneScreen(
     onBack: () -> Unit,
     onMet: () -> Unit = {},
     onDrill: (Drill) -> Unit = {},
-    onBefore: (Boolean) -> Unit = {},
+    onWhole: (Boolean) -> Unit = {},
     recordings: RecordingsState = RecordingsState(),
     onDownload: () -> Unit = {},
     /** Null if there is no earlier one. */
@@ -96,7 +96,7 @@ fun ToneScreen(
             Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 4.dp)) {
                 val strings = strings
                 Choice("", Drill.entries, settings.drill, strings::drill, onSelect = onDrill)
-                if (settings.drill == Drill.Words) Choice("", listOf(false, true), settings.withBefore, { if (it) strings.withBefore else strings.alone }, onSelect = onBefore)
+                if (settings.drill == Drill.Words) Choice("", listOf(false, true), settings.wholeWord, { if (it) strings.wholeWord else strings.alone }, onSelect = onWhole)
             }
             if (practice?.question != null) ToneAsked(practice, settings, speech, onSpeak, onPick, Modifier.weight(1f), onMet, onLookOn)
             else if (practice != null && settings.drill != Drill.Sentences && recordings.missing > 0) Column(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp)) {
@@ -131,7 +131,7 @@ internal fun ToneAsked(
                 CardPanels(
                     question.card, Lang.Cantonese, false, speech, settings, { _, lang -> onSpeak(if (listens && practice.picked == null) question.sound(settings) else question.card, lang) }, null, text, fit,
                     told = hello != null || practice.picked != null, onlyHeard = listens && practice.picked == null,
-                    syllable = question.toneless(settings.yale).takeIf { question.drill == Drill.Words }, before = settings.withBefore,
+                    syllable = question.toneless(settings.yale).takeIf { question.drill == Drill.Words }, around = question.around(settings),
                 )
             }
         }

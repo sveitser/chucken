@@ -121,7 +121,7 @@ data class Study internal constructor(
         // The page with tones is open and starts again.
         val again = settings.drill != this.settings.drill && tones != null && !asking
         // To hear the difference.
-        val replay = tones?.question?.takeIf { it.drill == Drill.Words && tones.picked == null && settings.withBefore != this.settings.withBefore && !again }
+        val replay = tones?.question?.takeIf { it.drill == Drill.Words && tones.picked == null && settings.wholeWord != this.settings.wholeWord && !again }
         return copy(settings = settings, fading = fading.copy(after = settings.soundAfter)).let {
             Outcome(if (same) it else it.rebuilt(now), hush = replay != null, say = replay?.let { question -> Say(question.sound(settings), Lang.Cantonese) }, ask = again)
         }

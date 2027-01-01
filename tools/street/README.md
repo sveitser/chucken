@@ -23,7 +23,7 @@ Pick new cards from there, or look for a topic:
 a few long stretches of one person talking. They are cut where the sound changes from one word to the next, and about one in five then sounds like
 that syllable and nothing else. 
 It takes two kinds. For "Sounds", those whose pitch alone clearly tells the tone, which only tones 1, 2 and 4 do often enough. For "Words", any tone, however it was
-said, of the syllables in `words.tsv`, which has a word for each tone that a syllable can have. How the app cuts them is in `Snippet.kt`. Progress goes by their ids, so a new run keeps what it can. Listen to some of each voice.
+said, of the syllables in `words.tsv`, which has a word for each tone that a syllable can have. Of those it also finds the whole word, and for one of a single syllable the word before too. How the app cuts them is in `Snippet.kt`. Progress goes by their ids, so a new run keeps what it can. Listen to some of each voice.
 
 `tonemap.py clips models out` makes a page that draws the pitch of them all, and of some that the app does not have, and plays them.
 `tonepairs.py clips models out` adds all syllables that are next to each other.

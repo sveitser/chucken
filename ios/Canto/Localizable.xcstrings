@@ -3534,6 +3534,22 @@
         }
       }
     },
+    "Whole Word" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整个词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整個詞"
+          }
+        }
+      }
+    },
     "With 4, tones 2 and 5 count as one, and so do 3 and 6" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3562,22 +3578,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下次顯示更多"
-          }
-        }
-      }
-    },
-    "With One Before" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "连前一个字"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "連前一個字"
           }
         }
       }

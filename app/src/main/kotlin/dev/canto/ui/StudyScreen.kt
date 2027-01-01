@@ -87,6 +87,7 @@ import dev.canto.Problem
 import dev.canto.Session
 import dev.canto.Settings
 import dev.canto.Shows
+import dev.canto.Snippet
 import dev.canto.SpeechState
 import dev.canto.Study
 import dev.canto.StudyState
@@ -297,9 +298,9 @@ internal fun CardPanels(
     faded: Faded? = null,
     /** Nothing shows, as the question is what is heard. */
     onlyHeard: Boolean = false,
-    /** What does show of it then: how it is read without the tone, and that there is another [before] it. */
+    /** What does show of it then: how it is read without the tone, and that there are others [around] it. */
     syllable: String? = null,
-    before: Boolean = false,
+    around: Snippet.Stretch? = null,
 ) {
     val answer = if (front == Lang.Cantonese) Lang.Mandarin else Lang.Cantonese
     // Starts settled, so undo and rotation show the answer at once.
@@ -319,7 +320,7 @@ internal fun CardPanels(
             mark = !onlyHeard,
         ) {
             if (revealed) Strip(card, front, text, fit.lead, marks, onLookUp, faded)
-            else if (onlyHeard || faded?.shows == Shows.Sound) Ear(speech.speaking == front, syllable, before)
+            else if (onlyHeard || faded?.shows == Shows.Sound) Ear(speech.speaking == front, syllable, around)
             else Face(card, front, text, fit.front, marks, null, told, faded)
         }
         val rest = fit.panels - lead - SEAM
@@ -384,7 +385,7 @@ private fun Stage(faded: Faded, modifier: Modifier) {
 
 /** In place of a card of which only the sound is left, or that and a [syllable] without its tone. */
 @Composable
-private fun Ear(speaking: Boolean, syllable: String?, before: Boolean) {
+private fun Ear(speaking: Boolean, syllable: String?, around: Snippet.Stretch?) {
     val scheme = MaterialTheme.colorScheme
     @Composable fun Speaker(size: Dp) = Box(Modifier.size(size).background(langColors(Lang.Cantonese).button.copy(alpha = if (speaking) 0.75f else 1f), CircleShape), Alignment.Center) {
         Icon(Icons.Speak, if (speaking) strings.playing else null, Modifier.size(size / 2), tint = scheme.onTertiary)
@@ -393,8 +394,13 @@ private fun Ear(speaking: Boolean, syllable: String?, before: Boolean) {
     else BoxWithConstraints(Modifier.fillMaxSize(), Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                if (before) Box(Modifier.width(44.dp).fillMaxHeight().padding(vertical = 12.dp).background(LocalContentColor.current.copy(alpha = 0.2f), RoundedCornerShape(12.dp)))
+                // They get narrower if the syllable leaves little room.
+                @Composable fun others(count: Int) = repeat(count) {
+                    Box(Modifier.weight(1f, fill = false).width(44.dp).fillMaxHeight().padding(vertical = 12.dp).background(LocalContentColor.current.copy(alpha = 0.2f), RoundedCornerShape(12.dp)))
+                }
+                others(around?.before ?: 0)
                 Text(syllable, style = MaterialTheme.typography.displayLarge, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                others(around?.after ?: 0)
             }
             Speaker((this@BoxWithConstraints.maxHeight * 0.4f).coerceIn(56.dp, 136.dp))
         }

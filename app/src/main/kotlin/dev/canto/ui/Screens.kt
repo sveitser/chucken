@@ -118,7 +118,7 @@ fun Screens(model: CantoViewModel, settings: Settings) {
                     flagged = tones?.question?.isFlagged(problems) == true,
                     onFlag = { tones?.question?.let(model::flag) },
                     onDrill = { drill -> model.update { it.copy(drill = drill) } },
-                    onBefore = { on -> model.update { it.copy(withBefore = on) } },
+                    onWhole = { on -> model.update { it.copy(wholeWord = on) } },
                     recordings = recordings,
                     onDownload = model.recordings::download,
                 )

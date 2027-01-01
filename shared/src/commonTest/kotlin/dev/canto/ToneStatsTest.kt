@@ -7,7 +7,7 @@ import kotlin.test.assertNull
 class ToneStatsTest {
     private val snippet = Snippet(1, Card("voice-a", "", "", "", "", "啲錢", "di1 cin2"), 1, Clip("a", "a.zip", 0, 1, 0, 40, 0), 5, 12, 0)
     private val word = Snippet(
-        1, Card("voice-b", "", "", "", "", "你買", "nei5 maai5"), 1, Clip("b", "a.zip", 0, 1, 0, 40, 0), 5, 12, 0, clear = false, before = 4,
+        1, Card("voice-b", "", "", "", "", "你買", "nei5 maai5"), 1, Clip("b", "a.zip", 0, 1, 0, 40, 0), 5, 12, 0, clear = false, word = Snippet.Stretch(4, 12, 1, 0),
         words = listOf(ToneWord("maai4", "埋", "to gather"), ToneWord("maai5", "買", "to buy"), ToneWord("maai6", "賣", "to sell")),
     )
     private var at = 0L

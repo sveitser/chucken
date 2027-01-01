@@ -19,16 +19,16 @@ data class Snippet(
     val steps: Int,
     /** Its pitch alone shows its tone, so it is for [Drill.Sounds]. */
     val clear: Boolean = true,
-    /** The frame where the syllable before it starts, if that can be heard with it. */
-    val before: Int? = null,
+    /** The word it is in, if that can be heard too. */
+    val word: Stretch? = null,
     /** What it may be for [Drill.Words], one for each tone that the syllable has. Empty if it is not for that. */
     val words: List<ToneWord> = emptyList(),
 ) {
     /** What to play for only the syllable. */
     val sound get() = phrase.copy(key = "$SOUND${clip.id}")
 
-    /** What to play for it and the one before. */
-    val pair get() = phrase.copy(key = "$PAIR${clip.id}")
+    /** What to play for its whole [word]. */
+    val whole get() = phrase.copy(key = "$WHOLE${clip.id}")
 
     /** What it asks, for each [Drill] it is good for. */
     val questions: List<ToneQuestion> get() {
@@ -40,8 +40,8 @@ data class Snippet(
     /** Null if it is not good for [drill]. */
     fun question(drill: Drill) = questions.find { it.drill == drill }
 
-    /** Only the syllable, or also the one before, from the recording of the phrase. What is around is silent, but has to be there: a frame of an MP3 needs those before it. */
-    fun cut(phrase: ByteArray, from: Int = this.from): ByteArray {
+    /** Only the syllable, or other frames, from the recording of the phrase. What is around is silent, but has to be there: a frame of an MP3 needs those before it. */
+    fun cut(phrase: ByteArray, from: Int = this.from, to: Int = this.to): ByteArray {
         val frames = Mp3.frames(phrase)
         require(from in BEFORE..<to && to < frames.size) { "${clip.id} has only ${frames.size} frames" }
         val silent = List(frames.size) { i -> frames[i].copyOf().also { Mp3.louder(it, -255) } }
@@ -50,11 +50,14 @@ data class Snippet(
         return Mp3.join(ends + silent.subList(from - BEFORE, from) + frames.subList(from, to).onEach { Mp3.louder(it, steps) } + silent[to] + ends)
     }
 
+    /** Some frames, as for a syllable, and how many syllables they have before and after it. That is a word, or two if the syllable is a word of its own: the one before it too. */
+    data class Stretch(val from: Int, val to: Int, val before: Int, val after: Int)
+
     companion object {
         const val ASSET = "voices.tsv"
         private const val PHRASE = "voice-"
         private const val SOUND = "syllable-"
-        private const val PAIR = "pair-"
+        private const val WHOLE = "word-"
         private const val BEFORE = 3
         private const val ENDS = 8
 
@@ -68,9 +71,9 @@ data class Snippet(
             val phrase = Card("$PHRASE${f[0]}", english = "", simplified = "", traditional = "", pinyin = "", cantonese = f[2], jyutping = f[3])
             val clip = Clip(f[0], f[8], f[9].toLong(), f[10].toInt(), f[11].toInt(), f[12].toInt(), f[13].toInt())
             val at = f[4].toInt()
-            val before = f[15].toIntOrNull()
-            val choices = if (before == null) emptyList() else said(phrase, at).let { (character, reading) -> ToneWord.choices(words, reading, character, f[10].toInt()) }
-            return Snippet(f[1].toInt(), phrase, at, clip, from = f[5].toInt(), to = f[6].toInt(), steps = f[7].toInt(), clear = f[14] == "1", before, choices)
+            val word = if (f[15].isEmpty()) null else f.subList(15, 19).map { it.toInt() }.let { (from, to, before, after) -> Stretch(from, to, before, after) }
+            val choices = if (word == null) emptyList() else said(phrase, at).let { (character, reading) -> ToneWord.choices(words, reading, character, f[10].toInt()) }
+            return Snippet(f[1].toInt(), phrase, at, clip, from = f[5].toInt(), to = f[6].toInt(), steps = f[7].toInt(), clear = f[14] == "1", word, choices)
         }
     }
 }
@@ -106,7 +109,7 @@ data class ToneWord(
 class Sounds(deck: List<Clip>, val snippets: List<Snippet>) {
     /** What to fetch. */
     val clips: Map<String, Clip> = deck.associateBy { "deck-${it.id}" } + snippets.associate { it.phrase.key to it.clip }
-    private val syllables = snippets.associateBy { it.sound.key } + snippets.filter { it.before != null }.associateBy { it.pair.key }
+    private val syllables = snippets.associateBy { it.sound.key } + snippets.filter { it.word != null }.associateBy { it.whole.key }
 
     /** Whether [key] is only there as a recording, which a phone's voice cannot stand in for. */
     fun onlyRecorded(key: String) = !key.startsWith("deck-") && source(key) != null
@@ -117,7 +120,7 @@ class Sounds(deck: List<Clip>, val snippets: List<Snippet>) {
     /** What to play for [key], as loud as the others, from the recording that was [cut] for its [source]. */
     fun play(key: String, cut: ByteArray): ByteArray = syllables[key]?.let {
         try {
-            if (key == it.pair.key) it.cut(cut, it.before!!) else it.cut(cut)
+            if (key == it.whole.key) it.cut(cut, it.word!!.from, it.word.to) else it.cut(cut)
         } catch (_: IllegalArgumentException) {
             null
         }

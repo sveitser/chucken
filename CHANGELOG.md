@@ -1,6 +1,6 @@
 # Changelog
 
-## Next
+## 1.26.1
 
 - Words: the answer is the full sentence again, as for the others, now with the whole word marked. The line below names the word, its tones and what it means.
 

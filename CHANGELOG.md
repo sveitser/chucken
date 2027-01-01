@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.26.0
+
+- Words: "Whole word" takes the place of "With one before", which often cut a word in two. Squares stand for the other syllables that you hear. A word of one syllable comes with the word before it. 353 recordings of 39 syllables. The home page offers to download the new ones.
+- Words: after your answer the whole word shows, with all of its tones, what it means and the sentence it is from. The English no longer shows before you answer.
+- Sentences: tones that a syllable never has in speech are faint and cannot be chosen, going by five million syllables of real speech. Syllables that only have one tone, such as 唔, are not asked any more. What the stats call guessing is higher for that.
+
 ## 1.25.0
 
 - Tones: a new way to practise, "Words". You see a syllable without its tone, such as "zyu", hear it in real speech and choose which word it was: 豬, 主, 注 or 住. Only tones that the syllable has are there to choose from. Hear it alone, or with the one before it. 299 recordings of 36 syllables.

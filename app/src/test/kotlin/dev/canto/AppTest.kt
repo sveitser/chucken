@@ -176,7 +176,7 @@ class AppTest {
         compose.waitUntil(10_000) { compose.onAllNodes(hasText("Which tone is", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         val question = model.tones.value!!.question!!
         compose.onNodeWithText("Which tone is ${question.character}?").assertIsDisplayed()
-        compose.onNodeWithText(question.option(if (knew) question.tone else question.tone % 6 + 1, false)).performClick()
+        compose.onNodeWithText(question.option(if (knew) question.tone else question.choices.first { question.possible(it) && question.tone !in it }[0], false)).performClick()
         return question
     }
 

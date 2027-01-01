@@ -126,10 +126,12 @@ internal fun ToneAsked(
     val haptics = LocalHapticFeedback.current
     Column(modifier) {
         BoxWithConstraints(Modifier.weight(1f)) {
-            val (text, fit) = rememberCardText(question.card, settings, Lang.Cantonese, maxWidth - 32.dp, maxHeight, maxHeight, question.takeIf { hello == null })
+            val told = hello == null && practice.picked != null
+            val shown = if (told) question.shown else question
+            val (text, fit) = rememberCardText(shown.card, settings, Lang.Cantonese, maxWidth - 32.dp, maxHeight, maxHeight, shown.takeIf { hello == null }, under = question.under(settings).takeIf { told && question.drill == Drill.Words })
             key(question) {
                 CardPanels(
-                    question.card, Lang.Cantonese, false, speech, settings, { _, lang -> onSpeak(if (listens && practice.picked == null) question.sound(settings) else question.card, lang) }, null, text, fit,
+                    shown.card, Lang.Cantonese, false, speech, settings, { _, lang -> onSpeak(if (listens && practice.picked == null) question.sound(settings) else question.card, lang) }, null, text, fit,
                     told = hello != null || practice.picked != null, onlyHeard = listens && practice.picked == null,
                     syllable = question.toneless(settings.yale).takeIf { question.drill == Drill.Words }, around = question.around(settings),
                 )
@@ -142,8 +144,8 @@ internal fun ToneAsked(
             Text(
                 when {
                     practice.picked == null -> asks
-                    !practice.knew -> strings.itsTone(question.answer(settings.yale), question.tone)
-                    question.four || question.heard != null -> strings.rightTone(question.answer(settings.yale), question.tone)
+                    !practice.knew -> strings.itsTone(question.answer(settings.yale), question.tone.takeIf { question.drill != Drill.Words })
+                    question.four || question.heard != null -> strings.rightTone(question.answer(settings.yale), question.tone.takeIf { question.drill != Drill.Words })
                     else -> strings.right
                 },
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -195,15 +197,15 @@ private fun Option(practice: TonePractice, tones: List<Int>, reading: String, se
     }
     val lines = tones.map { Contour.all[it - 1] to (toneColors.of(Lang.Cantonese, it).takeIf { settings.toneColors && !right && !wrong } ?: ink) }
     val word = practice.question?.word(tones)
+    val possible = practice.question?.possible(tones) != false
     Surface(
-        onClick, modifier.alpha(if (told && !right && !wrong) 0.4f else 1f), enabled = !told,
+        onClick, modifier.alpha(if (told && !right && !wrong) 0.4f else if (possible) 1f else 0.25f), enabled = !told && possible,
         shape = RoundedCornerShape(24.dp), color = ground, contentColor = ink,
     ) {
         Box(Modifier.heightIn(min = 92.dp), Alignment.Center) {
             if (word != null) Column(Modifier.padding(horizontal = 4.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(word.character, color = lines[0].second, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
                 Text(reading, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                if (settings.english) Text(word.meaning, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, maxLines = 2)
             } else Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Contours(lines)
                 Text(reading, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = tones.size)

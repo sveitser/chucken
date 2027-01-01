@@ -36,8 +36,8 @@ class ToneStatsTest {
         assertEquals(listOf(null, 50, null, null, null, null), stats.sounds.tones.map { it.now })
         assertEquals(listOf(null, null, null, null, 80, 0), stats.sentences.tones.map { it.now })
         assertEquals(listOf(50 to 6, 40 to 10), listOf(stats.sounds, stats.sentences).map { it.all.now to it.all.count })
-        // One of three, and half of the time each one of six and of four.
-        assertEquals(listOf(33, 21), listOf(stats.sounds.guess, stats.sentences.guess))
+        // One of three, and half of the time each one of four and of two, as nobody says ngo1 and ngo3, or any of sik2 to sik5.
+        assertEquals(listOf(33, 38), listOf(stats.sounds.guess, stats.sentences.guess))
     }
 
     @Test

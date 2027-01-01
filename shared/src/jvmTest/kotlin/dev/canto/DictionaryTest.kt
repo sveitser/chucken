@@ -18,6 +18,7 @@ class DictionaryTest {
             val word = snippet.word ?: continue
             val all = dictionary.words(snippet.phrase)
             val i = all.indexOfFirst { snippet.at in it.from..<it.to }
+            assertEquals(snippet.toString(), all[i].to - all[i].from > 1, word.meaning != null)
             val its = if (all[i].to - all[i].from > 1) all[i] else all[i].copy(from = all[i - 1].from)
             assertEquals(snippet.toString(), its.from to its.to, snippet.at - word.before to snippet.at + word.after + 1)
         }

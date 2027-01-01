@@ -91,7 +91,7 @@ footer { text-align: center; font-size: .9rem; color: var(--soft) }
 @media (max-height: 40rem) {
   .sounding > .display { font-size: 2rem }
   .cards .panel:has(.sounding) { padding-block: .75rem }
-  .choices > .tone:has(.sign) { min-height: 5rem }
+  .choices > .tone:has(.sign) { min-height: 4.5rem }
 }
 .ear { align-self: center; display: grid; place-items: center; width: 11rem; height: 11rem; border-radius: 50%; background: var(--canto); color: var(--on-accent) }
 .speaking .ear .icon { animation: speak 1s infinite alternate }
@@ -190,12 +190,13 @@ dialog::backdrop { background: #0006 }
 .sign { font-size: 2.1rem; font-weight: 700; line-height: 1.15 }
 .tone.tick .sign, .tone.cross .sign { color: inherit }
 .sign ~ .tone-reading { font-size: 1.05rem }
-.sign ~ .small { text-align: center; line-height: 1.2 }
 .one-of { flex-wrap: nowrap }
 .one-of > .option { flex: 1; padding-inline: .25rem; min-height: 2.5rem; text-align: center; justify-content: center }
 .drill-row { display: flex; align-items: center; gap: .75rem; min-height: 3.5rem }
 .tone { position: relative; min-height: 5.75rem; border-radius: 1.5rem; background: var(--highest); display: flex; flex-direction: column; align-items: center; justify-content: center }
 .tone:disabled { opacity: .4 }
+.tone.never { opacity: .25 }
+.under { font-size: 1.35rem; line-height: 1.4; white-space: pre-line; padding-inline-end: 2.5rem }
 .tone.tick, .tone.cross { opacity: 1 }
 .tone.tick { background: var(--tick-panel) }
 .tone.cross { background: var(--cross-panel) }

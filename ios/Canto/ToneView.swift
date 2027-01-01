@@ -73,7 +73,8 @@ struct ToneAsked: View {
         } else if let question = practice.question {
             GeometryReader { space in
                 ScrollView {
-                    CardPanels(card: question.card, front: .cantonese, revealed: false, onPlay: { _ in app.study.play(listens ? question.sound(settings: app.settings) : question.card, .cantonese) }, practice: practice, onlyHeard: listens)
+                    let told = practice.picked != nil
+                    CardPanels(card: told ? question.shown.card : question.card, front: .cantonese, revealed: false, onPlay: { _ in app.study.play(listens ? question.sound(settings: app.settings) : question.card, .cantonese) }, practice: practice, onlyHeard: listens, under: told && question.drill == .words ? question.under(settings: app.settings) : nil)
                         .padding(.horizontal)
                         .frame(minHeight: space.size.height)
                 }
@@ -140,12 +141,15 @@ struct ToneAsked: View {
         if practice.picked == nil { return asks(question) }
         if practice.knew && !question.four && question.heard == nil { return Text("Right") }
         let reading = question.answer(yale: app.settings.yale)
+        // A whole word has more than one tone.
+        if question.drill == .words { return practice.knew ? Text("Right, \(reading)") : Text("It’s \(reading)") }
         return practice.knew ? Text("Right, \(reading), \(toneName([question.tone]))") : Text("It’s \(reading), \(toneName([question.tone]))")
     }
 
     private func option(_ tones: [Int32], _ question: ToneQuestion) -> some View {
         let settings = app.settings
         let told = practice.picked != nil
+        let possible = question.possible(tones: tones.map { KotlinInt(int: $0) })
         let right = told && tones.contains(question.tone)
         let wrong = !right && practice.picked.map { tones.contains($0.int32Value) } ?? false
         let ground = right ? settings.look.tick.opacity(0.3) : wrong ? settings.look.cross.opacity(0.25) : settings.look.row ?? Color(.secondarySystemBackground)
@@ -156,7 +160,6 @@ struct ToneAsked: View {
                 if let word = question.word(tones: all) {
                     Text(word.character).font(.largeTitle.bold()).foregroundStyle(colored ? settings.look.tones[Int(tones[0])] : .primary)
                     Text(question.options(tones: all, yale: settings.yale)).font(.headline)
-                    if settings.english { Text(word.meaning).font(.subheadline) }
                 } else {
                     Contours(tones: tones, colored: colored)
                     Text(question.options(tones: all, yale: settings.yale)).font(.title3.bold())
@@ -174,7 +177,8 @@ struct ToneAsked: View {
             .contentShape(.rect(cornerRadius: 22))
         }
         .buttonStyle(.plain)
-        .opacity(told && !right && !wrong ? 0.4 : 1)
+        .opacity(told && !right && !wrong ? 0.4 : possible ? 1 : 0.25)
+        .disabled(!possible)
         .allowsHitTesting(!told)
         .accessibilityIdentifier("tone-\(tones[0])")
     }

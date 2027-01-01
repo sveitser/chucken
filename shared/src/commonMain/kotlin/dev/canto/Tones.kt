@@ -46,6 +46,9 @@ data class ToneQuestion(
     /** How many of the [choices] go next to each other. */
     val columns get() = if (choices.size == 2 || choices.size == 4) 2 else 3
 
+    /** Whether the syllable is ever said with one of [tones], which are one of the [choices]. */
+    fun possible(tones: List<Int>) = drill != Drill.Sentences || tones.any { it == tone || it in Heard.tones(base) }
+
     /** Whether choosing [tone] is right. */
     fun accepts(tone: Int) = choices.any { tone in it && this.tone in it }
 
@@ -64,8 +67,23 @@ data class ToneQuestion(
     /** What it says for one of the [choices]. For a single sound, the reading would tell which word it is, and you would remember that and not the tone. */
     fun options(tones: List<Int>, yale: Boolean) = tones.joinToString(" / ") { if (drill == Drill.Sounds) "$it" else option(it, yale) }
 
+    /** What to show once it is told. For a syllable that is its word, and not all of the sentence, which [under] has. */
+    val shown: ToneQuestion get() {
+        if (drill != Drill.Words) return this
+        val syllables = Romanization.align(card.cantonese, card.jyutping, yale = false)!!
+        val (before, after) = heard?.word?.takeIf { it.meaning != null }?.let { it.before to it.after } ?: (0 to 0)
+        val word = syllables.subList(at - before, at + after + 1)
+        return copy(card = card.copy(cantonese = word.joinToString("") { it.text }, jyutping = word.joinToString(" ") { it.reading }), at = before)
+    }
+
+    /** What to show under the word: what it means, and the sentence. */
+    fun under(settings: Settings): String {
+        val meaning = heard?.word?.meaning ?: words.find { it.tone == tone }?.meaning
+        return listOfNotNull(meaning.takeIf { settings.english }, card.cantonese).joinToString("\n")
+    }
+
     /** What it was, once that is told. */
-    fun answer(yale: Boolean) = option(tone, yale).let { if (drill == Drill.Words) "$character $it" else it }
+    fun answer(yale: Boolean) = if (drill == Drill.Words) shown.card.let { "${it.cantonese} ${Romanization.show(it.jyutping, yale)}" } else option(tone, yale)
 
     /** The reading with its tone left open. */
     fun open(yale: Boolean) = toneless(yale) + "?"
@@ -73,7 +91,7 @@ data class ToneQuestion(
     fun toneless(yale: Boolean) = Romanization.toneless(reading, yale)
 
     /** What a question was about, as far as its [key] tells. */
-    data class Asked(val tone: Int, val choices: List<List<Int>>, val drill: Drill)
+    data class Asked(val tone: Int, val choices: List<List<Int>>, val drill: Drill, /** How many of them are possible. */ val possible: Int = choices.size)
 
     companion object {
         private const val PREFIX = "tone-"
@@ -90,15 +108,18 @@ data class ToneQuestion(
         fun asked(key: String, heard: Map<String, ToneQuestion>): Asked? {
             heard[key]?.let { return Asked(it.tone, it.choices, it.drill) }
             if (!isTone(key) || key.startsWith("${PREFIX}heard-") || key.startsWith("${PREFIX}word-")) return null
-            return Asked(key.last().digitToIntOrNull() ?: return null, if (key.startsWith("${PREFIX}4-")) FOUR else SIX, Drill.Sentences)
+            val tone = key.last().digitToIntOrNull() ?: return null
+            val choices = if (key.startsWith("${PREFIX}4-")) FOUR else SIX
+            val tones = Heard.tones(key.substringAfterLast('-').dropLast(1)) + tone
+            return Asked(tone, choices, Drill.Sentences, choices.count { it.any(tones::contains) })
         }
 
-        /** What [card] can ask for. A character that is there twice would give itself away. */
+        /** What [card] can ask for. A character that is there twice would give itself away, and one that can only have one tone leaves nothing to hear. */
         fun of(card: Card, four: Boolean = false): List<ToneQuestion> {
             val syllables = Romanization.align(card.cantonese, card.jyutping, yale = false).orEmpty()
             return syllables.mapIndexedNotNull { i, (text, reading) ->
                 val asks = Romanization.isHan(text[0]) && READING.matches(reading) && syllables.count { it.text == text } == 1
-                if (asks) ToneQuestion(card, i, text, reading, four) else null
+                if (asks) ToneQuestion(card, i, text, reading, four).takeIf { it.choices.count(it::possible) > 1 } else null
             }
         }
     }
@@ -135,9 +156,9 @@ data class TonePractice(
     /** What to store, once a tone is chosen. */
     val review: Review? get() = question?.takeIf { picked != null }?.let { reviews[it.key] }
 
-    /** Grades by itself. Only the first [tone] chosen counts. */
+    /** Grades by itself. Only the first [tone] chosen counts, and none that the syllable never has. */
     fun pick(tone: Int): TonePractice {
-        if (question == null || picked != null || hello != null) return this
+        if (question == null || picked != null || hello != null || question.choices.none { tone in it && question.possible(it) }) return this
         val knew = question.accepts(tone)
         val review = Session.grade(question.key, Lang.Cantonese, reviews[question.key], day, knew)
         return copy(picked = tone, reviews = reviews + (question.key to review), right = if (knew) right + 1 else right, total = total + 1)

@@ -58,7 +58,7 @@ private class App(settings: Settings = Settings(newPerDay = 5), var cards: List<
         act { grade(knew, it) }
     }
 
-    fun pick(right: Boolean = true) = act { now -> pickTone(study.tones?.question?.tone?.let { if (right) it else it % 6 + 1 } ?: 1, now) }
+    fun pick(right: Boolean = true) = act { now -> pickTone(study.tones?.question?.run { if (right) tone else choices.first { possible(it) && tone !in it }[0] } ?: 1, now) }
 
     fun change(settings: Settings) {
         store = store.copy(settings = Stored(store.settings).with(settings).values)

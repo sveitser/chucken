@@ -67,9 +67,10 @@ interface Strings {
     /** The tones 3 and 6 as one. */
     val levelTones: String
     fun toneName(tones: List<Int>) = if (tones.size == 1) toneNames[tones[0] - 1] else if (2 in tones) risingTones else levelTones
-    fun itsTone(reading: String, tone: Int): String
+    /** [tone] is null after a whole word, which has more than one. */
+    fun itsTone(reading: String, tone: Int?): String
     /** For when the choice left open which tone it is. */
-    fun rightTone(reading: String, tone: Int): String
+    fun rightTone(reading: String, tone: Int?): String
     fun toneScore(right: Int, total: Int): String
     /** Shows the tone answered before again. */
     val lookBack: String
@@ -319,8 +320,8 @@ private object EnglishStrings : Strings {
     override val voiceHow = "Listen to how high and how low it goes. Next come single syllables of this voice."
     override val begin = "Start"
     override val needsRecordings = "This needs the recordings."
-    override fun itsTone(reading: String, tone: Int) = "It's $reading, ${toneNames[tone - 1]}"
-    override fun rightTone(reading: String, tone: Int) = "Right, $reading, ${toneNames[tone - 1]}"
+    override fun itsTone(reading: String, tone: Int?) = "It's $reading${tone?.let { ", " + toneNames[it - 1] }.orEmpty()}"
+    override fun rightTone(reading: String, tone: Int?) = "Right, $reading${tone?.let { ", " + toneNames[it - 1] }.orEmpty()}"
     override fun toneScore(right: Int, total: Int) = "$right of $total right"
     override val lookBack = "Last answer"
     override val lookOn = "Next"
@@ -601,8 +602,8 @@ private object SimplifiedStrings : Strings {
     override val voiceHow = "听听这个声音有多高、多低。接下来是它说的单个字音。"
     override val begin = "开始"
     override val needsRecordings = "这项练习需要下载录音。"
-    override fun itsTone(reading: String, tone: Int) = "是 $reading，${toneNames[tone - 1]}"
-    override fun rightTone(reading: String, tone: Int) = "对，$reading，${toneNames[tone - 1]}"
+    override fun itsTone(reading: String, tone: Int?) = "是 $reading${tone?.let { "，" + toneNames[it - 1] }.orEmpty()}"
+    override fun rightTone(reading: String, tone: Int?) = "对，$reading${tone?.let { "，" + toneNames[it - 1] }.orEmpty()}"
     override fun toneScore(right: Int, total: Int) = "答对 $right / $total"
     override val lookBack = "上一题"
     override val lookOn = "继续"
@@ -883,8 +884,8 @@ private object TraditionalStrings : Strings {
     override val voiceHow = "聽聽這個聲音有多高、多低。接下來是它說的單個字音。"
     override val begin = "開始"
     override val needsRecordings = "這項練習需要下載錄音。"
-    override fun itsTone(reading: String, tone: Int) = "是 $reading，${toneNames[tone - 1]}"
-    override fun rightTone(reading: String, tone: Int) = "對，$reading，${toneNames[tone - 1]}"
+    override fun itsTone(reading: String, tone: Int?) = "是 $reading${tone?.let { "，" + toneNames[it - 1] }.orEmpty()}"
+    override fun rightTone(reading: String, tone: Int?) = "對，$reading${tone?.let { "，" + toneNames[it - 1] }.orEmpty()}"
     override fun toneScore(right: Int, total: Int) = "答對 $right / $total"
     override val lookBack = "上一題"
     override val lookOn = "繼續"

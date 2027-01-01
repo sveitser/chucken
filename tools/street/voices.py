@@ -38,7 +38,7 @@ SAME = 2  # times that a voice says the same syllable, for either exercise
 LONGEST = 4  # syllables to hear at once
 TRIES = 60  # for one syllable of Words, as most cannot be cut out cleanly
 # Where in a row it says if it is for Sounds, and what comes after if it is not for Words.
-CLEARLY, NOWHERE = -5, [""] * 4
+CLEARLY, NOWHERE = -6, [""] * 5
 # Sound bad to somebody who listened.
 BAD = {"419790_0-19", "374879_0-21", "14051_2-21"}
 ASSETS = os.path.join(find.HERE, "../../app/src/main/assets")
@@ -50,6 +50,8 @@ CLEAR, LESS, OTHER = range(3)
 HARD = re.compile("gw|kw|[ptkbdgczsfh]")
 HAN = re.compile("[\u3400-\u9fff]")
 SPELLING = str.maketrans("系繫渠吾慨哂曬喀架", "係係佢唔嘅晒晒㗎㗎")
+# The dictionary has these, but where they were found other words meet, or something else is said.
+WRONG = {"月錢", "年前", "道指", "權證", "好清", "反艇"}
 # Nobody wants to hear these again and again.
 NOT = re.compile("習|近平|政府|共產|中共|黨|特首|林鄭|黃之鋒|示威|暴動|親自部署|導彈|子彈|警|國安|總統|特朗普|拜登|烏克蘭|俄|北京|台灣|大陸|死|殺|強姦|性侵|屌|閪|柒|仆街")
 HERTZ = 16000
@@ -459,7 +461,7 @@ def with_word(clips, ear, agreed, s, text, at, start, end, more, first, last, st
         high += 1
     here = word(text, at)
     # The phrase may end within a word.
-    if not here or word("".join(a["text"] for a in agreed[low : high + 1]), k - low) != tuple(x + k - at - low for x in here):
+    if not here or text[slice(*here)] in WRONG or word("".join(a["text"] for a in agreed[low : high + 1]), k - low) != tuple(x + k - at - low for x in here):
         return None
     a, b = (x + k - at for x in here)
     if any(agreed[i]["gap"] > 0.5 for i in range(a + 1, b)):
@@ -521,9 +523,30 @@ def choose(clips, folder, voice):
         if (s["reading"], s["text"]) in words and n["word", s["reading"]] < SAME and tries[s["reading"]] < TRIES:
             tries[s["reading"]] += 1
             if (row := make(s)) and (found := with_word(clips, ear, agreed[s["clip"]], s, row[2], *map(int, row[4:8] + row[9:12]))):
-                add(s, row, "word")[-4:] = found
-    told_apart = sum(r[-4:] != NOWHERE for r in out.values())
+                add(s, row, "word")[-5:-1] = found
+    told_apart = sum(r[-5:] != NOWHERE for r in out.values())
     return list(out.values()), f"voice {voice}: {len(out.keys() & old.keys())} of {len(old)} stay, sounds {[n[t] for t in EASY]}, words {told_apart}"
+
+
+def meanings(rows):
+    """Adds what each word means, for those of more than one syllable: as before, or else the first meaning of the dictionary, to be proofread."""
+    inside = lambda r: r[2][int(r[4]) - int(r[-3]) : int(r[4]) + int(r[-2]) + 1]
+    known = {inside(r): r[-1] for r in present() if len(r) == 20 and r[-1]}
+    found = {}
+    with open(os.path.join(ASSETS, "dictionary.tsv")) as f:
+        for line in f:
+            text, reading, all_of_them = line.rstrip("\n").split("\t")
+            first = re.sub(r"\s*\([^)]*\)\s*", " ", all_of_them).split("/")[0].split(";")[0].strip()
+            found.setdefault(text, {}).setdefault(reading, first or all_of_them)
+    for r in rows:
+        if r[-5:] != NOWHERE:
+            text, at = inside(r), int(r[4])
+            ends = [0, *split(r[2])]
+            if not any(a == at and a + 1 in ends for a in ends):
+                its = found[text]
+                reading = " ".join(r[3].split(" ")[at - int(r[-3]) : at + int(r[-2]) + 1])
+                r[-1] = known.get(text) or its.get(reading) or next(iter(its.values()))
+    return rows
 
 
 def main():
@@ -539,11 +562,11 @@ def main():
     tones = collections.defaultdict(set)
     reading = lambda r: r[3].split(" ")[int(r[4])]
     for r in chosen:
-        if r[-4:] != NOWHERE:
+        if r[-5:] != NOWHERE:
             tones[reading(r)[:-1]].add(reading(r))
-    chosen = [r if len(tones[reading(r)[:-1]]) > 1 else [*r[:-4], *NOWHERE] for r in chosen]
-    chosen = [r for r in chosen if r[CLEARLY] or r[-4:] != NOWHERE]
-    print(f"{len(chosen)} in all, words {sum(r[-4:] != NOWHERE for r in chosen)} of {sum(len(t) > 1 for t in tones.values())} syllables")
+    chosen = [r if len(tones[reading(r)[:-1]]) > 1 else [*r[:-5], *NOWHERE] for r in chosen]
+    chosen = [r for r in chosen if r[CLEARLY] or r[-5:] != NOWHERE]
+    print(f"{len(chosen)} in all, words {sum(r[-5:] != NOWHERE for r in chosen)} of {sum(len(t) > 1 for t in tones.values())} syllables")
 
     def row(r):
         name, path, offset, size, method = find.locate(clips, [r[8]])[0]
@@ -551,7 +574,7 @@ def main():
         return [*r[:8], path, find.data_start(path, offset), size, *r[9:]]
 
     with concurrent.futures.ThreadPoolExecutor(8) as e:
-        rows = list(e.map(row, chosen))
+        rows = meanings(list(e.map(row, chosen)))
     with open(OUT, "w") as f:
         for r in rows:
             f.write("\t".join(map(str, r)) + "\n")

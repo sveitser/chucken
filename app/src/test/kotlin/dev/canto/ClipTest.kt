@@ -52,7 +52,7 @@ class ClipTest {
 
     @Test
     fun leavesOnlyTheSyllableToHear() {
-        val line = "9-4\t2\t啲錢\tdi1 cin2\t1\t5\t8\t2\ta.zip\t7\t99\t20\t30\t-1\t1\t3\t9\t1\t0"
+        val line = "9-4\t2\t啲錢\tdi1 cin2\t1\t5\t8\t2\ta.zip\t7\t99\t20\t30\t-1\t1\t3\t9\t1\t0\tbit of money"
         val words = sequenceOf("cin1\t千\tthousand", "cin2\t錢\tmoney")
         val snippet = Snippet.parse(sequenceOf(line), words).single()
         assertEquals(listOf<Any>("voice-9-4", "錢", 2, Clip("9-4", "a.zip", 7, 99, 20, 30, -1)), snippet.run { listOf(phrase.key, question(Drill.Sounds)!!.character, voice, clip) })
@@ -63,9 +63,10 @@ class ClipTest {
         // Also its whole word, or only for one of the two exercises.
         val both = List(8) { 0 } + listOf(0, 1, 2) + (3..8) + 9 + List(8) { 0 }
         assertArrayEquals(both.mapIndexed { i, at -> frame(at, if (i in 11..16) 152 else 1) }.reduce(ByteArray::plus), snippet.cut(phrase, 3, 9))
+        assertEquals(Snippet.Stretch(3, 9, 1, 0, "bit of money"), snippet.word)
         assertEquals(listOf(Drill.Sounds, Drill.Words), snippet.questions.map { it.drill })
         assertEquals(listOf(Drill.Words), Snippet.parse(sequenceOf(line.replace("\t1\t3\t", "\t0\t3\t")), words).single().questions.map { it.drill })
-        assertEquals(listOf(Drill.Sounds), Snippet.parse(sequenceOf(line.removeSuffix("3\t9\t1\t0") + "\t\t\t"), words).single().questions.map { it.drill })
+        assertEquals(listOf(Drill.Sounds), Snippet.parse(sequenceOf(line.removeSuffix("3\t9\t1\t0\tbit of money") + "\t\t\t\t"), words).single().questions.map { it.drill })
 
         val sounds = Sounds(listOf(Clip("y1", "a.zip", 0, 1, 0, 9, 0)), listOf(snippet))
         assertEquals(setOf("deck-y1", "voice-9-4"), sounds.clips.keys)

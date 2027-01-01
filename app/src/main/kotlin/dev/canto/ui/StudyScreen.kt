@@ -416,7 +416,7 @@ private fun Face(card: Card, lang: Lang, text: CardText, sizes: Sizes, marks: Ma
             verticalArrangement = Arrangement.spacedBy(sizes.gap, Alignment.CenterVertically),
         ) {
             if (lang == Lang.Cantonese) CantoneseText(card, text, sizes, marks, onLookUp, told, hidden = faded) else MandarinText(card, text, sizes, Place.Face, marks)
-            if (sizes.note) Text(card.note, Modifier.padding(end = MARK_ROOM).mark(marks, NOTE), marks.ink(NOTE), style = text.note(sizes.text))
+            if (sizes.note) Text(text.note, Modifier.padding(end = MARK_ROOM).mark(marks, NOTE), marks.ink(NOTE), style = text.note(sizes.text))
         }
     }
 }

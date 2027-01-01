@@ -24,6 +24,9 @@ a few long stretches of one person talking. They are cut where the sound changes
 that syllable and nothing else. 
 It takes two kinds. For "Sounds", those whose pitch alone clearly tells the tone, which only tones 1, 2 and 4 do often enough. For "Words", any tone, however it was
 said, of the syllables in `words.tsv`, which has a word for each tone that a syllable can have. Of those it also finds the whole word, and for one of a single syllable the word before too. How the app cuts them is in `Snippet.kt`. Progress goes by their ids, so a new run keeps what it can. Listen to some of each voice.
+The first time a word is there, its meaning is the first of the dictionary, which is often a strange one, so proofread the last column.
+
+`heard.py clips` counts in the transcripts which tones each syllable has at all. "Sentences" only offers those.
 
 `tonemap.py clips models out` makes a page that draws the pitch of them all, and of some that the app does not have, and plays them.
 `tonepairs.py clips models out` adds all syllables that are next to each other.

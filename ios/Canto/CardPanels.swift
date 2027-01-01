@@ -15,6 +15,8 @@ struct CardPanels: View {
 
     /// Nothing shows, as the question is what is heard.
     var onlyHeard = false
+    /// What to show under the front.
+    var under: String?
 
     @Environment(AppModel.self) private var app
 
@@ -61,10 +63,11 @@ struct CardPanels: View {
                     .frame(maxWidth: .infinity)
                     .accessibilityLabel("Sound Only")
             } else if lang == .cantonese {
-                CantoneseText(card: card, settings: settings, onLookUp: revealed ? onLookUp : nil, asked: practice?.question, told: told, faded: faded, revealed: revealed)
+                CantoneseText(card: card, settings: settings, onLookUp: revealed ? onLookUp : nil, asked: told ? practice?.question?.shown : practice?.question, told: told, faded: faded, revealed: revealed)
             } else {
                 MandarinText(card: card, settings: settings)
             }
+            if let under { Text(under).font(.title3) }
             if lang != front, !card.note(settings: settings).isEmpty {
                 Text(card.note(settings: settings)).font(.callout)
             }

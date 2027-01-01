@@ -50,8 +50,12 @@ data class Snippet(
         return Mp3.join(ends + silent.subList(from - BEFORE, from) + frames.subList(from, to).onEach { Mp3.louder(it, steps) } + silent[to] + ends)
     }
 
-    /** Some frames, as for a syllable, and how many syllables they have before and after it. That is a word, or two if the syllable is a word of its own: the one before it too. */
-    data class Stretch(val from: Int, val to: Int, val before: Int, val after: Int)
+    /** Some frames, as for a syllable, and how many syllables they have before and after it. */
+    data class Stretch(
+        val from: Int, val to: Int, val before: Int, val after: Int,
+        /** Of the word, in English. Null if the syllable is a word of its own, when the stretch is that and the word before. */
+        val meaning: String? = null,
+    )
 
     companion object {
         const val ASSET = "voices.tsv"
@@ -71,7 +75,7 @@ data class Snippet(
             val phrase = Card("$PHRASE${f[0]}", english = "", simplified = "", traditional = "", pinyin = "", cantonese = f[2], jyutping = f[3])
             val clip = Clip(f[0], f[8], f[9].toLong(), f[10].toInt(), f[11].toInt(), f[12].toInt(), f[13].toInt())
             val at = f[4].toInt()
-            val word = if (f[15].isEmpty()) null else f.subList(15, 19).map { it.toInt() }.let { (from, to, before, after) -> Stretch(from, to, before, after) }
+            val word = if (f[15].isEmpty()) null else f.subList(15, 19).map { it.toInt() }.let { (from, to, before, after) -> Stretch(from, to, before, after, f[19].ifEmpty { null }) }
             val choices = if (word == null) emptyList() else said(phrase, at).let { (character, reading) -> ToneWord.choices(words, reading, character, f[10].toInt()) }
             return Snippet(f[1].toInt(), phrase, at, clip, from = f[5].toInt(), to = f[6].toInt(), steps = f[7].toInt(), clear = f[14] == "1", word, choices)
         }

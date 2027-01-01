@@ -57,7 +57,7 @@ data class ToneStats(val sounds: Hearing = Hearing(), val words: Hearing = Heari
             return Hearing(
                 trend(asked, LAST, first, today),
                 byTone.map { trend(it, LAST_OF_TONE, first, today) },
-                asked.takeLast(LAST).map { 100.0 / it.first.choices.size }.average().roundToInt(),
+                asked.takeLast(LAST).map { 100.0 / it.first.possible }.average().roundToInt(),
                 byTone.map(::picked),
             )
         }

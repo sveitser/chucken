@@ -27,11 +27,11 @@ class TonesTest {
 
     @Test
     fun asksForCharactersThatAreThereOnce() {
-        assertEquals("好啦你唔餓呀", ToneQuestion.of(cards[1]).joinToString("") { it.character })
+        assertEquals("好啦你餓呀", ToneQuestion.of(cards[1]).joinToString("") { it.character })
         val hungry = ToneQuestion.of(cards[1]).single { it.character == "餓" }
         assertEquals(listOf<Any>(6, "ngo6", 6), listOf(hungry.at, hungry.reading, hungry.tone))
         // Letters have no tone, and a card typed by hand may have readings that do not fit.
-        assertEquals(listOf("唔"), ToneQuestion.of(card("a", "唔cheap", "m4")).map { it.character })
+        assertEquals(listOf("好"), ToneQuestion.of(card("a", "好cheap", "hou2")).map { it.character })
         assertTrue(ToneQuestion.of(card("b", "你好", "nei5")).isEmpty())
         assertEquals(listOf("好"), ToneQuestion.of(card("c", "你好", "nei hou2")).map { it.character })
     }
@@ -56,7 +56,7 @@ class TonesTest {
         assertEquals(question.key, right.review?.cardKey)
         assertEquals(102, right.review?.dueDay)
         assertEquals(1 to 1, right.right to right.total)
-        val wrong = asked.pick(question.tone % 6 + 1)
+        val wrong = asked.pick(question.another())
         assertFalse(wrong.knew)
         assertEquals(100, wrong.review?.dueDay)
         assertEquals(0 to 1, wrong.right to wrong.total)
@@ -66,16 +66,32 @@ class TonesTest {
     }
 
     @Test
+    fun asksOnlyForTonesThatTheSyllableCanHave() {
+        val (ji, zou) = ToneQuestion.of(card("a", "易做", "ji6 zou6"))
+        assertEquals((1..6).toList(), ji.choices.filter(ji::possible).flatten())
+        assertEquals(listOf(1, 2, 6), zou.choices.filter(zou::possible).flatten())
+        val asked = TonePractice(listOf(zou), 100, emptyMap(), question = zou)
+        assertEquals(asked, asked.pick(4))
+        assertEquals(listOf(1, 1), asked.pick(6).run { listOf(right, total) })
+        // Of two that are one button, one is enough.
+        val (_, four) = ToneQuestion.of(card("a", "易做", "ji6 zou6"), four = true)
+        assertEquals(listOf(listOf(1), listOf(2, 5), listOf(3, 6)), four.choices.filter(four::possible))
+        assertEquals(1, asked.copy(question = four).pick(3).right)
+        // Nobody says it with another tone, so there is nothing to hear.
+        assertTrue(ToneQuestion.of(card("b", "唔", "m4")).isEmpty())
+    }
+
+    @Test
     fun takesMergedTonesForOne() {
         fun ask(id: String, character: String, four: Boolean) = cards.single { it.key == id }.let { ToneQuestion.of(it, four).first { q -> q.character == character } }
         fun accepted(question: ToneQuestion) = (1..6).filter(question::accepts)
-        // 幾2 耐6 冇5 飲2 茶4 呢1, and 笑 has tone 3.
-        val by = listOf("幾" to listOf(2, 5), "耐" to listOf(3, 6), "冇" to listOf(2, 5), "茶" to listOf(4), "呢" to listOf(1))
+        val by = listOf("幾" to listOf(2, 5), "哋" to listOf(3, 6), "冇" to listOf(2, 5), "茶" to listOf(4))
         for ((character, tones) in by) {
             assertEquals(tones, accepted(ask("tea", character, four = true)))
             assertEquals(listOf(ask("tea", character, four = false).tone), accepted(ask("tea", character, four = false)))
         }
         assertEquals(listOf(3, 6), accepted(ask("joke", "笑", four = true)))
+        assertEquals(listOf(1), accepted(ask("effort", "機", four = true)))
         assertEquals("mou2 / mou5", ask("tea", "冇", four = true).options(listOf(2, 5), yale = false))
         // Every tone is there once.
         for (four in listOf(true, false)) assertEquals((1..6).toList(), ask("tea", "冇", four).choices.flatten().sorted())
@@ -116,6 +132,21 @@ class TonesTest {
         assertEquals(emptyList(), heard[2].copy(clear = false).questions)
     }
 
+    /** A wrong one that can be chosen. */
+    private fun ToneQuestion.another() = choices.first { possible(it) && tone !in it }[0]
+
+    @Test
+    fun tellsTheWholeWord() {
+        fun asked(word: Snippet.Stretch) = snippet("a", 1, "佢係師傅", "keoi5 hai6 si1 fu2", 2).copy(word = word, words = ToneWord.choices(table, "si1", "師", 0)).question(Drill.Words)!!
+        val first = asked(Snippet.Stretch(5, 20, 0, 1, "master worker"))
+        assertEquals(listOf<Any>("師傅", "si1 fu2", 0, "師傅 sī fú", "master worker\n佢係師傅"), first.run { listOf(shown.card.cantonese, shown.card.jyutping, shown.at, answer(yale = true), under(Settings())) })
+        // The one before is only there to hear.
+        val single = asked(Snippet.Stretch(3, 12, 1, 0))
+        assertEquals(listOf<Any>("師", "si1", 0, "師 si1", "佢係師傅"), single.run { listOf(shown.card.cantonese, shown.card.jyutping, shown.at, answer(yale = false), under(Settings(english = false))) })
+        assertEquals("master\n佢係師傅", single.under(Settings()))
+        assertEquals(single.card.key, single.shown.card.key)
+    }
+
     private val table = ToneWord.parse(
         "maai4\t埋\tto gather\nmaai5\t買\tto buy\nmaai6\t賣\tto sell\nsi1\t師\tmaster\nsi1\t司\tto drive\nsi1\t思\tto think\nsi6\t事\tmatter\nsi6\t視\tto look at".lineSequence(),
     )
@@ -145,7 +176,7 @@ class TonesTest {
         val asked = List(60) { i ->
             practice.question!!.also {
                 assertNull(practice.hello)
-                practice = practice.pick(if (i == 0) it.tone % 6 + 1 else it.tone).next(random)
+                practice = practice.pick(if (i == 0) it.another() else it.tone).next(random)
             }
         }
         assertEquals(setOf(1, 2, 3), asked.map { it.heard!!.voice }.toSet())
@@ -189,7 +220,7 @@ class TonesTest {
     fun missedOneComesBackAfterOthers() {
         var practice = start()
         val missed = practice.question!!
-        practice = practice.pick(missed.tone % 6 + 1)
+        practice = practice.pick(missed.another())
         val others = List(5) {
             practice = practice.next(random)
             practice.question!!.key.also { practice = practice.pick(practice.question!!.tone) }

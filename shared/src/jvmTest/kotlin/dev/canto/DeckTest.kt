@@ -30,7 +30,7 @@ class DeckTest {
             assertNotNull(snippet.toString(), Romanization.align(snippet.phrase.cantonese, snippet.phrase.jyutping, yale = false))
             for ((from, to) in listOfNotNull(snippet.from to snippet.to, snippet.word?.run { from to to })) assertTrue(snippet.toString(), from in 3..<to && to < snippet.clip.last - snippet.clip.first)
             assertTrue(snippet.toString(), snippet.questions.isNotEmpty() && (snippet.word == null) == snippet.words.isEmpty())
-            snippet.word?.let { assertTrue(snippet.toString(), it.before + it.after > 0 && (it.from < snippet.from) == (it.before > 0) && (it.to > snippet.to) == (it.after > 0)) }
+            snippet.word?.let { assertTrue(snippet.toString(), it.meaning?.isBlank() != true && it.before + it.after > 0 && (it.from < snippet.from) == (it.before > 0) && (it.to > snippet.to) == (it.after > 0)) }
             assertTrue(snippet.toString(), snippet.questions.all { it.accepts(it.tone) })
         }
         // Each voice says all of them, or some would never be right.
@@ -41,6 +41,11 @@ class DeckTest {
         // Syllables that are only there with one tone could be told without listening.
         val words = snippets.mapNotNull { it.question(Drill.Words) }.groupBy { it.base }
         assertTrue("${words.size}", words.size >= 20 && words.values.all { its -> its.distinctBy { it.tone }.size > 1 })
+    }
+
+    @Test
+    fun everyCardHasTonesThatPeopleSay() {
+        for (card in cards) for (reading in card.jyutping.split(' ')) assertTrue(card.toString(), reading.last().digitToInt() in Heard.tones(reading.dropLast(1)))
     }
 
     @Test
